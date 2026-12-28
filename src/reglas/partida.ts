@@ -4,6 +4,8 @@ import type { Actitud, Contexto, Final, Lectura, Partida, Suceso, Tema, Turno } 
 
 const ORDEN: readonly Tema[] = ["manos", "huellas", "pelea", "ultimo"];
 const LIMITE = 6;
+// Un paso antes de perder: la próxima evasiva llega al mínimo.
+const AL_BORDE = -90;
 
 export function empezar(bruno: Actitud): Partida {
   return {
@@ -85,7 +87,11 @@ export function jugar(anterior: Partida, lectura: Lectura): Turno {
     if (partida.acusaciones >= 2) return desenlace("culpa");
   }
 
-  if (partida.fase === "charla" && partida.confianza <= MINIMO) {
+  // "Fui yo" es una mentira y resta, pero contesta: no se pierde por no explicar.
+  const alLimite = partida.fase === "charla" && partida.confianza <= MINIMO;
+  if (alLimite && lectura.seCulpa) partida.confianza = AL_BORDE;
+
+  if (alLimite && !lectura.seCulpa) {
     if (partida.oportunidad !== "sin_usar") {
       sucesos.push({ tipo: "norma", frase: "se_termino" });
       return corte("no_explica", "no_explico");
@@ -93,7 +99,7 @@ export function jugar(anterior: Partida, lectura: Lectura): Turno {
     // Antes de perder, una última oportunidad. Si contesta, hay hasta dos preguntas más.
     partida.oportunidad = "abierta";
     partida.confirmando = false;
-    partida.confianza = -90;
+    partida.confianza = AL_BORDE;
     partida.limite = Math.max(partida.limite, partida.respuestas + 3);
     partida.preguntados = [];
     partida.tema = "inicio";
@@ -130,6 +136,14 @@ export function jugar(anterior: Partida, lectura: Lectura): Turno {
     // Si dijo "fui yo" y cambia de tema, la mentira queda en pie.
     if (partida.seCulpo && lectura.evade && lectura.sobreBruno === "nada") return desenlace("sacrificio");
     return desenlace("defiende");
+  }
+
+  if (alLimite && partida.respuestas < partida.limite) {
+    // Norma no le cree y vuelve a empezar.
+    partida.tema = "inicio";
+    sucesos.push({ tipo: "norma", frase: "entonces_quien" });
+    moverLapicera(partida, sucesos);
+    return listo();
   }
 
   const tema = partida.respuestas >= partida.limite ? null : (temasPendientes(partida)[0] ?? null);

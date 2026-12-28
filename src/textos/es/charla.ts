@@ -40,6 +40,7 @@ export const frasesDeNorma: Record<FraseNorma, string> = {
   ultima_pregunta: "Última pregunta. ¿Quién fue, Juli?",
   ultima_oportunidad: "Última oportunidad, Juli. ¿Qué pasó en esa mesa?",
   no_coincide: "Eso no coincide con nada de lo que me contaste. ¿Quién fue, Juli?",
+  entonces_quien: "Entonces, ¿quién fue?",
   que_pase_bruno: "Que pase Bruno.",
   sin_insultos: "En este despacho no se insulta a nadie.",
   se_termino: "Se terminó el tiempo de explicaciones.",

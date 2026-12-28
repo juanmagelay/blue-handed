@@ -91,6 +91,19 @@ describe("última oportunidad", () => {
     expect(correr("duda", ...AL_LIMITE, CONTESTA, CONTESTA, CONTESTA).partida.fase).toBe("ultima");
   });
 
+  it("fui yo no es no explicar: Norma vuelve a preguntar", () => {
+    for (const antes of [3, 4]) {
+      const { partida, sucesos } = correr("duda", ...AL_LIMITE.slice(0, antes), FUI_YO);
+      expect(partida.fase).toBe("charla");
+      expect(sucesos).toContainEqual({ tipo: "norma", frase: "entonces_quien" });
+    }
+  });
+
+  it("repetir fui yo no alarga la charla para siempre", () => {
+    const { partida } = correr("duda", ...AL_LIMITE, ...Array<Partial<Lectura>>(5).fill(FUI_YO));
+    expect(partida.final?.id).toBe("C");
+  });
+
   it("nunca acorta la charla", () => {
     expect(correr("duda", NIEGA, NIEGA).partida.limite).toBe(6);
   });

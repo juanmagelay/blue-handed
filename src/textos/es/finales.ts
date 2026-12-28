@@ -7,22 +7,26 @@ const MENTISTE = "«Mentiste para cuidar a un compañero», dice Norma. «Sigue 
 const ACLARACION =
   "La seño aclara: «Los traje directo. Desde que se derramó la pintura, nadie habló con nadie».";
 
-export function contarFinal(final: Final): { titulo: string; texto: string } {
+export function contarFinal(final: Final): { titulo: string; parrafos: string[] } {
   const aclaracion = final.testigo ? [ACLARACION] : [];
-  const contar = (titulo: string, ...partes: string[]) => ({ titulo, texto: partes.join(" ") });
+  const contar = (titulo: string, ...partes: string[]) => ({ titulo, parrafos: partes });
 
   switch (final.id) {
     case "A1":
       return contar(
         "Amigos de nuevo",
-        "Bruno entra y dice que no sabe cómo se derramó. Norma les devuelve las dos libretas, cerradas. Limpian el aula juntos y Bruno te hace lugar en la mesa.",
+        "Bruno entra y dice que no sabe cómo se derramó.",
+        "Norma les devuelve las dos libretas, cerradas.",
+        "Limpian el aula juntos y Bruno te hace lugar en la mesa.",
       );
     case "A2":
       return contar(
         "El ejemplo",
         "Bruno entra y te acusa a los gritos. Detrás llega Sofi con la seño.",
         REPETICION,
-        "Norma les devuelve las dos libretas, cerradas. En el aula, la seño te pone de ejemplo: dijiste la verdad aunque no te convenía. Todos aplauden menos Bruno, que quería que te castigaran. Se queda de brazos cruzados frente a su hoja arruinada. Ganaste.",
+        "Norma les devuelve las dos libretas, cerradas.",
+        "En el aula, la seño te pone de ejemplo: dijiste la verdad aunque no te convenía. Todos aplauden menos Bruno, que quería que te castigaran. Se queda de brazos cruzados frente a su hoja arruinada.",
+        "Ganaste.",
       );
     case "B1":
       return contar(
@@ -30,14 +34,18 @@ export function contarFinal(final: Final): { titulo: string; texto: string } {
         "Bruno entra y dice que no sabe cómo se derramó. Llega Sofi con la seño.",
         REPETICION,
         ...aclaracion,
-        "Fue un accidente, y vos aseguraste algo que no viste. Norma abre tu libreta y cita a tus padres. La de Bruno queda cerrada. Limpiás el aula, le rehacés el trabajo y le pagás la pintura. En el aula, la seño habla de no asegurar lo que uno no vio, sin nombrarte, y todos se dan vuelta a mirarte.",
+        "Fue un accidente, y vos aseguraste algo que no viste.",
+        "Norma abre tu libreta y cita a tus padres. La de Bruno queda cerrada.",
+        "Limpiás el aula, le rehacés el trabajo y le pagás la pintura.",
+        "En el aula, la seño habla de no asegurar lo que uno no vio, sin nombrarte, y todos se dan vuelta a mirarte.",
       );
     case "B2":
       return contar(
         "Dos citaciones",
         "Bruno entra y se acusan a los gritos.",
         ...aclaracion,
-        "Norma abre las dos libretas y cita a los padres de los dos. Limpian el aula juntos, sin hablarse.",
+        "Norma abre las dos libretas y cita a los padres de los dos.",
+        "Limpian el aula juntos, sin hablarse.",
       );
     case "C":
       return final.bruno === "duda"
@@ -72,7 +80,10 @@ export function contarFinal(final: Final): { titulo: string; texto: string } {
       // Texto fijo y fuera del personaje. No lo escribe la IA.
       return contar(
         "Juego detenido",
-        "Paramos el juego acá, porque lo que escribiste importa más. Si te está pasando a vos, no es tu culpa. Contáselo hoy a un adulto de confianza, por ejemplo en la escuela. En Argentina también podés llamar gratis a la Línea 102, que escucha a chicas, chicos y adolescentes. Si estás en peligro ahora, llamá al 911.",
+        "Paramos el juego acá, porque lo que escribiste importa más.",
+        "Si te está pasando a vos, no es tu culpa. Contáselo hoy a un adulto de confianza, por ejemplo en la escuela.",
+        "En Argentina también podés llamar gratis a la Línea 102, que escucha a chicas, chicos y adolescentes.",
+        "Si estás en peligro ahora, llamá al 911.",
       );
   }
 }

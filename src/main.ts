@@ -1,10 +1,5 @@
 import "./interfaz/estilos.css";
-import { consultarEstado } from "./interfaz/estado";
-import { base } from "./textos/es/base";
+import { iniciar } from "./interfaz/juego";
 
-const estado = document.querySelector<HTMLElement>("#estado");
-
-if (estado) {
-  estado.textContent = base.consultando;
-  estado.textContent = await consultarEstado();
-}
+const raiz = document.querySelector<HTMLElement>("#juego");
+if (raiz) iniciar(raiz);

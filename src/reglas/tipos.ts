@@ -110,6 +110,7 @@ export type FraseNorma =
   | "ultima_pregunta"
   | "ultima_oportunidad"
   | "no_coincide"
+  | "entonces_quien"
   | "que_pase_bruno"
   | "sin_insultos"
   | "se_termino";

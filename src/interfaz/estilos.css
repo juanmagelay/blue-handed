@@ -2,8 +2,16 @@
 :root {
   color-scheme: dark;
   --fondo: #1b1a18;
+  --panel: #2a2724;
+  --borde: #8a8375;
   --texto: #f3f0e8;
   --suave: #c4bfb2;
+  --acento: #f0d9a0;
+  --sobre-acento: #1b1a18;
+  --sube: #a9d18e;
+  --baja: #f4a890;
+  --papel: #f3ecd8;
+  --tinta: #2a2420;
 }
 
 * {
@@ -12,25 +20,416 @@
 
 body {
   margin: 0;
-  min-height: 100dvh;
-  display: grid;
-  place-items: center;
-  padding: 24px;
   background: var(--fondo);
   color: var(--texto);
   font: 1.125rem/1.5 system-ui, sans-serif;
 }
 
+main {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 24px 16px;
+}
+
 h1 {
-  margin: 0 0 8px;
-  font-size: clamp(2rem, 8vw, 3rem);
-  line-height: 1.1;
+  margin: 0;
+  font-size: clamp(1.75rem, 6vw, 2.5rem);
+  line-height: 1.15;
+}
+
+h1:focus {
+  outline: none;
+}
+
+h2 {
+  margin: 0;
+  font-size: 1.125rem;
 }
 
 p {
-  margin: 0 0 8px;
+  margin: 0;
 }
 
-#estado {
+.suave {
   color: var(--suave);
+}
+
+/* Se lee en voz alta, no se ve. */
+.solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Pantallas */
+
+.pantalla {
+  width: 100%;
+  max-width: 38rem;
+  margin: auto;
+  display: grid;
+  gap: 20px;
+}
+
+/* Botones */
+
+.boton {
+  min-height: 48px;
+  padding: 12px 20px;
+  border: 2px solid var(--borde);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--texto);
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.boton:hover {
+  border-color: var(--acento);
+}
+
+.principal {
+  border-color: var(--acento);
+  background: var(--acento);
+  color: var(--sobre-acento);
+  font-weight: 700;
+}
+
+.principal:hover {
+  border-color: var(--texto);
+}
+
+:focus-visible {
+  outline: 3px solid var(--acento);
+  outline-offset: 4px;
+}
+
+/* Charla */
+
+.despacho {
+  margin-top: 0;
+}
+
+.charla,
+.historia,
+.turno,
+.respuestas,
+.botones {
+  display: grid;
+  gap: 12px;
+}
+
+.charla {
+  gap: 24px;
+}
+
+.historia {
+  gap: 20px;
+}
+
+.linea {
+  overflow-wrap: anywhere;
+}
+
+.narracion {
+  color: var(--suave);
+  font-style: italic;
+}
+
+.dice {
+  max-width: 90%;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.dice .quien {
+  display: block;
+  font-size: 1rem;
+  color: var(--suave);
+}
+
+.dice-juli {
+  justify-self: end;
+  background: var(--papel);
+  color: var(--tinta);
+}
+
+.dice-juli .quien {
+  color: inherit;
+}
+
+.signos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  font-size: 1rem;
+  color: var(--suave);
+}
+
+.signo-sube b {
+  color: var(--sube);
+}
+
+.signo-baja b {
+  color: var(--baja);
+}
+
+.respuestas {
+  padding: 16px 0 8px;
+  border-top: 1px solid var(--borde);
+}
+
+.opcion {
+  width: 100%;
+  text-align: left;
+}
+
+/* Escritorio */
+
+.escritorio {
+  padding: 14px;
+  border-radius: 12px;
+  background: #3a2c22;
+}
+
+.escritorio-cosas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 1fr;
+  gap: 12px;
+}
+
+.escritorio li {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  font-size: 1rem;
+  line-height: 1.3;
+}
+
+.que {
+  font-weight: 700;
+}
+
+/* Reserva dos renglones para que las tapas queden a la misma altura. */
+.despacho .que {
+  display: grid;
+  align-items: end;
+  min-height: 2.6em;
+}
+
+.tapa {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 76px;
+  border-radius: 4px 10px 10px 4px;
+  overflow: hidden;
+}
+
+/* Las tapas se distinguen por el dibujo, no solo por el color. */
+.libreta-juli .tapa {
+  background: radial-gradient(circle, #f3ecd8 3px, transparent 4px) 0 0 / 18px 18px #8c3f2f;
+}
+
+.libreta-bruno .tapa {
+  background: repeating-linear-gradient(45deg, #3f5a3c 0 8px, #5d7d58 8px 14px);
+}
+
+.etiqueta {
+  padding: 2px 8px;
+  border-radius: 3px;
+  background: var(--papel);
+  color: var(--tinta);
+  font-weight: 700;
+}
+
+.libreta-juli .etiqueta {
+  font-size: 1.375rem;
+}
+
+/* La mano de Norma, apoyada desde arriba. El nombre se sigue leyendo. */
+.tapa-con-mano {
+  place-items: end center;
+  padding-bottom: 6px;
+}
+
+.tapa-con-mano::after {
+  content: "";
+  position: absolute;
+  top: -10px;
+  right: 14%;
+  width: 52px;
+  height: 48px;
+  border-radius: 10px 10px 16px 16px;
+  background: repeating-linear-gradient(90deg, #d9a37f 0 11px, #a8714f 11px 13px);
+}
+
+.nota {
+  padding: 10px 12px;
+  border-radius: 4px;
+  background: var(--papel);
+  color: var(--tinta);
+}
+
+.lapicera-dibujo {
+  position: relative;
+  height: 76px;
+}
+
+.lapicera-dibujo::before,
+.lapicera-dibujo::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  height: 12px;
+  border-radius: 6px;
+}
+
+.lapicera-dibujo::before {
+  top: 32px;
+  width: 80px;
+  max-width: 100%;
+  background: linear-gradient(90deg, #d8d2c4 0 60%, #d9634c 60%);
+}
+
+.lapicera-destapada .lapicera-dibujo::before {
+  background: #d8d2c4;
+  border-radius: 6px 0 0 6px;
+  clip-path: polygon(0 0, 78% 0, 100% 50%, 78% 100%, 0 100%);
+}
+
+.lapicera-destapada .lapicera-dibujo::after {
+  top: 54px;
+  width: 32px;
+  background: #d9634c;
+}
+
+/* Final: las notas necesitan lugar para leerse. */
+
+.final .escritorio-cosas {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+
+.metricas {
+  margin: 0;
+  display: grid;
+  gap: 16px;
+}
+
+.metrica dt {
+  font-weight: 700;
+}
+
+.metrica dd {
+  margin: 0;
+}
+
+.barra {
+  position: relative;
+  display: block;
+  height: 14px;
+  margin: 8px 7px 0;
+  border-radius: 7px;
+  background: linear-gradient(90deg, transparent calc(50% - 1px), var(--borde) 0 calc(50% + 1px), transparent 0) var(--panel);
+}
+
+.tramo {
+  position: absolute;
+  inset: 4px auto 4px var(--menor);
+  width: calc(var(--mayor) - var(--menor));
+  background: var(--borde);
+}
+
+.punta {
+  position: absolute;
+  top: 0;
+  left: var(--hasta);
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  border-radius: 50%;
+  background: var(--acento);
+}
+
+@media (max-width: 26rem) {
+  .escritorio-cosas {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .lapicera {
+    grid-column: 1 / -1;
+    grid-template-columns: auto 80px auto;
+    justify-content: start;
+    align-items: center;
+  }
+
+  .despacho .lapicera .que {
+    min-height: 0;
+  }
+
+  .lapicera-dibujo {
+    height: 40px;
+  }
+
+  .lapicera-dibujo::before {
+    top: 14px;
+  }
+
+  .lapicera-destapada .lapicera-dibujo::after {
+    top: 30px;
+    height: 8px;
+  }
+}
+
+@media (min-width: 56rem) {
+  .despacho {
+    max-width: 66rem;
+    grid-template-columns: 20rem minmax(0, 1fr);
+    gap: 24px 40px;
+    align-items: start;
+  }
+
+  .despacho h1 {
+    grid-column: 1 / -1;
+  }
+
+  .despacho .escritorio {
+    position: sticky;
+    top: 24px;
+  }
+
+  .despacho .escritorio-cosas {
+    grid-template-columns: 1.3fr 1fr;
+  }
+
+  .despacho .lapicera .que {
+    min-height: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  .turno {
+    animation: aparecer 0.3s ease-out;
+  }
+
+  @keyframes aparecer {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
 }
