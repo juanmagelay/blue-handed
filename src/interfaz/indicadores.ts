@@ -65,10 +65,9 @@ function crearIndicador(nombre: string) {
     "div",
     { class: "indicador" },
     crear("dt", {}, nombre),
-    crear("dd", {}, cambio, valor),
-    crear("span", { class: "barra", "aria-hidden": "true" }, relleno),
+    crear("dd", {}, cambio, valor, crear("span", { class: "barra", "aria-hidden": "true" }, relleno)),
   );
-  const lugar = (numero: number) => `${((numero - MINIMO) / (MAXIMO - MINIMO)) * 100}%`;
+  const lugar = (numero: number) => ((numero - MINIMO) / (MAXIMO - MINIMO)) * 100;
 
   return {
     elemento,
@@ -77,8 +76,10 @@ function crearIndicador(nombre: string) {
     mostrar(hasta: number, texto: string, movimiento?: number) {
       valor.textContent = texto;
       relleno.setAttribute("data-tono", tonoDelValor(hasta));
-      relleno.style.setProperty("left", lugar(Math.min(0, hasta)));
-      relleno.style.setProperty("right", `calc(100% - ${lugar(Math.max(0, hasta))})`);
+      // En cero también se ve un poco, en gris.
+      const ancho = hasta ? 0 : 2;
+      relleno.style.setProperty("left", `${lugar(Math.min(0, hasta)) - ancho}%`);
+      relleno.style.setProperty("right", `${100 - lugar(Math.max(0, hasta)) - ancho}%`);
       cambio.replaceChildren();
       if (movimiento === undefined) return;
       const marca = crear("span", { "data-tono": tonoDelCambio(movimiento) }, movimiento ? numero(movimiento) : "=");

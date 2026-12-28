@@ -15,7 +15,7 @@ export interface OpcionesDePregunta {
 
 export interface Caja {
   // El diálogo, y debajo el lugar donde se contesta.
-  elementos: HTMLElement[];
+  elemento: HTMLElement;
   // Muestra las páginas de a una y espera a que quien juega pase cada una.
   leer(paginas: readonly Pagina[]): Promise<void>;
   // Muestra la pregunta y, debajo, el chat para contestar.
@@ -36,6 +36,8 @@ export function crearCaja(): Caja {
     pie,
   );
   const respuestas = crear("div", { class: "respuestas" });
+  // Las dos cajas toman el ancho del texto más largo y quedan centradas.
+  const elemento = crear("div", { class: "charla" }, crear("div", { class: "cajas" }, dialogo, respuestas));
 
   // Solo hay algo para pasar mientras se lee.
   let pasar: (() => void) | null = null;
@@ -45,7 +47,7 @@ export function crearCaja(): Caja {
     if (evento.repeat && evento.key === "Enter") evento.preventDefault();
   });
 
-  const entra = medidor(linea);
+  const entra = medidor(elemento, dialogo, linea);
 
   // Escribe en el pizarrón. El texto siempre entra: lo que sobra va a otra página.
   const decir = ({ de, texto }: Pagina) => {
@@ -80,7 +82,7 @@ export function crearCaja(): Caja {
   };
 
   return {
-    elementos: [dialogo, respuestas],
+    elemento,
     leer,
 
     async preguntar({ de, texto }, { sugeridas: ids, escribir, borrador }) {
@@ -133,13 +135,14 @@ export function crearCaja(): Caja {
 }
 
 // Dice si un texto entra en los renglones de la caja, con el tamaño que tiene ahora.
-function medidor(linea: HTMLElement): () => (texto: string) => boolean {
+function medidor(charla: HTMLElement, dialogo: HTMLElement, linea: HTMLElement): () => (texto: string) => boolean {
   const lienzo = document.createElement("canvas").getContext("2d");
   return () => {
     const estilo = getComputedStyle(linea);
     const renglones = Number(estilo.getPropertyValue("--renglones")) || 2;
-    const ancho = linea.clientWidth;
-    if (!lienzo || !ancho) return (texto) => texto.length <= 120;
+    // La caja se ajusta al texto, así que se mide hasta dónde puede crecer.
+    const ancho = charla.clientWidth - (dialogo.offsetWidth - linea.clientWidth) - 1;
+    if (!lienzo || ancho <= 0) return (texto) => texto.length <= 120;
     lienzo.font = `${estilo.fontSize} ${estilo.fontFamily}`;
     const medir = (texto: string) => lienzo.measureText(texto).width;
     return (texto) => {

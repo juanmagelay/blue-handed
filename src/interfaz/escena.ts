@@ -68,8 +68,6 @@ const textos = interfaz.escritorio;
 const duenos = { juli: textos.tuLibreta, bruno: textos.libretaDeBruno };
 type Dueno = keyof typeof duenos;
 
-const etiqueta = (dueno: Dueno) => crear("span", { class: "etiqueta" }, interfaz.personajes[dueno]);
-
 function mesaCon(clase: string, ...cosas: HTMLElement[]): HTMLDivElement {
   return crear(
     "div",
@@ -78,40 +76,30 @@ function mesaCon(clase: string, ...cosas: HTMLElement[]): HTMLDivElement {
   );
 }
 
-function cerrada(dueno: Dueno, conMano = false): HTMLElement {
-  return crear(
+const cerrada = (dueno: Dueno, conMano = false) =>
+  crear(
     "li",
-    { class: `libreta libreta-${dueno}${conMano ? " con-mano" : ""}` },
+    { class: `cuaderno ${dueno}${conMano ? " con-mano" : ""}` },
     crear("span", { class: "solo-lector" }, `${duenos[dueno]} ${conMano ? textos.conMano : textos.cerrada}`),
-    crear("span", { class: "tapa", "aria-hidden": "true" }, etiqueta(dueno)),
   );
-}
 
-// La tapa gira y deja a la vista la hoja con la nota. El nombre pasa al lado de adentro.
-function abierta(dueno: Dueno, nota: string): HTMLElement {
-  return crear(
+// El cuaderno se abre cuadro por cuadro y la nota se escribe sobre la hoja.
+const abierta = (dueno: Dueno, nota: string) =>
+  crear(
     "li",
-    { class: `libreta libreta-${dueno} abierta` },
+    { class: `abierto ${dueno}` },
     crear("span", { class: "solo-lector" }, `${duenos[dueno]} ${textos.abierta}`),
-    crear("p", { class: "hoja", "data-de": interfaz.personajes[dueno] }, crear("span", { class: "nota" }, nota)),
-    crear(
-      "span",
-      { class: "giro", "aria-hidden": "true" },
-      crear("span", { class: "tapa" }, etiqueta(dueno)),
-      crear("span", { class: "tapa dorso" }, etiqueta(dueno)),
-    ),
+    crear("p", { class: "hoja" }, crear("span", { class: "nota" }, nota)),
   );
-}
 
-function lapicera(destapada: boolean): HTMLElement {
-  return crear(
+const lapicera = (destapada: boolean) =>
+  crear(
     "li",
     { class: `lapicera${destapada ? " destapada" : ""}` },
     crear("span", { class: "solo-lector" }, `${textos.lapicera} ${destapada ? textos.destapada : textos.tapada}`),
   );
-}
 
-// Las libretas y la lapicera también cuentan cómo viene la charla.
+// Los cuadernos y la lapicera también cuentan cómo viene la charla.
 const escritorio = (partida: Partida) =>
   mesaCon("", cerrada("juli", partida.oportunidad === "abierta"), lapicera(partida.lapiceraDestapada), cerrada("bruno"));
 

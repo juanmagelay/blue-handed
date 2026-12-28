@@ -15,7 +15,7 @@ export async function iniciar(raiz: HTMLElement, primera: Actitud = sortear()): 
   const escena = crearEscena();
   const caja = crearCaja();
   const indicadores = crearIndicadores();
-  raiz.replaceChildren(indicadores.elemento, escena.elemento, ...caja.elementos);
+  raiz.replaceChildren(indicadores.elemento, escena.elemento, caja.elemento);
 
   let bruno = primera;
   let desdeElInicio = true;

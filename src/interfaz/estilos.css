@@ -11,14 +11,8 @@
   --tinta: #1d1712;
   --papel: #fff8e6;
   --pared: #eedcc1;
-  --junta: #e6d3b3;
-  --madera: #b9823a;
-  --veta: #a36d2a;
-  --canto: #d9a552;
-  --ladrillo: #941801;
   --dorado: #febb16;
   --dorado-claro: #ffd77a;
-  --dorado-oscuro: #f29304;
   --tiza: #f8f3e2;
   --azul: #3b6df0;
   --positivo: #1f6b2c;
@@ -28,10 +22,13 @@
   --letra: 1.5rem;
   --letra-chica: calc(var(--letra) - 2px);
   --margen: 16px;
+  --borde: max(16px, env(safe-area-inset-bottom));
   --ancho: 72rem;
-  /* Renglones del diálogo y alto del chat. Son fijos para que nada se mueva entre un texto y otro. */
+
+  /* Se reserva lugar para el diálogo más largo y para el chat, y las cajas usan solo lo que necesitan. */
   --renglones: 3;
-  --alto-chat: 144px;
+  --alto-chat: 120px;
+  --alto-charla: calc((var(--renglones) + 1) * 1.25 * var(--letra) + 30px + var(--alto-chat));
 }
 
 * {
@@ -99,23 +96,19 @@ button {
 /* De arriba hacia abajo: indicadores, escena, diálogo y chat. */
 
 main {
+  position: relative;
   isolation: isolate;
   min-height: 100vh;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 0 var(--margen) max(16px, env(safe-area-inset-bottom));
+  padding: 0 var(--margen) var(--borde);
 }
 
 main > * {
   width: 100%;
   max-width: var(--ancho);
-}
-
-/* En el despacho, el escritorio de Norma sigue por detrás de las cajas. */
-main:has([data-lugar="despacho"]) {
-  background: repeating-linear-gradient(transparent 0 87px, var(--veta) 87px 90px) var(--madera);
 }
 
 .escena {
@@ -131,9 +124,21 @@ main:has([data-lugar="despacho"]) {
 }
 
 [data-lugar="inicio"] h1 {
+  color: var(--papel);
   font-size: clamp(3rem, 14vw, 6rem);
   line-height: 1;
   text-align: center;
+  /* Un borde alrededor de la letra, para que se lea sobre cualquier fondo. */
+  text-shadow:
+    4px 0 var(--tinta),
+    -4px 0 var(--tinta),
+    0 4px var(--tinta),
+    0 -4px var(--tinta),
+    3px 3px var(--tinta),
+    -3px 3px var(--tinta),
+    3px -3px var(--tinta),
+    -3px -3px var(--tinta),
+    0 8px var(--tinta);
 }
 
 .huellas {
@@ -141,6 +146,8 @@ main:has([data-lugar="despacho"]) {
   width: 192px;
   height: 84px;
   background: url("./dibujos/huella.svg") left / 90px 84px no-repeat;
+  filter: drop-shadow(3px 0 var(--papel)) drop-shadow(-3px 0 var(--papel)) drop-shadow(0 3px var(--papel))
+    drop-shadow(0 -3px var(--papel));
 }
 
 .huellas::after {
@@ -170,13 +177,16 @@ main:has([data-lugar="despacho"]) {
 .indicadores {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 40px;
+  gap: 24px;
   padding-top: 14px;
   font-size: var(--letra-chica);
 }
 
 .indicador {
   display: grid;
+  padding: 4px 12px 10px;
+  border: 3px solid var(--tinta);
+  background: var(--papel);
 }
 
 .indicador dt,
@@ -198,7 +208,7 @@ main:has([data-lugar="despacho"]) {
   margin-top: 2px;
   overflow: hidden;
   border: 3px solid var(--tinta);
-  background: var(--papel);
+  background: #fff;
 }
 
 /* La marca del cero. */
@@ -209,45 +219,43 @@ main:has([data-lugar="despacho"]) {
   background: var(--tinta);
 }
 
-/* En cero también se ve un poco, en gris. */
 .relleno {
   position: absolute;
   inset: 0 50%;
-  margin: 0 -6px;
   background: currentcolor;
 }
-
-/* Despacho */
 
 .escena[data-lugar="despacho"] {
   justify-content: start;
   gap: 8px;
-  padding: 10px 0 26px;
-}
-
-/* La pared, hasta el canto del escritorio. Sigue hacia arriba, por detrás de los indicadores. */
-.escena[data-lugar="despacho"]::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: -50vh calc(-1 * var(--margen)) 52px;
-  border-bottom: 4px solid var(--tinta);
-  box-shadow: 0 8px 0 var(--canto);
-  background:
-    linear-gradient(90deg, var(--junta) 2px, transparent 0) 50% 100% / 80px 80px,
-    linear-gradient(var(--junta) 2px, transparent 0) 50% 100% / 80px 80px,
-    var(--pared);
+  padding: 10px 0 24px;
 }
 
 .entendido {
-  min-height: 1.25em;
-  font-size: var(--letra-chica);
+  padding: 1px 10px;
+  border: 2px solid var(--tinta);
+  background: var(--papel);
+  font-size: 1rem;
   text-align: center;
+}
+
+.entendido:empty {
+  padding: 0;
+  border: 0;
 }
 
 .resultado {
   font-size: clamp(3rem, 12vw, 4.5rem);
   line-height: 1;
+  text-shadow:
+    4px 0 var(--papel),
+    -4px 0 var(--papel),
+    0 4px var(--papel),
+    0 -4px var(--papel),
+    3px 3px var(--papel),
+    -3px 3px var(--papel),
+    3px -3px var(--papel),
+    -3px -3px var(--papel);
 }
 
 .ganaste {
@@ -258,160 +266,60 @@ main:has([data-lugar="despacho"]) {
   color: var(--negativo);
 }
 
-/* Escritorio */
-
-.escritorio {
-  width: 100%;
-  max-width: var(--ancho);
-  margin-top: auto;
-  padding-top: 24px;
-}
+/* Cuando hay una nota, el cuaderno abierto pasa a ser lo principal y el despacho se oscurece. */
 
 .escritorio ul {
   list-style: none;
-  display: flex;
-  align-items: end;
-  justify-content: center;
-  gap: 5%;
 }
 
-.libreta {
-  position: relative;
-}
-
-.libreta-juli {
-  width: min(36%, 12.5rem);
-}
-
-.libreta-bruno {
-  width: min(32%, 10.75rem);
-}
-
-.tapa {
-  display: grid;
-  place-items: center;
-  aspect-ratio: 4 / 3;
-  border: 3px solid var(--tinta);
-}
-
-/* Las tapas se distinguen por el dibujo, no solo por el color. */
-.libreta-juli .tapa {
-  background: conic-gradient(from 270deg at 5px 5px, var(--dorado-claro) 90deg, transparent 0) 8px 8px / 19px 20px
-    var(--ladrillo);
-}
-
-.libreta-bruno .tapa {
-  background: repeating-linear-gradient(135deg, var(--dorado) 0 8px, var(--dorado-oscuro) 8px 16px);
-}
-
-.etiqueta {
-  padding: 0.3em 0.7em;
-  border: 3px solid var(--tinta);
-  background: var(--papel);
-  line-height: 1;
-}
-
-.libreta-juli:not(.abierta) .etiqueta {
-  font-size: 1.33em;
-}
-
-.con-mano::after {
-  content: "";
-  position: absolute;
-  top: -17%;
-  right: -3%;
-  width: 40%;
-  aspect-ratio: 16 / 15;
-  background: url("./dibujos/mano-de-norma.svg") center / contain no-repeat;
-}
-
-.lapicera {
-  position: relative;
-  width: min(16%, 5.75rem);
-  height: 34px;
-}
-
-.lapicera::before,
-.lapicera::after {
-  content: "";
-  position: absolute;
-  bottom: 4px;
-  left: 0;
+.con-notas {
   width: 100%;
-  height: 14px;
-  border: 3px solid var(--tinta);
-  background: linear-gradient(90deg, var(--papel) 58%, var(--ladrillo) 0);
+  max-width: var(--ancho);
+  margin-block: auto;
 }
 
-.lapicera::after {
-  content: none;
-}
-
-/* Destapada se ve la punta, y la tapa queda al lado. */
-.destapada::before {
-  bottom: 20px;
-  border-right: 14px solid var(--tinta);
-  background: var(--papel);
-  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 40%, 100% 60%, calc(100% - 14px) 100%, 0 100%);
-}
-
-.destapada::after {
+.con-notas::before {
   content: "";
-  bottom: 0;
-  width: 46%;
-  background: var(--ladrillo);
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  background: rgb(24 16 8 / 0.62);
 }
 
 .con-notas ul {
-  flex-wrap: wrap;
-  gap: 16px 5%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px 4%;
 }
 
-/* Libreta abierta: la hoja a la derecha y la tapa, dada vuelta, a la izquierda. */
-
-.abierta {
-  --tapa: 50%;
-  flex: 1 1 22rem;
-  width: auto;
-  max-width: 31rem;
-  padding-left: var(--tapa);
-  perspective: 60rem;
+.escena:has(.con-notas) ~ .charla,
+.escena:has(.con-notas) ~ .charla .respuestas {
+  min-height: 0;
 }
 
+/* Catorce cuadros, uno debajo del otro. Queda a la vista el último. */
+.abierto {
+  position: relative;
+  container-type: inline-size;
+  flex: 0 1 30rem;
+  aspect-ratio: 240 / 180;
+  background: url("./dibujos/cuaderno-juli-abre.png") 0 100% / 100% 1400% no-repeat;
+  image-rendering: pixelated;
+}
+
+.abierto.bruno {
+  background-image: url("./dibujos/cuaderno-bruno-abre.png");
+}
+
+/* Las medidas siguen a la imagen: cada renglón de texto cae sobre un renglón de la hoja. */
 .hoja {
-  min-height: 9.5rem;
-  padding: 0.6em 0.8em;
-  border: 3px solid var(--tinta);
-  background: linear-gradient(transparent calc(100% - 2px), #b5ced6 0) 0 0.6em / 100% 1.35em var(--papel);
-  font-size: calc(var(--letra) - 4px);
-  line-height: 1.35;
-}
-
-.giro {
   position: absolute;
-  inset: 0 0 0 var(--tapa);
-  transform: rotateY(-180deg);
-  transform-origin: left;
-  transform-style: preserve-3d;
-}
-
-.giro .tapa {
-  position: absolute;
-  inset: 0;
-  aspect-ratio: auto;
-  backface-visibility: hidden;
-}
-
-.giro .dorso {
-  transform: rotateY(180deg);
-}
-
-.libreta-juli .dorso {
-  background: var(--ladrillo);
-}
-
-.libreta-bruno .dorso {
-  background: var(--dorado);
+  top: 15.7cqw;
+  left: 59.8cqw;
+  width: 34.2cqw;
+  font-size: 5cqw;
+  line-height: calc(14 / 240 * 100cqw);
 }
 
 /* Un daño real: sin juego alrededor y en la letra más fácil de leer. */
@@ -425,7 +333,7 @@ main:has([data-lugar="despacho"]) {
   font-weight: 700;
 }
 
-[data-lugar="detenido"] ~ .dialogo {
+[data-lugar="detenido"] ~ .charla .dialogo {
   display: none;
 }
 
@@ -438,7 +346,21 @@ main:has([data-lugar="despacho"]) {
   background: var(--papel);
 }
 
-/* Cajas */
+/* Cajas: tan anchas y altas como lo que dicen, y siempre centradas. */
+
+.charla {
+  min-height: var(--alto-charla);
+  display: grid;
+}
+
+.cajas {
+  display: grid;
+  grid-template: 1fr auto / minmax(0, 1fr);
+  width: fit-content;
+  min-width: min(100%, 18rem);
+  max-width: 100%;
+  margin: 0 auto;
+}
 
 .caja {
   position: relative;
@@ -452,14 +374,14 @@ main:has([data-lugar="despacho"]) {
 }
 
 .dialogo {
+  align-self: end;
   background: linear-gradient(165deg, #2f6243, #1b4029 50%, #10281a) padding-box;
   color: var(--tiza);
   text-shadow: 2px 2px 0 #0a1a10;
 }
 
-/* Lugar para el nombre y todos los renglones, aunque el texto sea corto. */
+/* A la derecha queda lugar para la flecha. */
 .linea {
-  min-height: calc((var(--renglones) + 1) * 1.25em);
   margin-right: 28px;
   overflow-wrap: anywhere;
 }
@@ -471,11 +393,18 @@ main:has([data-lugar="despacho"]) {
   text-transform: uppercase;
 }
 
-/* Toda la caja sirve para seguir. */
+/* Se puede seguir tocando en cualquier lado. */
 .seguir {
   position: absolute;
   inset: 0;
   width: 100%;
+}
+
+.seguir::after {
+  content: "";
+  position: fixed;
+  z-index: 2;
+  inset: 0;
 }
 
 .seguir:focus-visible {
@@ -515,8 +444,7 @@ main:has([data-lugar="despacho"]) {
 
 .chat {
   display: grid;
-  gap: 10px;
-  padding-block: 10px;
+  gap: 8px;
   background: #f7ead0 padding-box;
 }
 
@@ -533,14 +461,15 @@ main:has([data-lugar="despacho"]) {
 .sugerencia,
 .principal,
 .enviar {
-  border: 3px solid var(--tinta);
+  border: 2px solid var(--tinta);
   background: var(--dorado-claro);
 }
 
 .sugerencia {
-  min-height: 44px;
-  padding: 4px 12px;
-  font-size: var(--letra-chica);
+  position: relative;
+  min-height: 30px;
+  padding: 2px 10px;
+  font-size: 1rem;
 }
 
 .escribir {
@@ -551,9 +480,10 @@ main:has([data-lugar="despacho"]) {
 .escribir input {
   flex: 1;
   min-width: 0;
-  min-height: 48px;
-  padding: 4px 12px;
-  border: 3px solid var(--tinta);
+  width: 24rem;
+  min-height: 44px;
+  padding: 4px 10px;
+  border: 2px solid var(--tinta);
   background: #fff;
   caret-color: var(--azul);
 }
@@ -564,14 +494,14 @@ main:has([data-lugar="despacho"]) {
 }
 
 .enviar {
-  flex: 0 0 60px;
+  flex: 0 0 52px;
   background: url("./dibujos/enviar.svg") center / 28px 26px no-repeat var(--dorado);
 }
 
 .principal {
   justify-self: center;
-  min-height: 48px;
-  padding: 4px 28px;
+  min-height: 44px;
+  padding: 4px 24px;
   background: var(--dorado);
 }
 
@@ -586,16 +516,32 @@ main:has([data-lugar="despacho"]) {
 /* El azul marca dónde estás. */
 .sugerencia:focus-visible,
 .enviar:focus-visible,
-.principal:focus-visible,
-.escribir input:focus {
+.principal:focus-visible {
   outline: 3px solid var(--azul);
-  outline-offset: 0;
+}
+
+.escribir input:focus {
+  border-color: var(--azul);
+  outline: 1px solid var(--azul);
+}
+
+/* Con el dedo hace falta más lugar para tocar que para ver. */
+@media (pointer: coarse) {
+  .sugerencia {
+    min-height: 36px;
+  }
+
+  .sugerencia::after {
+    content: "";
+    position: absolute;
+    inset: -6px -4px;
+  }
 }
 
 /* Pantallas medianas */
 @media (max-width: 64rem) {
   :root {
-    --alto-chat: 196px;
+    --alto-chat: 126px;
   }
 
   .indicadores {
@@ -609,7 +555,7 @@ main:has([data-lugar="despacho"]) {
     --letra: 1.375rem;
     --margen: 10px;
     --renglones: 4;
-    --alto-chat: 268px;
+    --alto-chat: 214px;
     scroll-padding-top: 90px;
   }
 
@@ -618,14 +564,16 @@ main:has([data-lugar="despacho"]) {
     position: sticky;
     z-index: 1;
     top: 0;
-    width: calc(100% + 2 * var(--margen));
-    gap: 16px;
-    padding: 10px var(--margen) 0;
-    background: var(--pared);
-    font-size: min(var(--letra-chica), 5.6vw);
+    gap: 8px;
+    padding-top: 8px;
+    font-size: min(var(--letra-chica), 5vw);
   }
 
-  /* No entran el nombre y los números en un renglón: los números van debajo. */
+  .indicador {
+    padding: 2px 8px 4px;
+  }
+
+  /* No entran el nombre y los números en un renglón: los números van debajo de la barra. */
   .indicador dd {
     grid-area: 2 / 1;
   }
@@ -640,42 +588,20 @@ main:has([data-lugar="despacho"]) {
     padding-inline: 10px;
   }
 
-  /* El texto usa todo el ancho y la flecha va debajo. */
-  .dialogo {
-    padding-bottom: 16px;
+  /* Que entre completo. */
+  .escribir input::placeholder {
+    font-size: min(1em, 4.4vw);
   }
 
-  .linea {
-    margin-right: 0;
+  .con-notas ul {
+    flex-direction: column;
+    align-items: center;
   }
 
-  .seguir::before,
-  .esperando {
-    bottom: 3px;
-  }
-
-  /* Las libretas abiertas van una debajo de la otra, y de la tapa se ve solo un borde. */
-  .con-notas .lapicera {
-    display: none;
-  }
-
-  .abierta {
-    --tapa: 1.5rem;
-    flex: 0 0 100%;
-    max-width: none;
-  }
-
-  .hoja {
-    min-height: 0;
-  }
-
-  .hoja::before {
-    content: attr(data-de);
-    display: block;
-  }
-
-  .escena:has(.con-notas) ~ .respuestas {
-    min-height: 0;
+  .abierto {
+    flex: none;
+    width: min(100%, 30rem);
+    margin-block: -5vw;
   }
 }
 
@@ -684,43 +610,12 @@ main:has([data-lugar="despacho"]) {
   :root {
     --renglones: 3;
   }
-
-  .escritorio {
-    padding-top: 8px;
-  }
-
-  .escritorio:not(.con-notas) .libreta-juli {
-    width: 28%;
-  }
-
-  .escritorio:not(.con-notas) .libreta-bruno {
-    width: 25%;
-  }
-
-  .libreta:not(.abierta) .etiqueta {
-    font-size: 1em;
-  }
 }
 
-/* Pantallas bajas, como un celular acostado: solo la charla. */
+/* Pantallas bajas, como un celular acostado */
 @media (max-height: 39rem) and (min-width: 45.01rem) {
   :root {
     --renglones: 2;
-  }
-}
-
-@media (max-height: 30rem) {
-  .escritorio:not(.con-notas) {
-    position: absolute;
-    clip-path: inset(50%);
-  }
-
-  .escena[data-lugar="despacho"]:not(:has(.con-notas)) {
-    padding-bottom: 8px;
-  }
-
-  .escena[data-lugar="despacho"]:not(:has(.con-notas))::before {
-    bottom: 0;
   }
 }
 
@@ -729,26 +624,24 @@ main:has([data-lugar="despacho"]) {
   :root {
     --letra: 2rem;
     --ancho: 84rem;
-    --alto-chat: 162px;
+    --alto-chat: 138px;
   }
 
   .sugerencia {
-    min-height: 52px;
+    min-height: 38px;
+    font-size: 1.5rem;
   }
 
   .escribir input,
   .principal {
-    min-height: 58px;
+    min-height: 54px;
   }
 }
 
-/* En alto contraste, el navegador borra los fondos: acá son el dibujo. */
+/* En alto contraste, el navegador borra los colores de fondo: acá son el dibujo. */
 @media (forced-colors: active) {
   .barra,
-  .tapa,
-  .lapicera,
-  .seguir::before,
-  .enviar {
+  .seguir::before {
     forced-color-adjust: none;
   }
 }
@@ -773,28 +666,28 @@ main:has([data-lugar="despacho"]) {
     animation: contar 1.2s steps(4, jump-none) infinite;
   }
 
-  .giro {
-    animation: abrir 0.8s steps(10) 0.5s backwards;
+  .abierto {
+    animation: abrir 1.1s steps(14, jump-none) 0.5s backwards;
   }
 
-  /* Norma escribe la nota renglón por renglón. */
+  /* Norma escribe la nota renglón por renglón, cuando el cuaderno ya está abierto. */
   @supports (background-clip: text) or (-webkit-background-clip: text) {
     .nota {
       background: linear-gradient(var(--tinta), var(--tinta)) 0 0 / 100% 100% no-repeat;
       -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
-      animation: escribir 1.8s steps(40) 1.4s backwards;
+      animation: escribir 1.8s steps(40) 1.8s backwards;
     }
   }
 
-  /* La de Bruno se abre después. */
-  .libreta-bruno .giro {
-    animation-delay: 1.3s;
+  /* El de Bruno se abre después. */
+  .abierto.bruno {
+    animation-delay: 1.4s;
   }
 
-  .libreta-bruno .nota {
-    animation-delay: 2.2s;
+  .bruno .nota {
+    animation-delay: 2.7s;
   }
 
   @keyframes saltar {
@@ -821,7 +714,7 @@ main:has([data-lugar="despacho"]) {
 
   @keyframes abrir {
     from {
-      transform: rotateY(0);
+      background-position: 0 0;
     }
   }
 

@@ -1,0 +1,182 @@
+/* Los fondos son imágenes ya dibujadas, como en los juegos de los noventa. Cubren la pantalla y no
+   se mueven con el texto. Hay una versión ancha y una alta. */
+
+:root {
+  --fondo-w: max(100vw, calc(100dvh * 16 / 9));
+  --fondo-h: calc(var(--fondo-w) * 9 / 16);
+  --fondo-x: calc((100vw - var(--fondo-w)) / 2);
+  --fondo-y: calc((100dvh - var(--fondo-h)) * 0.35);
+  /* Lo que mide un punto del dibujo en la pantalla. */
+  --punto: calc(var(--fondo-w) / 640);
+}
+
+.escena::before {
+  content: "";
+  position: fixed;
+  z-index: -3;
+  top: var(--fondo-y);
+  left: var(--fondo-x);
+  width: var(--fondo-w);
+  height: var(--fondo-h);
+  background: 0 0 / 100% 100% no-repeat;
+  image-rendering: pixelated;
+}
+
+/* Lo que está sobre el escritorio se dibuja aparte, porque cambia. Va en el mismo punto del fondo. */
+.cuaderno,
+.lapicera {
+  position: fixed;
+  z-index: -2;
+  top: calc(var(--fondo-y) + var(--y) * var(--punto));
+  left: calc(var(--fondo-x) + var(--x) * var(--punto));
+  width: calc(var(--w) * var(--punto));
+  height: calc(var(--h) * var(--punto));
+  background: 0 0 / 100% 100% no-repeat;
+  image-rendering: pixelated;
+}
+
+.escena[data-lugar="inicio"]::before,
+.escena[data-lugar="aula"]::before {
+  background-image: url("./fondos/aula-ancho.png");
+}
+
+.escena[data-lugar="pasillo"]::before {
+  background-image: url("./fondos/pasillo-ancho.png");
+}
+
+.escena[data-lugar="despacho"]::before {
+  background-image: url("./fondos/despacho-ancho.png");
+}
+
+.cuaderno.juli {
+  --x: 134;
+  --y: 118;
+  --w: 175;
+  --h: 130;
+  background-image: url("./fondos/cuaderno-juli-ancho.png");
+}
+
+.cuaderno.con-mano {
+  --x: 134;
+  --y: 0;
+  --w: 339;
+  --h: 248;
+  background-image: url("./fondos/cuaderno-juli-con-mano-ancho.png");
+}
+
+.cuaderno.bruno {
+  --x: 364;
+  --y: 118;
+  --w: 174;
+  --h: 129;
+  background-image: url("./fondos/cuaderno-bruno-ancho.png");
+}
+
+.lapicera {
+  --x: 281;
+  --y: 174;
+  --w: 84;
+  --h: 31;
+  background-image: url("./fondos/lapicera-ancho.png");
+}
+
+.lapicera.destapada {
+  --x: 281;
+  --y: 179;
+  --w: 73;
+  --h: 35;
+  background-image: url("./fondos/lapicera-destapada-ancho.png");
+}
+
+/* Carga lo que viene antes de que haga falta. */
+main::after {
+  content: "";
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  background-image:
+    url("./fondos/pasillo-ancho.png"),
+    url("./fondos/despacho-ancho.png"),
+    url("./fondos/cuaderno-juli-ancho.png"),
+    url("./fondos/cuaderno-juli-con-mano-ancho.png"),
+    url("./fondos/cuaderno-bruno-ancho.png"),
+    url("./fondos/lapicera-ancho.png"),
+    url("./fondos/lapicera-destapada-ancho.png"),
+    url("./dibujos/cuaderno-juli-abre.png"),
+    url("./dibujos/cuaderno-bruno-abre.png");
+}
+
+@media (max-aspect-ratio: 1/1) {
+  :root {
+    --fondo-w: max(100vw, 50dvh);
+    --fondo-h: calc(var(--fondo-w) * 2);
+    --punto: calc(var(--fondo-w) / 320);
+  }
+
+  .escena[data-lugar="inicio"]::before,
+  .escena[data-lugar="aula"]::before {
+    background-image: url("./fondos/aula-alto.png");
+  }
+
+  .escena[data-lugar="pasillo"]::before {
+    background-image: url("./fondos/pasillo-alto.png");
+  }
+
+  .escena[data-lugar="despacho"]::before {
+    background-image: url("./fondos/despacho-alto.png");
+  }
+
+  .cuaderno.juli {
+    --x: 0;
+    --y: 174;
+    --w: 168;
+    --h: 142;
+    background-image: url("./fondos/cuaderno-juli-alto.png");
+  }
+
+  .cuaderno.con-mano {
+    --x: 0;
+    --y: 0;
+    --w: 320;
+    --h: 316;
+    background-image: url("./fondos/cuaderno-juli-con-mano-alto.png");
+  }
+
+  .cuaderno.bruno {
+    --x: 177;
+    --y: 165;
+    --w: 143;
+    --h: 150;
+    background-image: url("./fondos/cuaderno-bruno-alto.png");
+  }
+
+  .lapicera {
+    --x: 136;
+    --y: 178;
+    --w: 59;
+    --h: 83;
+    background-image: url("./fondos/lapicera-alto.png");
+  }
+
+  .lapicera.destapada {
+    --x: 136;
+    --y: 186;
+    --w: 68;
+    --h: 76;
+    background-image: url("./fondos/lapicera-destapada-alto.png");
+  }
+
+  main::after {
+    background-image:
+      url("./fondos/pasillo-alto.png"),
+      url("./fondos/despacho-alto.png"),
+      url("./fondos/cuaderno-juli-alto.png"),
+      url("./fondos/cuaderno-juli-con-mano-alto.png"),
+      url("./fondos/cuaderno-bruno-alto.png"),
+      url("./fondos/lapicera-alto.png"),
+      url("./fondos/lapicera-destapada-alto.png"),
+      url("./dibujos/cuaderno-juli-abre.png"),
+      url("./dibujos/cuaderno-bruno-abre.png");
+  }
+}
