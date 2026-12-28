@@ -35,7 +35,7 @@ export async function contarElFinal(
   await caja.leer(narrar(parrafos));
   escena.terminar(titulo, final);
   indicadores.terminar(partida);
-  const listo = caja.ofrecer({ linea: textos.otraVez[partida.bruno], boton: textos.denuevo });
+  const listo = caja.ofrecer({ boton: textos.denuevo });
   enfocarTitulo();
   await listo;
   return false;

@@ -1,4 +1,3 @@
-import type { Actitud } from "../../reglas/tipos";
 import type { FallaDeNorma } from "../../red/tipos";
 
 export const inicio = {
@@ -66,9 +65,4 @@ export const escritorio = {
 export const final = {
   denuevo: "Volver a jugar",
   alInicio: "Volver al inicio",
-  // Al volver a jugar, toca la otra actitud.
-  otraVez: {
-    duda: "La próxima vez, Bruno te va a culpar.",
-    acusa: "La próxima vez, Bruno no va a saber cómo pasó.",
-  } satisfies Record<Actitud, string>,
 };

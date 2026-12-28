@@ -405,8 +405,9 @@ main > * {
   font-weight: 700;
 }
 
-[data-lugar="detenido"] ~ .charla .dialogo {
-  display: none;
+/* El botón, pegado al texto. */
+[data-lugar="detenido"] ~ .charla .respuestas {
+  grid-row: 1;
 }
 
 .papel {
@@ -450,6 +451,17 @@ main > * {
   background: linear-gradient(165deg, #2f6243, #1b4029 50%, #10281a) padding-box;
   color: var(--tiza);
   text-shadow: 2px 2px 0 #0a1a10;
+}
+
+/* Sin nada que decir no se ve, pero sigue en la página para que el lector de pantalla diga lo próximo. */
+.dialogo.vacio {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 /* A la derecha queda lugar para la flecha. */
@@ -509,7 +521,9 @@ main > * {
 
 /* Chat */
 
+/* Siempre abajo, aunque arriba no haya diálogo. */
 .respuestas {
+  grid-row: 2;
   min-height: var(--alto-chat);
   padding-top: 8px;
 }
@@ -568,6 +582,11 @@ main > * {
 .enviar {
   flex: 0 0 52px;
   background: url("./dibujos/enviar.svg") center / 28px 26px no-repeat var(--dorado);
+}
+
+/* Un botón sin caja alrededor. */
+.solo {
+  display: grid;
 }
 
 .principal {

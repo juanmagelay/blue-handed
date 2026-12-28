@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { SinCupo, type IA, type TurnoDeNorma } from "../servidor/ia";
+import { esFaltaDeCupo, leerSalida } from "../servidor/ia-cloudflare";
 import { iaSimulada } from "../servidor/ia-simulada";
 import type { Instrucciones } from "../servidor/instrucciones";
 import { atender, type Entorno } from "../servidor/norma";
@@ -211,6 +212,25 @@ describe("respuesta del modelo", () => {
     expect(leer("Una oración corta. ".repeat(40))).toMatch(/\.$/);
     expect(leerRespuesta(dice("  "))).toBeNull();
     expect(leerRespuesta("[]")).toBeNull();
+  });
+});
+
+describe("lo que devuelve Cloudflare", () => {
+  it.each([
+    ["en response", { response: dice("Te escucho.") }],
+    ["en choices", { choices: [{ message: { content: dice("Te escucho.") } }] }],
+    ["ya convertido en datos", { response: JSON.parse(dice("Te escucho.")) }],
+  ])("lee el texto %s", (_, salida) => {
+    expect(leerRespuesta(leerSalida(salida))?.respuesta).toBe("Te escucho.");
+  });
+
+  it.each([null, undefined, {}, { choices: [] }, { response: null }])("si no vino nada, no se puede leer: %j", (salida) => {
+    expect(leerRespuesta(leerSalida(salida))).toBeNull();
+  });
+
+  it("distingue quedarse sin cupo de estar saturado", () => {
+    expect(esFaltaDeCupo("3036: You have used up your daily free allocation of 10,000 neurons")).toBe(true);
+    expect(esFaltaDeCupo("3040: Capacity temporarily exceeded, please try again.")).toBe(false);
   });
 });
 

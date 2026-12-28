@@ -20,7 +20,7 @@ export interface Caja {
   leer(paginas: readonly Pagina[]): Promise<void>;
   // Muestra la pregunta y, debajo, el chat para contestar.
   preguntar(pregunta: Pagina, opciones: OpcionesDePregunta): Promise<Eleccion>;
-  // Muestra un texto y un solo botón.
+  // Muestra un solo botón, con un texto arriba si hace falta.
   ofrecer(textos: { linea?: string; aviso?: string; boton: string }): Promise<void>;
   // Muestra un texto mientras se espera a la IA.
   esperar(texto: string): void;
@@ -69,6 +69,7 @@ export function crearCaja(alDecir: (pagina: Pagina) => void): Caja {
 
   const leer = async (paginas: readonly Pagina[]) => {
     if (!paginas.length) return;
+    dialogo.classList.remove("vacio");
     const seguir = crear("button", { type: "button", class: "seguir", "aria-label": interfaz.dialogo.seguir });
     pie.replaceChildren(seguir);
     poner();
@@ -115,17 +116,17 @@ export function crearCaja(alDecir: (pagina: Pagina) => void): Caja {
 
     ofrecer({ linea: texto, aviso, boton: nombre }) {
       linea.replaceChildren(...(texto ? [crear("p", {}, texto)] : []));
+      dialogo.classList.toggle("vacio", !texto);
       pie.replaceChildren();
-      return new Promise((listo) =>
+      return new Promise((listo) => {
+        const opcion = boton(nombre, "principal", listo);
+        // Sin nada que leer, el botón va solo.
         poner(
-          crear(
-            "div",
-            { class: "caja chat" },
-            aviso ? crear("p", { class: "aviso" }, aviso) : null,
-            boton(nombre, "principal", listo),
-          ),
-        ),
-      );
+          aviso
+            ? crear("div", { class: "caja chat" }, crear("p", { class: "aviso" }, aviso), opcion)
+            : crear("div", { class: "solo" }, opcion),
+        );
+      });
     },
 
     esperar(texto) {
