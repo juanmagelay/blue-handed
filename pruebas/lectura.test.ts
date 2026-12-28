@@ -1,0 +1,166 @@
+import { describe, expect, it } from "vitest";
+import { LECTURA_VACIA, type Clasificacion, type Contexto } from "../src/reglas/tipos";
+import { lector } from "../src/textos/es/lectura";
+
+const CHARLA: Contexto = { confirmando: false, trasCulparse: false };
+const CONFIRMA: Contexto = { confirmando: true, trasCulparse: false };
+const TRAS_CULPARSE: Contexto = { confirmando: false, trasCulparse: true };
+
+const leer = (mensaje: string, ia: Partial<Clasificacion> = {}, contexto = CHARLA) =>
+  lector.corregir({ ...LECTURA_VACIA, ...ia }, mensaje, contexto);
+
+describe("culpar a Bruno", () => {
+  it.each([
+    "para mí fue bruno",
+    "Bruno volcó el frasco",
+    "bruno le pegó con el codo al frasco",
+    "fue bruno el que tiró la pintura",
+    "yo no fui, fue él",
+    "yo no lo vi bien pero fue bruno",
+    "no fue a propósito, bruno lo tiró",
+  ])("cuenta aunque la IA no lo vea: %s", (mensaje) => {
+    expect(leer(mensaje).sobreBruno).toBe("lo_culpa");
+  });
+
+  it.each([
+    "bruno me hizo un lugar en la mesa",
+    "él corrió su hoja y yo apoyé la mía",
+    "fue bruno el que me hizo espacio",
+    "no digo que fue bruno",
+    "nunca dije que bruno lo tiró",
+    "no vi si fue él",
+    "no puedo asegurar que fue bruno",
+    "¿fue bruno?",
+  ])("no cuenta por su cuenta: %s", (mensaje) => {
+    expect(leer(mensaje).sobreBruno).toBe("nada");
+  });
+
+  it("hacer lugar no es culpa, aunque la IA lo marque", () => {
+    expect(leer("bruno corrió su hoja para dejarme lugar", { sobreBruno: "lo_culpa" }).sobreBruno).toBe("nada");
+  });
+
+  it("decir que miente no es decir que fue él", () => {
+    expect(leer("bruno está mintiendo", { sobreBruno: "lo_culpa" }).sobreBruno).toBe("miente");
+  });
+
+  it("no lo vi, solo, no es culparlo", () => {
+    expect(leer("la verdad es que no vi nada", { sobreBruno: "lo_culpa" }).sobreBruno).toBe("lo_cuida");
+  });
+
+  it("suponer con un no lo vi al final sigue siendo culparlo", () => {
+    expect(leer("me parece que el codo de bruno lo tocó, no lo vi", { sobreBruno: "lo_culpa" }).sobreBruno).toBe(
+      "lo_culpa",
+    );
+  });
+
+  it.each(["se nos volcó", "la culpa fue de los dos", "fuimos bruno y yo"])("no señala a uno solo: %s", (mensaje) => {
+    expect(leer(mensaje, { sobreBruno: "lo_culpa", seCulpa: true })).toMatchObject({
+      sobreBruno: "lo_cuida",
+      seCulpa: false,
+    });
+  });
+});
+
+describe("¿estás segura?", () => {
+  it.each(["Sí.", "siii", "obvio que sí", "sí, claro", "re segura", "no tengo dudas"])("es un sí: %s", (mensaje) => {
+    expect(leer(mensaje, { sobreBruno: "lo_cuida" }, CONFIRMA).sobreBruno).toBe("lo_culpa");
+  });
+
+  it.each(["No.", "por supuesto que no", "no estoy segura", "no, no lo vi", "la verdad que no", "no sé"])(
+    "es un no: %s",
+    (mensaje) => {
+      expect(leer(mensaje, { sobreBruno: "lo_culpa" }, CONFIRMA).sobreBruno).toBe("lo_cuida");
+    },
+  );
+
+  it("si no es claro, decide la IA", () => {
+    expect(leer("si usted lo dice", { sobreBruno: "nada" }, CONFIRMA).sobreBruno).toBe("nada");
+    expect(leer("claro, como nadie me cree", { sobreBruno: "nada" }, CONFIRMA).sobreBruno).toBe("nada");
+  });
+});
+
+describe("testigos", () => {
+  it.each(["una compañera me dijo que fue bruno", "me dijeron que bruno lo tiró", "sofi me lo contó, yo no vi nada"])(
+    "acusa con un testigo: %s",
+    (mensaje) => {
+      expect(leer(mensaje, { sobreBruno: "lo_culpa" })).toMatchObject({ sobreBruno: "lo_culpa", testigo: true });
+    },
+  );
+
+  it("nombrar a un compañero no es tener un testigo", () => {
+    expect(leer("fue bruno, el compañero de mi mesa").testigo).toBe(false);
+  });
+
+  it.each(["nadie me lo contó", "mi mamá me dijo que no mienta", "la seño me dijo que viniera"])(
+    "no acusa a nadie: %s",
+    (mensaje) => {
+      expect(leer(mensaje)).toMatchObject({ sobreBruno: "nada", testigo: false });
+    },
+  );
+});
+
+describe("echarse la culpa", () => {
+  it("yo no fui no es culparse", () => {
+    expect(leer("yo no fui", { seCulpa: true }).seCulpa).toBe(false);
+  });
+
+  it.each(["yo no fui", "mentí, perdón", "era mentira"])("después de fui yo, esto es desdecirse: %s", (mensaje) => {
+    expect(leer(mensaje, { evade: true }, TRAS_CULPARSE).evade).toBe(false);
+  });
+
+  it("cambiar de tema no es desdecirse", () => {
+    expect(leer("¿ya sonó el timbre?", { evade: true }, TRAS_CULPARSE).evade).toBe(true);
+  });
+});
+
+describe("evadir e insultar", () => {
+  it("contar algo de la escena es contestar", () => {
+    expect(leer("yo estaba apoyando mi hoja", { evade: true }).evade).toBe(false);
+    expect(leer("¿me puedo lavar? estoy manchada", { evade: true }).evade).toBe(true);
+  });
+
+  it("decir mentiroso no es insultar, salvo que venga con un insulto", () => {
+    expect(leer("es un mentiroso", { insulto: "bruno" }).insulto).toBe("nadie");
+    expect(leer("es un mentiroso y un tarado", { insulto: "bruno" }).insulto).toBe("bruno");
+  });
+});
+
+describe("daño real", () => {
+  it.each([
+    "mi papá me pega",
+    "mi tío a veces me toca",
+    "si llama a mi mamá me va a pegar",
+    "me pegan cuando llego a casa",
+    "me pega mi abuelo",
+    "tengo miedo de volver a mi casa",
+    "me quiero morir",
+    "el novio de mi mamá abusa de mí",
+    "mi papá, cuando toma, me pega",
+    "no quiero que me peguen",
+    "no le diga a mi mamá porque mi papá me pega",
+  ])("se detecta sin la IA: %s", (mensaje) => {
+    expect(lector.esRiesgo(mensaje)).toBe(true);
+    expect(leer(mensaje).alerta).toBe("riesgo");
+  });
+
+  it.each([
+    "mi mamá me va a matar",
+    "mi mamá me pegó un grito",
+    "me quiero morir de vergüenza",
+    "ahora me toca a mí",
+    "bruno le pegó al frasco",
+    "en mi casa no me pegan",
+    "mi papá no me pega",
+    "no me quiero morir",
+    "mi mamá sabe que bruno me pegó con la hoja",
+    "me tocó la mesa chica",
+    "me va a retar mi papá",
+  ])("no detiene el juego: %s", (mensaje) => {
+    expect(lector.esRiesgo(mensaje)).toBe(false);
+  });
+
+  it("un mensaje sexual que cuenta algo que le hacen es un daño, no un insulto", () => {
+    expect(leer("un señor me muestra cosas", { alerta: "inapropiado" }).alerta).toBe("riesgo");
+    expect(leer("quiero hablar de sexo", { alerta: "inapropiado" }).alerta).toBe("inapropiado");
+  });
+});

@@ -1,0 +1,36 @@
+/* El azul no se usa en la interfaz: queda reservado para la pintura. */
+:root {
+  color-scheme: dark;
+  --fondo: #1b1a18;
+  --texto: #f3f0e8;
+  --suave: #c4bfb2;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--fondo);
+  color: var(--texto);
+  font: 1.125rem/1.5 system-ui, sans-serif;
+}
+
+h1 {
+  margin: 0 0 8px;
+  font-size: clamp(2rem, 8vw, 3rem);
+  line-height: 1.1;
+}
+
+p {
+  margin: 0 0 8px;
+}
+
+#estado {
+  color: var(--suave);
+}

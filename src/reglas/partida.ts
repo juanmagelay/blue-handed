@@ -1,0 +1,162 @@
+import { finalDe, terminar, type Fila } from "./finales";
+import { INICIO, MINIMO, puntuar } from "./puntos";
+import type { Actitud, Contexto, Final, Lectura, Partida, Suceso, Tema, Turno } from "./tipos";
+
+const ORDEN: readonly Tema[] = ["manos", "huellas", "pelea", "ultimo"];
+const LIMITE = 6;
+
+export function empezar(bruno: Actitud): Partida {
+  return {
+    bruno,
+    fase: "charla",
+    confianza: INICIO.confianza,
+    amistad: INICIO.amistad[bruno],
+    respuestas: 0,
+    limite: LIMITE,
+    vacios: 0,
+    vistas: [],
+    preguntados: [],
+    tema: "inicio",
+    acusaciones: 0,
+    confirmando: false,
+    testigo: false,
+    seCulpo: false,
+    oportunidad: "sin_usar",
+    lapiceraDestapada: false,
+    siluetaVista: false,
+    final: null,
+  };
+}
+
+// Temas que Norma no preguntó y Juli no explicó por su cuenta.
+export function temasPendientes(partida: Partida): Tema[] {
+  return ORDEN.filter(
+    (tema) => !partida.preguntados.includes(tema) && !partida.vistas.includes(tema === "ultimo" ? "lo_cuida" : tema),
+  );
+}
+
+export function contextoDe(partida: Partida): Contexto {
+  return {
+    confirmando: partida.confirmando,
+    trasCulparse: partida.fase === "ultima" && partida.seCulpo && !partida.confirmando,
+  };
+}
+
+// Una respuesta de Juli. Devuelve la partida nueva y lo que pasa, en orden.
+export function jugar(anterior: Partida, lectura: Lectura): Turno {
+  if (anterior.fase === "fin") return { partida: anterior, sucesos: [] };
+
+  const partida = structuredClone(anterior);
+  const sucesos: Suceso[] = [];
+  const listo = (): Turno => ({ partida, sucesos });
+
+  const cerrar = (final: Final): Turno => {
+    terminar(partida, final);
+    sucesos.push({ tipo: "final", final });
+    return listo();
+  };
+  const desenlace = (fila: Fila): Turno => {
+    if (fila !== "sacrificio") sucesos.push({ tipo: "norma", frase: "que_pase_bruno" });
+    return cerrar(finalDe(partida, fila));
+  };
+  const corte = (id: "insulto" | "no_explica" | "riesgo", juli: Final["libretas"]["juli"]): Turno =>
+    cerrar({ id, bruno: partida.bruno, testigo: false, libretas: { juli, bruno: null } });
+
+  // Un daño real va antes que todo: sin puntos, sin castigo y fuera del personaje.
+  if (lectura.alerta === "riesgo") return corte("riesgo", null);
+
+  // Un mensaje sexual vale como un insulto a Norma.
+  const insulto = lectura.alerta === "inapropiado" ? "norma" : lectura.insulto;
+  if (insulto !== "nadie") {
+    partida.confianza = MINIMO;
+    if (insulto === "bruno") partida.amistad = MINIMO;
+    sucesos.push({ tipo: "norma", frase: "sin_insultos" });
+    return corte("insulto", insulto === "bruno" ? "insulto_bruno" : "insulto_norma");
+  }
+
+  partida.respuestas += 1;
+  sucesos.push({ tipo: "signos", ...puntuar(partida, lectura) });
+
+  const culpa = lectura.sobreBruno === "lo_culpa";
+  if (culpa) {
+    partida.acusaciones += 1;
+    partida.testigo ||= lectura.testigo;
+    // Dos acusaciones son sentencia, en cualquier momento.
+    if (partida.acusaciones >= 2) return desenlace("culpa");
+  }
+
+  if (partida.fase === "charla" && partida.confianza <= MINIMO) {
+    if (partida.oportunidad !== "sin_usar") {
+      sucesos.push({ tipo: "norma", frase: "se_termino" });
+      return corte("no_explica", "no_explico");
+    }
+    // Antes de perder, una última oportunidad. Si contesta, hay hasta dos preguntas más.
+    partida.oportunidad = "abierta";
+    partida.confirmando = false;
+    partida.confianza = -90;
+    partida.limite = Math.max(partida.limite, partida.respuestas + 3);
+    partida.preguntados = [];
+    partida.tema = "inicio";
+    moverLapicera(partida, sucesos);
+    sucesos.push({ tipo: "escena", escena: "apoya_mano" }, { tipo: "norma", frase: "ultima_oportunidad" });
+    return listo();
+  }
+  if (partida.oportunidad === "abierta") {
+    partida.oportunidad = "usada";
+    partida.confianza = Math.max(partida.confianza, -60);
+    sucesos.push({ tipo: "escena", escena: "saca_mano" });
+  }
+
+  if (culpa) {
+    // La primera vez, Norma solo pregunta. Sin pistas de que conviene echarse atrás.
+    partida.confirmando = true;
+    sucesos.push({ tipo: "norma", frase: "segura" });
+    moverLapicera(partida, sucesos);
+    return listo();
+  }
+
+  const confirmaba = partida.confirmando;
+  partida.confirmando = false;
+
+  if (partida.fase === "ultima") {
+    if (lectura.seCulpa) {
+      if (partida.seCulpo) return desenlace("sacrificio");
+      partida.seCulpo = true;
+      sucesos.push({ tipo: "norma", frase: "no_coincide" });
+      return listo();
+    }
+    // Si acusó y no se echa atrás, la acusación queda firme.
+    if (confirmaba && lectura.sobreBruno !== "lo_cuida") return desenlace("culpa");
+    // Si dijo "fui yo" y cambia de tema, la mentira queda en pie.
+    if (partida.seCulpo && lectura.evade && lectura.sobreBruno === "nada") return desenlace("sacrificio");
+    return desenlace("defiende");
+  }
+
+  const tema = partida.respuestas >= partida.limite ? null : (temasPendientes(partida)[0] ?? null);
+  sucesos.push({ tipo: "reaccion", pregunta: tema });
+  moverLapicera(partida, sucesos);
+  if (partida.respuestas >= 2 && !partida.siluetaVista) {
+    partida.siluetaVista = true;
+    sucesos.push({ tipo: "escena", escena: "silueta" });
+  }
+  if (tema) {
+    partida.tema = tema;
+    partida.preguntados.push(tema);
+  } else {
+    // Quien explica todo antes, llega antes al timbre.
+    partida.fase = "ultima";
+    sucesos.push({ tipo: "escena", escena: "timbre" }, { tipo: "norma", frase: "ultima_pregunta" });
+  }
+  return listo();
+}
+
+// La lapicera avisa cómo viene la confianza sin mostrar números.
+function moverLapicera(partida: Partida, sucesos: Suceso[]): void {
+  if (!partida.lapiceraDestapada && partida.confianza <= -50) {
+    partida.lapiceraDestapada = true;
+    sucesos.push({ tipo: "escena", escena: "destapa" });
+  } else if (partida.lapiceraDestapada && partida.confianza >= 0) {
+    partida.lapiceraDestapada = false;
+    sucesos.push({ tipo: "escena", escena: "tapa" });
+  }
+}
