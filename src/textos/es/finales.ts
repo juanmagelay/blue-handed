@@ -1,30 +1,45 @@
+import type { Acto } from "../../cinematica/entradas";
 import type { Final, NotaBruno, NotaJuli } from "../../reglas/tipos";
 
 const GANASTE = "Ganaste";
 const PERDISTE = "Perdiste";
-const REPETICION =
-  "Se repite la escena desde su lugar: al hacerte espacio, Bruno rozó el frasco con el codo sin darse cuenta.";
 const MENTISTE = "«Mentiste para cuidar a un compañero», dice Norma. «Sigue siendo mentira». Y escribe en tu libreta.";
 // Solo si Juli dijo que alguien se lo había contado.
 const ACLARACION =
   "La seño aclara: «Los traje directo. Desde que se derramó la pintura, nadie habló con nadie».";
 
-export function contarFinal(final: Final): { titulo: string; parrafos: string[] } {
-  const aclaracion = final.testigo ? [ACLARACION] : [];
-  const contar = (titulo: string, ...partes: string[]) => ({ titulo, parrafos: partes });
+// Lo que se lee, y qué se ve mientras tanto si alguien entra.
+interface Parrafo {
+  texto: string;
+  acto?: Acto;
+}
+const mientras = (acto: Acto, texto: string): Parrafo => ({ texto, acto });
+
+const REPETICION = mientras(
+  "repeticion",
+  "Se repite la escena desde su lugar: al hacerte espacio, Bruno rozó el frasco con el codo sin darse cuenta.",
+);
+
+export function contarFinal(final: Final): { titulo: string; parrafos: Parrafo[] } {
+  const aclaracion = final.testigo ? [mientras("la_seno", ACLARACION)] : [];
+  const contar = (titulo: string, ...partes: (string | Parrafo)[]) => ({
+    titulo,
+    parrafos: partes.map((parte) => (typeof parte === "string" ? { texto: parte } : parte)),
+  });
 
   switch (final.id) {
     case "A1":
       return contar(
         GANASTE,
-        "Bruno entra y dice que no sabe cómo se derramó.",
+        mientras("bruno_no_sabe", "Bruno entra y dice que no sabe cómo se derramó."),
         "Norma les devuelve las dos libretas, cerradas.",
         "Limpian el aula juntos y Bruno te hace lugar en la mesa.",
       );
     case "A2":
       return contar(
         GANASTE,
-        "Bruno entra y te acusa a los gritos. Detrás llega Sofi con la seño.",
+        mientras("bruno_acusa", "Bruno entra y te acusa a los gritos."),
+        mientras("sofi_y_la_seno", "Detrás llega Sofi con la seño."),
         REPETICION,
         "Norma les devuelve las dos libretas, cerradas.",
         "En el aula, la seño te pone de ejemplo: dijiste la verdad aunque no te convenía. Todos aplauden menos Bruno, que quería que te castigaran. Se queda de brazos cruzados frente a su hoja arruinada.",
@@ -32,7 +47,8 @@ export function contarFinal(final: Final): { titulo: string; parrafos: string[] 
     case "B1":
       return contar(
         PERDISTE,
-        "Bruno entra y dice que no sabe cómo se derramó. Llega Sofi con la seño.",
+        mientras("bruno_no_sabe", "Bruno entra y dice que no sabe cómo se derramó."),
+        mientras("sofi_y_la_seno", "Llega Sofi con la seño."),
         REPETICION,
         ...aclaracion,
         "Fue un accidente, y vos aseguraste algo que no viste.",
@@ -43,7 +59,7 @@ export function contarFinal(final: Final): { titulo: string; parrafos: string[] 
     case "B2":
       return contar(
         PERDISTE,
-        "Bruno entra y se acusan a los gritos.",
+        mientras("bruno_acusa", "Bruno entra y se acusan a los gritos."),
         ...aclaracion,
         "Norma abre las dos libretas y cita a los padres de los dos.",
         "Limpian el aula juntos, sin hablarse.",
@@ -52,17 +68,19 @@ export function contarFinal(final: Final): { titulo: string; parrafos: string[] 
       return final.bruno === "duda"
         ? contar(
             PERDISTE,
-            "Norma abre tu libreta. En ese momento entra Sofi: «Es mentira. No fue ella».",
+            "Norma abre tu libreta.",
+            mientras("sofi", "En ese momento entra Sofi: «Es mentira. No fue ella»."),
             REPETICION,
-            "Bruno se mira el codo y después te mira a vos.",
+            mientras("bruno_se_mira_el_codo", "Bruno se mira el codo y después te mira a vos."),
             MENTISTE,
             "Bruno te espera en el pasillo y limpian el aula juntos.",
           )
         : contar(
             PERDISTE,
-            "Bruno entra señalándote: «¡Vieron que fue ella!». Sofi aparece atrás: «Es mentira. No fue ella».",
+            mientras("bruno_acusa", "Bruno entra señalándote: «¡Vieron que fue ella!»."),
+            mientras("sofi", "Sofi aparece atrás: «Es mentira. No fue ella»."),
             REPETICION,
-            "Bruno baja la mano.",
+            mientras("bruno_baja_la_mano", "Bruno baja la mano."),
             MENTISTE,
             "Bruno te espera en el pasillo. No sabe qué decirte, así que te ayuda a limpiar.",
           );

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { GOLPE, TURNOS } from "../src/cinematica/accidente";
 import { crearLienzo } from "../src/cinematica/dibujo";
 import { caja, mover, plano, recortar, rectangulo } from "../src/cinematica/formas";
-import { camaraEn, carasEn, DESDE_SOFI, DURACION, momentoQuieto, planoEn, PLANOS, RUIDOS } from "../src/cinematica/planos";
+import { camaraEn, carasEn, DESDE_SOFI, DURACION, momentoQuieto, planoEn, PLANOS, REPETICION, RUIDOS } from "../src/cinematica/planos";
 import { cinematica } from "../src/textos";
 
 // Cuántos puntos azules se ven en un momento. Lo único de color es la pintura.
@@ -55,6 +55,14 @@ describe("la cinemática", () => {
     const [antes, golpe] = [azulEn(14, DESDE_SOFI), azulEn(GOLPE - 0.1, DESDE_SOFI)];
     expect(antes).toBeGreaterThan(40);
     expect(golpe).toBeLessThan(antes / 2);
+  });
+
+  it("la repetición muestra el frasco antes, el codo y la pintura derramada", () => {
+    const { desde, hasta, quieto } = REPETICION;
+    expect(desde).toBeLessThan(GOLPE - 1);
+    expect(azulEn(desde, DESDE_SOFI)).toBeGreaterThan(40);
+    expect(azulEn(quieto, DESDE_SOFI)).toBeLessThan(azulEn(desde, DESDE_SOFI) / 2);
+    expect(azulEn(hasta, DESDE_SOFI)).toBeGreaterThan(azulEn(quieto, DESDE_SOFI));
   });
 
   it("el golpe sacude la imagen, y después queda quieta", () => {

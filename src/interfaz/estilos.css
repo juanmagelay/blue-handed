@@ -142,20 +142,22 @@ main > * {
 
 .huellas {
   order: -1;
-  width: 192px;
-  height: 84px;
-  background: url("./dibujos/huella.svg") left / 90px 84px no-repeat;
+  display: flex;
+  gap: 12px;
   filter: drop-shadow(3px 0 var(--papel)) drop-shadow(-3px 0 var(--papel)) drop-shadow(0 3px var(--papel))
     drop-shadow(0 -3px var(--papel));
 }
 
+/* Una izquierda y una derecha, con los pulgares hacia adentro. */
+.huellas::before,
 .huellas::after {
   content: "";
-  display: block;
   width: 90px;
   height: 84px;
-  margin-left: 102px;
   background: url("./dibujos/huella.svg") center / 90px 84px no-repeat;
+}
+
+.huellas::before {
   transform: scaleX(-1);
 }
 

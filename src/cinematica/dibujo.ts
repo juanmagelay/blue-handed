@@ -14,11 +14,11 @@ export interface Camara {
 const CERCA = 0.05;
 const LUZ = unitario([-0.45, 0.8, -0.4]);
 // El fondo del aula se apaga un poco para que resalte lo que está cerca.
-const BRUMA = { desde: 2.2, hasta: 9, color: [74, 74, 78] satisfies Color };
+const BRUMA = { desde: 2.2, hasta: 9, color: [112, 104, 88] satisfies Color };
 // Treinta y dos tonos por color.
 const tono = (n: number) => (Math.min(251, Math.max(0, n)) + 4) & 0xf8;
 // Reparte los tonos intermedios entre puntos vecinos.
-const TRAMA = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((n) => (n / 16 - 0.5) * 8);
+const TRAMA = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((n) => (n / 16 - 0.47) * 8);
 
 export interface Lienzo {
   ancho: number;
@@ -103,7 +103,7 @@ export function crearLienzo(ancho: number, alto: number): Lienzo {
         if (vista.length < 3) continue;
 
         const lejos = vista.reduce((total, p) => total + p[2], 0) / vista.length;
-        const luz = 0.5 + 0.1 * normal[1] + 0.42 * Math.max(0, punto(normal, LUZ));
+        const luz = 0.64 + 0.08 * normal[1] + 0.34 * Math.max(0, punto(normal, LUZ));
         const bruma = Math.min(0.75, Math.max(0, (lejos - BRUMA.desde) / (BRUMA.hasta - BRUMA.desde)));
         const conLuz = color.map((c, i) => c * luz * (1 - bruma) + BRUMA.color[i]! * bruma) as unknown as Color;
         const enPantalla = vista.map(

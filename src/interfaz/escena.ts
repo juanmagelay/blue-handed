@@ -1,3 +1,4 @@
+import { entrar, type Acto, type Tira } from "../cinematica/entradas";
 import type { Final, Partida } from "../reglas/tipos";
 import { finales, interfaz } from "../textos";
 import { crear } from "./crear";
@@ -6,11 +7,13 @@ import {
   gestoDe,
   miradaDe,
   tensionDe,
+  type GestoDeManos,
   type Mirada,
   type Pagina,
   type Reaccion,
   type Tension,
 } from "./guion";
+import { repetir, type Repeticion } from "./repeticion";
 
 export type Lugar = "inicio" | "cinematica" | "aula" | "pasillo" | "despacho" | "detenido";
 
@@ -18,9 +21,10 @@ export interface Escena {
   elemento: HTMLElement;
   // Cambia de lugar. El título solo se ve si se pide.
   ir(lugar: Lugar, titulo: string, opciones?: { visible?: boolean; contenido?: HTMLElement[] }): void;
-  // Deja el escritorio, la luz y la cara de Norma como están en la partida. El cambio es el de la confianza.
+  // Deja la luz y la cara de Norma como están en la partida. El cambio es el de la confianza.
   acomodar(partida: Partida, cambio?: number): void;
-  // Acompaña lo que se está leyendo: mira a quien habla y le mueve la boca hasta que se calla.
+  // Acompaña lo que se está leyendo: mira a quien habla, le mueve la boca hasta que se calla
+  // y muestra lo que hace con las manos o a quien entra.
   seguir(pagina: Pagina): void;
   callar(): void;
   // Muestra qué se entendió de la última respuesta.
@@ -35,19 +39,46 @@ export function crearEscena(): Escena {
   const entendido = crear("p", { class: "entendido", "aria-live": "polite" });
   let encabezado = crear("h1");
   let mesa = crear("div");
-  // La cara va aparte para que cambie el gesto. Lo que cuenta ya está en los indicadores.
+  // La cara y las manos van aparte, porque se mueven. La cara cuenta lo mismo que los indicadores,
+  // y la lapicera y la mano se cuentan también en texto.
   const norma = crear(
     "div",
     { class: "norma", "aria-hidden": "true" },
     crear("span", { class: "ojos" }),
     crear("span", { class: "boca" }),
+    crear("span", { class: "lapicera" }),
   );
+  // Bruno espera del otro lado de la puerta. Lo que hace siempre se cuenta también en texto.
+  const silueta = crear("div", { class: "silueta", "aria-hidden": "true" });
+  // Las manos de Juli no se quedan en el escritorio: acompañan a la vista.
+  const manos = crear(
+    "div",
+    { class: "manos", "aria-hidden": "true" },
+    crear("span", { class: "izquierda" }),
+    crear("span", { class: "derecha" }),
+  );
+  // Los que entran por la puerta, o lo que se repite. Lo que hacen también se cuenta en texto.
+  const entrada = crear("div", { class: "entrada", "aria-hidden": "true" });
+  let presentes: Tira[] = [];
+  let repeticion: Repeticion | null = null;
+  // Norma tiene la lapicera en la mano. Con la otra la destapa, o la apoya en la libreta de Juli.
+  let destapada = false;
+  let conMano = false;
   let tension: Tension = 0;
   let mirada: Mirada = "escritorio";
 
   const poner = (nueva: HTMLDivElement) => {
     mesa.replaceWith(nueva);
     mesa = nueva;
+  };
+  const acomodarManos = (nuevas: { destapada?: boolean; conMano?: boolean }) => {
+    destapada = nuevas.destapada ?? destapada;
+    conMano = nuevas.conMano ?? conMano;
+    // Hasta que la destapa por primera vez, está quieta.
+    if (destapada || norma.getAttribute("data-lapicera") !== "quieta") {
+      norma.setAttribute("data-lapicera", destapada ? "destapada" : "tapada");
+    }
+    norma.toggleAttribute("data-apoya", conMano);
   };
   const oscurecer = (nueva: Tension) => {
     tension = nueva;
@@ -60,6 +91,32 @@ export function crearEscena(): Escena {
   };
   const hablar = (si: boolean) => norma.toggleAttribute("data-habla", si);
 
+  const cortar = () => {
+    if (!repeticion) return;
+    repeticion.cortar();
+    repeticion = null;
+    entrada.replaceChildren();
+  };
+  // Un texto largo ocupa varias páginas: la segunda no vuelve a empezar lo que ya se está viendo.
+  const actuar = (acto: Acto) => {
+    if (acto === "repeticion") {
+      if (repeticion) return;
+      repeticion = repetir();
+      entrada.replaceChildren(...(repeticion.elemento ? [repeticion.elemento] : []));
+      return;
+    }
+    const capas = entrar(presentes, acto);
+    if (entrada.childElementCount && capas.every(({ empieza }) => empieza === null)) return;
+    presentes = capas.map(({ tira }) => tira);
+    entrada.replaceChildren(
+      ...capas.map(({ tira, empieza }) => {
+        const capa = crear("span", { class: empieza === null ? "capa" : "capa llega", "data-tira": tira });
+        if (empieza !== null) capa.style.setProperty("--demora", `${empieza}s`);
+        return capa;
+      }),
+    );
+  };
+
   return {
     elemento,
 
@@ -69,21 +126,33 @@ export function crearEscena(): Escena {
       mirar("escritorio");
       hablar(false);
       norma.setAttribute("data-gesto", "seria");
+      norma.setAttribute("data-lapicera", "quieta");
+      acomodarManos({ destapada: false, conMano: false });
+      silueta.setAttribute("data-pose", "quieto");
+      cortar();
+      entrada.replaceChildren();
+      presentes = [];
       entendido.replaceChildren();
-      mesa = crear("div");
+      mesa = lugar === "despacho" ? escritorio(destapada, conMano) : crear("div");
       encabezado = crear("h1", { tabindex: "-1", ...(visible ? {} : { class: "solo-lector" }) }, titulo);
-      elemento.replaceChildren(encabezado, ...(lugar === "despacho" ? [norma, entendido, mesa] : contenido));
+      elemento.replaceChildren(encabezado, ...(lugar === "despacho" ? [silueta, norma, entrada, entendido, mesa, manos] : contenido));
     },
 
     acomodar(partida, cambio = 0) {
       oscurecer(tensionDe(partida, tension));
       norma.setAttribute("data-gesto", gestoDe(partida, tension, cambio));
-      poner(escritorio(partida));
     },
 
     seguir(pagina) {
       mirar(miradaDe(pagina, mirada));
       hablar(pagina.de === "norma");
+      if (pagina.silueta) silueta.setAttribute("data-pose", pagina.silueta);
+      if (pagina.gesto) {
+        acomodarManos(MANOS[pagina.gesto]);
+        poner(escritorio(destapada, conMano));
+      }
+      if (pagina.acto !== "repeticion") cortar();
+      if (pagina.acto) actuar(pagina.acto);
     },
 
     callar() {
@@ -102,15 +171,24 @@ export function crearEscena(): Escena {
     },
 
     terminar(titulo, final) {
+      cortar();
       entendido.replaceChildren();
       encabezado.textContent = titulo;
       encabezado.setAttribute("class", final.libretas.juli ? "resultado perdiste" : "resultado ganaste");
       oscurecer(final.libretas.juli ? 3 : 0);
       mirar("escritorio");
+      acomodarManos({ destapada: Boolean(final.libretas.juli || final.libretas.bruno), conMano: false });
       poner(escritorioFinal(final));
     },
   };
 }
+
+const MANOS: Record<GestoDeManos, { destapada?: boolean; conMano?: boolean }> = {
+  destapa: { destapada: true },
+  tapa: { destapada: false },
+  apoya_mano: { conMano: true },
+  saca_mano: { conMano: false },
+};
 
 const textos = interfaz.escritorio;
 const duenos = { juli: textos.tuLibreta, bruno: textos.libretaDeBruno };
@@ -120,14 +198,20 @@ function mesaCon(clase: string, ...cosas: HTMLElement[]): HTMLDivElement {
   return crear(
     "div",
     { class: `escritorio${clase}` },
-    crear("ul", { role: "list", "aria-label": textos.titulo }, ...cosas),
+    crear(
+      "ul",
+      { role: "list", "aria-label": textos.titulo },
+      ...cosas,
+      // Están dibujadas en el fondo y en las manos, porque no cambian en toda la charla.
+      ...textos.pruebas.map((texto) => crear("li", { class: "solo-lector" }, texto)),
+    ),
   );
 }
 
-const cerrada = (dueno: Dueno, conMano = false) =>
+const cerrada = (dueno: Dueno, conMano = false, destapada = false) =>
   crear(
     "li",
-    { class: `cuaderno ${dueno}${conMano ? " con-mano" : ""}` },
+    { class: `cuaderno ${dueno}${conMano ? " con-mano" : ""}${conMano && destapada ? " destapada" : ""}` },
     crear("span", { class: "solo-lector" }, `${duenos[dueno]} ${conMano ? textos.conMano : textos.cerrada}`),
   );
 
@@ -140,16 +224,13 @@ const abierta = (dueno: Dueno, nota: string) =>
     crear("p", { class: "hoja" }, crear("span", { class: "nota" }, nota)),
   );
 
+// Se ve en la mano de Norma.
 const lapicera = (destapada: boolean) =>
-  crear(
-    "li",
-    { class: `lapicera${destapada ? " destapada" : ""}` },
-    crear("span", { class: "solo-lector" }, `${textos.lapicera} ${destapada ? textos.destapada : textos.tapada}`),
-  );
+  crear("li", { class: "solo-lector" }, `${textos.lapicera} ${destapada ? textos.destapada : textos.tapada}`);
 
 // Los cuadernos y la lapicera también cuentan cómo viene la charla.
-const escritorio = (partida: Partida) =>
-  mesaCon("", cerrada("juli", partida.oportunidad === "abierta"), lapicera(partida.lapiceraDestapada), cerrada("bruno"));
+const escritorio = (destapada: boolean, conMano: boolean) =>
+  mesaCon("", cerrada("juli", conMano, destapada), lapicera(destapada), cerrada("bruno"));
 
 const escritorioFinal = ({ libretas: { juli, bruno } }: Final) =>
   mesaCon(

@@ -16,12 +16,20 @@ import {
   type Matriz,
   type Punto,
 } from "./formas";
-import { AZUL, persona, type Aspecto, type Pose } from "./personas";
+import { AZUL, CANO, MADERA, persona, type Aspecto, type Pose } from "./personas";
 
 // Lo que pasó en el aula, segundo a segundo. No sabe nada de cámaras: se puede mirar desde cualquier lado,
-// también desde el lugar de Sofi. Por ahora son cajas grises y una sola cosa de color: la pintura.
+// también desde el lugar de Sofi. Son cajas y cilindros con los colores de la escuela. El azul es solo de la pintura.
 
-const gris = (n: number): Color => [n, n, n];
+const PAPEL: Color = [250, 246, 234];
+const PAPEL_DE_ATRAS: Color = [196, 186, 164];
+const LAPIZ: Color = [122, 112, 100];
+const PARED: Color = [222, 208, 176];
+const PARED_DE_COSTADO: Color = [208, 194, 162];
+const ZOCALO: Color = [86, 118, 92];
+const MARCO: Color = [150, 100, 54];
+const CIELO: Color = [236, 240, 236];
+const TIZA: Color = [214, 220, 204];
 
 // ---------- Tiempo
 
@@ -92,25 +100,25 @@ function hojaDeBruno(t: number): Matriz {
 // En la hoja, "x" va de -0.5 a 0.5 de izquierda a derecha y "z", de lejos a cerca de quien dibuja.
 const enHoja = (hoja: Matriz, x: number, z: number, y = 0.012): Punto => aplicar(hoja, [x * HOJA.ancho, y, z * HOJA.alto]);
 
-function papel(hoja: Matriz, tono: number): Cara[] {
+function papel(hoja: Matriz): Cara[] {
   const [x, z] = [HOJA.ancho / 2, HOJA.alto / 2];
-  return [plano(hoja, rectangulo(-x, -z, x, z), gris(tono)), plano(hoja, rectangulo(-x, -z, x, z), gris(150), -0.0015)];
+  return [plano(hoja, rectangulo(-x, -z, x, z), PAPEL), plano(hoja, rectangulo(-x, -z, x, z), PAPEL_DE_ATRAS, -0.0015)];
 }
 
 // Una casa con sol, árbol y pasto: veinte minutos de trabajo.
 function dibujoDeBruno(hoja: Matriz): Cara[] {
-  const pinta = (puntos: [number, number][], tono: number) =>
-    plano(hoja, puntos.map(([x, z]) => [x * HOJA.ancho, z * HOJA.alto] as const), gris(tono), 0.001);
+  const pinta = (puntos: [number, number][], color: Color) =>
+    plano(hoja, puntos.map(([x, z]) => [x * HOJA.ancho, z * HOJA.alto] as const), color, 0.001);
   const redondo = (x: number, z: number, r: number): [number, number][] =>
     Array.from({ length: 9 }, (_, i) => [x + Math.cos(i * 0.7) * r * 0.72, z + Math.sin(i * 0.7) * r]);
   return [
-    pinta([[-0.46, 0.26], [0.46, 0.2], [0.46, 0.44], [-0.46, 0.44]], 142),
-    pinta([[-0.2, -0.06], [0.1, -0.06], [0.1, 0.27], [-0.2, 0.27]], 176),
-    pinta([[-0.26, -0.05], [-0.05, -0.32], [0.16, -0.05]], 104),
-    pinta([[-0.09, 0.08], [-0.01, 0.08], [-0.01, 0.27], [-0.09, 0.27]], 84),
-    pinta([[0.29, 0.0], [0.33, 0.0], [0.33, 0.25], [0.29, 0.25]], 96),
-    pinta(redondo(0.31, -0.06, 0.15), 120),
-    pinta(redondo(-0.36, -0.3, 0.11), 196),
+    pinta([[-0.46, 0.26], [0.46, 0.2], [0.46, 0.44], [-0.46, 0.44]], [142, 178, 108]),
+    pinta([[-0.2, -0.06], [0.1, -0.06], [0.1, 0.27], [-0.2, 0.27]], [236, 196, 138]),
+    pinta([[-0.26, -0.05], [-0.05, -0.32], [0.16, -0.05]], [198, 84, 58]),
+    pinta([[-0.09, 0.08], [-0.01, 0.08], [-0.01, 0.27], [-0.09, 0.27]], [128, 82, 50]),
+    pinta([[0.29, 0.0], [0.33, 0.0], [0.33, 0.25], [0.29, 0.25]], [132, 90, 56]),
+    pinta(redondo(0.31, -0.06, 0.15), [96, 148, 80]),
+    pinta(redondo(-0.36, -0.3, 0.11), [250, 200, 66]),
   ];
 }
 
@@ -121,7 +129,7 @@ const dibujoDeJuli = (hoja: Matriz): Cara[] =>
     [-0.3, -0.1, 0.24, -0.075],
     [-0.3, 0.04, -0.02, 0.065],
   ].map(([x0, z0, x1, z1]) =>
-    plano(hoja, rectangulo(x0! * HOJA.ancho, z0! * HOJA.alto, x1! * HOJA.ancho, z1! * HOJA.alto), gris(150), 0.001),
+    plano(hoja, rectangulo(x0! * HOJA.ancho, z0! * HOJA.alto, x1! * HOJA.ancho, z1! * HOJA.alto), LAPIZ, 0.001),
   );
 
 // ---------- La pintura
@@ -182,9 +190,9 @@ function frasco(t: number): Cara[] {
   return [
     ...cilindro(m, 0.034, 0.034, 0.066 * queda, AZUL, 12),
     // El vidrio de arriba, sin tapa.
-    ...cilindro(componer(m, mover(0, 0.066 * queda, 0)), 0.036, 0.036, 0.09 - 0.066 * queda, gris(205), 12).slice(0, 12).map((cara) => ({ ...cara, dosLados: true })),
+    ...cilindro(componer(m, mover(0, 0.066 * queda, 0)), 0.036, 0.036, 0.09 - 0.066 * queda, [224, 226, 214], 12).slice(0, 12).map((cara) => ({ ...cara, dosLados: true })),
     // La tapa, al lado.
-    ...cilindro(mover(FRASCO.x - 0.03, MESA.alto, -0.6), 0.037, 0.037, 0.016, gris(70), 12, gris(92)),
+    ...cilindro(mover(FRASCO.x - 0.03, MESA.alto, -0.6), 0.037, 0.037, 0.016, [214, 206, 188], 12, [244, 238, 222]),
   ];
 }
 
@@ -194,16 +202,16 @@ function lapiz(t: number): Cara[] {
   const salto = d > 0 && d < 0.5 ? Math.abs(Math.sin(d * 12)) * 0.035 * (1 - d * 2) : 0;
   const rueda = d > 0 ? entre(d, 0, 0.8) * 0.05 : 0;
   const m = componer(mover(-0.36 + rueda * 0.4, MESA.alto + 0.012 + salto, -0.605 + rueda), girar("y", 0.25 + rueda * 5));
-  return caja(m, [0.13, 0.013, 0.013], gris(60));
+  return caja(m, [0.13, 0.013, 0.013], [214, 74, 40]);
 }
 
 // ---------- Quién es quién
 
 const ASPECTO = {
-  juli: { pelo: "corto", tonoPelo: gris(40) },
-  bruno: { pelo: "puntas", tonoPelo: gris(40) },
-  sofi: { pelo: "colita", tonoPelo: gris(150) },
-  carla: { pelo: "maestra", tonoPelo: gris(150), parada: true },
+  juli: { pelo: "corto", tonoPelo: [52, 42, 44], piel: [170, 112, 68] },
+  bruno: { pelo: "puntas", tonoPelo: [46, 38, 40], piel: [202, 136, 86] },
+  sofi: { pelo: "colita", tonoPelo: [190, 98, 46], piel: [240, 184, 140] },
+  carla: { pelo: "maestra", tonoPelo: [136, 50, 40], piel: [206, 144, 100], parada: true },
 } satisfies Record<string, Aspecto>;
 
 // Discuten por turnos, los dos igual: habla uno, habla el otro y después los dos a la vez.
@@ -317,18 +325,19 @@ function poseDeBruno(t: number, hoja: Matriz): Pose {
 }
 
 // Los demás están en lo suyo, se dan vuelta por la pelea y después vuelven a su hoja.
-const COMPANEROS: readonly { donde: Punto; tono: number; mira: number; seDaVuelta: number; vuelve: number | null; aspecto?: Aspecto }[] = [
-  { donde: [-1.15, 0, 0.5], tono: 58, mira: -1.15, seDaVuelta: 6.0, vuelve: 12.5 },
-  { donde: [1.15, 0, 0.5], tono: 84, mira: 1.15, seDaVuelta: 6.5, vuelve: 12.9 },
-  { donde: [-0.95, 0, 1.75], tono: 96, mira: -0.6, seDaVuelta: 7.0, vuelve: 13.1 },
-  { donde: [1.0, 0, 1.75], tono: 50, mira: 0.6, seDaVuelta: 7.4, vuelve: 12.7 },
+const comun = (tonoPelo: Color, piel: Color): Aspecto => ({ pelo: "comun", tonoPelo, piel });
+const COMPANEROS: readonly { donde: Punto; mira: number; seDaVuelta: number; vuelve: number | null; aspecto: Aspecto }[] = [
+  { donde: [-1.15, 0, 0.5], mira: -1.15, seDaVuelta: 6.0, vuelve: 12.5, aspecto: comun([104, 66, 40], [238, 190, 150]) },
+  { donde: [1.15, 0, 0.5], mira: 1.15, seDaVuelta: 6.5, vuelve: 12.9, aspecto: comun([58, 46, 42], [216, 156, 108]) },
+  { donde: [-0.95, 0, 1.75], mira: -0.6, seDaVuelta: 7.0, vuelve: 13.1, aspecto: comun([204, 158, 84], [244, 200, 164]) },
+  { donde: [1.0, 0, 1.75], mira: 0.6, seDaVuelta: 7.4, vuelve: 12.7, aspecto: comun([50, 40, 38], [178, 120, 76]) },
   // Sofi es la única que sigue mirando.
-  { donde: [0.03, 0, 1.35], tono: 0, mira: 0, seDaVuelta: 6.3, vuelve: null, aspecto: ASPECTO.sofi },
+  { donde: [0.03, 0, 1.35], mira: 0, seDaVuelta: 6.3, vuelve: null, aspecto: ASPECTO.sofi },
 ];
 export const LUGAR_DE_SOFI = COMPANEROS[4]!.donde;
 
 function companeros(t: number, sinSofi: boolean): Cara[] {
-  return COMPANEROS.flatMap(({ donde: [x, y, z], tono, mira, seDaVuelta, vuelve, aspecto }, i) => {
+  return COMPANEROS.flatMap(({ donde: [x, y, z], mira, seDaVuelta, vuelve, aspecto }, i) => {
     const atento = entre(t, seDaVuelta, seDaVuelta + 0.45) * (vuelve === null ? 1 : 1 - entre(t, vuelve, vuelve + 0.6) + entre(t, 26.9, 27.3));
     const pose: Pose = {
       donde: [x, y, z],
@@ -341,8 +350,8 @@ function companeros(t: number, sinSofi: boolean): Cara[] {
     };
     return [
       ...mesaChica(x, z - 0.42, 0.62),
-      plano(mover(x, 0.606, z - 0.42), rectangulo(-0.16, -0.12, 0.16, 0.12), gris(214)),
-      ...persona(aspecto ?? { pelo: "comun", tonoPelo: gris(tono) }, pose, sinSofi && vuelve === null ? "cabeza" : undefined),
+      plano(mover(x, 0.606, z - 0.42), rectangulo(-0.16, -0.12, 0.16, 0.12), PAPEL),
+      ...persona(aspecto, pose, sinSofi && vuelve === null ? "cabeza" : undefined),
     ];
   });
 }
@@ -367,39 +376,39 @@ function carla(t: number): Cara[] {
 // ---------- El aula
 
 function mesaChica(x: number, z: number, ancho: number, fondo = 0.42): Cara[] {
-  const madera = gris(136);
-  const cano = gris(84);
   return [
-    ...caja(mover(x, 0.585, z), [ancho, 0.03, fondo], madera),
-    ...caja(mover(x, 0.52, z), [ancho * 0.92, 0.09, fondo * 0.86], gris(108)),
-    ...[-1, 1].flatMap((a) => [-1, 1].flatMap((b) => caja(mover(x + a * (ancho / 2 - 0.03), 0.29, z + b * (fondo / 2 - 0.03)), [0.025, 0.56, 0.025], cano))),
+    ...caja(mover(x, 0.585, z), [ancho, 0.03, fondo], MADERA),
+    ...caja(mover(x, 0.52, z), [ancho * 0.92, 0.09, fondo * 0.86], [168, 114, 62]),
+    ...[-1, 1].flatMap((a) => [-1, 1].flatMap((b) => caja(mover(x + a * (ancho / 2 - 0.03), 0.29, z + b * (fondo / 2 - 0.03)), [0.025, 0.56, 0.025], CANO))),
     sombra(x, z + 0.18, ancho * 0.75, 0.55),
   ];
 }
 
 const sombra = (x: number, z: number, rx: number, rz: number): Cara =>
-  plano(mover(x, 0.004, z), Array.from({ length: 12 }, (_, i) => [Math.cos(i * 0.5236) * rx, Math.sin(i * 0.5236) * rz] as const), gris(66));
+  plano(mover(x, 0.004, z), Array.from({ length: 12 }, (_, i) => [Math.cos(i * 0.5236) * rx, Math.sin(i * 0.5236) * rz] as const), [96, 82, 64]);
 
 const AULA: readonly Cara[] = [
   // El piso, en damero.
   ...Array.from({ length: 12 }, (_, i) =>
-    Array.from({ length: 12 }, (_, j) => plano(mover(-3.6 + i * 0.6, 0, -3.2 + j * 0.6), rectangulo(0, 0, 0.6, 0.6), gris((i + j) % 2 ? 112 : 100))),
+    Array.from({ length: 12 }, (_, j) => plano(mover(-3.6 + i * 0.6, 0, -3.2 + j * 0.6), rectangulo(0, 0, 0.6, 0.6), (i + j) % 2 ? [172, 150, 118] : [156, 134, 104])),
   ).flat(),
   // Paredes, con un zócalo más oscuro.
-  ...caja(mover(0, 2, 4.05), [7.4, 2.4, 0.1], gris(158)),
-  ...caja(mover(0, 0.4, 4.05), [7.4, 0.8, 0.12], gris(118)),
-  ...caja(mover(0, 2, -3.25), [7.4, 2.4, 0.1], gris(158)),
-  ...caja(mover(0, 0.4, -3.25), [7.4, 0.8, 0.12], gris(118)),
-  ...caja(mover(3.65, 1.6, 0.4), [0.1, 3.2, 7.4], gris(146)),
-  ...caja(mover(-3.65, 1.6, 0.4), [0.1, 3.2, 7.4], gris(146)),
+  ...caja(mover(0, 2, 4.05), [7.4, 2.4, 0.1], PARED),
+  ...caja(mover(0, 0.4, 4.05), [7.4, 0.8, 0.12], ZOCALO),
+  ...caja(mover(0, 2, -3.25), [7.4, 2.4, 0.1], PARED),
+  ...caja(mover(0, 0.4, -3.25), [7.4, 0.8, 0.12], ZOCALO),
+  ...[-1, 1].flatMap((lado) => [
+    ...caja(mover(lado * 3.65, 2, 0.4), [0.1, 2.4, 7.4], PARED_DE_COSTADO),
+    ...caja(mover(lado * 3.65, 0.4, 0.4), [0.12, 0.8, 7.4], ZOCALO),
+  ]),
   // Dos ventanas a un costado y una cartelera al fondo.
-  ...[-1, 1.6].flatMap((z) => [...caja(mover(-3.58, 1.7, z), [0.06, 1.2, 1.7], gris(96)), ...caja(mover(-3.56, 1.7, z), [0.06, 1.08, 1.56], gris(255))]),
-  ...caja(mover(1.2, 1.7, 3.98), [1.7, 0.9, 0.04], gris(104)),
-  ...[0.7, 1.15, 1.65].flatMap((x, i) => caja(mover(x, 1.72 - (i % 2) * 0.1, 3.94), [0.32, 0.42, 0.02], gris(206))),
+  ...[-1, 1.6].flatMap((z) => [...caja(mover(-3.58, 1.7, z), [0.06, 1.2, 1.7], MARCO), ...caja(mover(-3.56, 1.7, z), [0.06, 1.08, 1.56], CIELO)]),
+  ...caja(mover(1.2, 1.7, 3.98), [1.7, 0.9, 0.04], [94, 132, 100]),
+  ...[0.7, 1.15, 1.65].flatMap((x, i) => caja(mover(x, 1.72 - (i % 2) * 0.1, 3.94), [0.32, 0.42, 0.02], ([[250, 240, 214], [248, 214, 128], [240, 176, 140]] as const)[i]!)),
   // El pizarrón.
-  ...caja(mover(0, 1.5, -3.18), [3.2, 1.2, 0.05], gris(120)),
-  ...caja(mover(0, 1.5, -3.16), [3.06, 1.06, 0.05], gris(56)),
-  ...[1.75, 1.55, 1.35].flatMap((y, i) => caja(mover(-0.5 - i * 0.12, y, -3.14), [1.1 - i * 0.24, 0.02, 0.03], gris(190))),
+  ...caja(mover(0, 1.5, -3.18), [3.2, 1.2, 0.05], MARCO),
+  ...caja(mover(0, 1.5, -3.16), [3.06, 1.06, 0.05], [44, 84, 62]),
+  ...[1.75, 1.55, 1.35].flatMap((y, i) => caja(mover(-0.5 - i * 0.12, y, -3.14), [1.1 - i * 0.24, 0.02, 0.03], TIZA)),
 ];
 
 export interface Mirada {
@@ -414,9 +423,9 @@ export function aula(t: number, { desde }: Mirada = {}): Cara[] {
   return [
     ...AULA,
     ...mesaChica(0, MESA.z, MESA.ancho, MESA.fondo),
-    ...papel(deBruno, 236),
+    ...papel(deBruno),
     ...dibujoDeBruno(deBruno),
-    ...papel(deJuli, 250),
+    ...papel(deJuli),
     ...dibujoDeJuli(deJuli),
     ...pinturaDerramada(t, deJuli, deBruno),
     ...frasco(t),

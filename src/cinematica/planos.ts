@@ -32,10 +32,14 @@ export const PLANOS: readonly Plano[] = [
 export const DURACION = PLANOS.at(-1)!.hasta;
 
 // La misma escena vista por Sofi. Es la única cámara que muestra el codo de Bruno.
+// El frasco queda en la mitad de arriba, porque abajo va lo que se lee.
 export const DESDE_SOFI = {
   desde: "sofi",
-  camara: { ojo: [LUGAR_DE_SOFI[0], 1.02, LUGAR_DE_SOFI[2] - 0.1], mira: [0.02, 0.66, -0.3], lente: 26 },
+  camara: { ojo: [LUGAR_DE_SOFI[0], 1.02, LUGAR_DE_SOFI[2] - 0.1], mira: [0.02, 0.5, -0.3], lente: 30 },
 } as const satisfies Mirada & { camara: Camara };
+
+// Qué parte se repite al final, y el momento quieto para quien prefiere menos movimiento.
+export const REPETICION = { desde: 14, hasta: 20, quieto: GOLPE - 0.2 } as const;
 
 export const planoEn = (t: number): Plano => PLANOS.find(({ hasta }) => t < hasta) ?? PLANOS.at(-1)!;
 

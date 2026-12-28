@@ -1,3 +1,4 @@
+import type { Acto } from "../cinematica/entradas";
 import { limitar, MAXIMO, MINIMO } from "../reglas/puntos";
 import type { Actitud, Escena, Partida, Suceso, Turno } from "../reglas/tipos";
 import { charla, interfaz } from "../textos";
@@ -45,11 +46,15 @@ export function gestoDe({ final, confirmando }: Partida, tension: Tension, cambi
   return cambio < 0 || tension >= 2 ? "enojada" : "seria";
 }
 
-// Hacia dónde mira Juli: a Norma, o al escritorio.
-export type Mirada = "norma" | "escritorio";
+// Hacia dónde mira Juli: a Norma, con la puerta al costado, al escritorio o a quien entra.
+// En la repetición, lo que se ve es el aula.
+export type Mirada = "norma" | "escritorio" | "puerta" | "aula";
 
-// Levanta la vista cuando Norma habla. La baja solo si pasa algo sobre el escritorio.
+// Levanta la vista cuando Norma habla o cuando se ve a Bruno. La baja solo si pasa algo sobre el escritorio.
 export const miradaDe = ({ de, mira }: Pagina, anterior: Mirada): Mirada => mira ?? (de === "norma" ? "norma" : anterior);
+
+// Lo que se ve de Bruno en el vidrio de la puerta. Las pistas son su actitud, y nunca mienten.
+export type Silueta = "quieto" | Actitud | "nadie";
 
 // Cuánto tarda Norma en decir algo, en milisegundos. Es lo que mueve la boca y lo que tarda en escribirse.
 // Quien lee va a su ritmo, así que nunca es largo.
@@ -74,9 +79,24 @@ export interface Pagina {
   texto: string;
   // Si hace falta mirar algo en particular mientras se lee.
   mira?: Mirada;
+  // Si cambia lo que se ve en el vidrio.
+  silueta?: Silueta;
+  // Si alguien entra o se repite lo que pasó.
+  acto?: Acto;
+  // Si Norma hace algo con las manos. Se ve recién cuando se cuenta.
+  gesto?: GestoDeManos;
 }
 
-const EN_EL_ESCRITORIO: readonly Escena[] = ["destapa", "tapa", "apoya_mano", "saca_mano"];
+// Lo que hace Bruno detrás de la puerta se cuenta y se ve a la vez.
+export const verABruno = (texto: string, bruno: Actitud): Pagina => ({
+  de: "narracion",
+  texto,
+  mira: "norma",
+  silueta: bruno,
+});
+
+// La lapicera y la mano sobre la libreta.
+export type GestoDeManos = Exclude<Escena, "silueta" | "timbre">;
 
 export interface Reaccion {
   entendido: string;
@@ -117,13 +137,9 @@ export function contar(
       case "norma":
         return [{ de: "norma", texto: charla.frasesDeNorma[suceso.frase] }];
       case "escena":
-        return [
-          {
-            de: "narracion",
-            texto: suceso.escena === "silueta" ? charla.siluetaDespues[bruno] : charla.escenas[suceso.escena],
-            ...(EN_EL_ESCRITORIO.includes(suceso.escena) ? { mira: "escritorio" as const } : {}),
-          },
-        ];
+        if (suceso.escena === "silueta") return [verABruno(charla.siluetaDespues[bruno], bruno)];
+        if (suceso.escena === "timbre") return [{ de: "narracion", texto: charla.escenas.timbre }];
+        return [{ de: "narracion", texto: charla.escenas[suceso.escena], mira: "escritorio", gesto: suceso.escena }];
       // Los signos van en los indicadores, y el final tiene su propio momento.
       case "signos":
       case "final":
@@ -177,6 +193,20 @@ export function hastaLaPregunta(lineas: readonly Pagina[]): { paginas: Pagina[];
 }
 
 export const narrar = (textos: readonly string[]): Pagina[] => textos.map((texto) => ({ de: "narracion", texto }));
+
+// Un párrafo del final, con lo que se ve mientras se lee.
+export interface Parrafo {
+  texto: string;
+  acto?: Acto;
+}
+
+// Cuando alguien entra, ya no queda nadie detrás del vidrio. Si Norma cortó la charla, Bruno sigue ahí.
+export const narrarElFinal = (parrafos: readonly Parrafo[]): Pagina[] =>
+  parrafos.map(({ texto, acto }) =>
+    acto
+      ? { de: "narracion", texto, acto, mira: acto === "repeticion" ? "aula" : "puerta", silueta: "nadie" }
+      : { de: "narracion", texto, mira: "norma" },
+  );
 
 // Las reglas cuentan de -100 a 100. En pantalla se ve de 0% a 100%.
 const deCien = (puntos: number) => Math.round((puntos / (MAXIMO - MINIMO)) * 100);

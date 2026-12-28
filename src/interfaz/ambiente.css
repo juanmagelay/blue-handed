@@ -11,6 +11,9 @@
   /* El despacho es más alto que la pantalla: cuánto mide y cuánto baja la vista. */
   --alto: 511;
   --paneo: 151;
+  /* Las manos de Juli suben menos que el despacho, así siguen a la vista. */
+  --manos-arriba: 84;
+  --manos-abajo: 151;
 }
 
 /* La cámara no camina, solo mira. En 0 mira a Norma y en 1, al escritorio. */
@@ -24,7 +27,7 @@
   --mira: 1;
 }
 
-.escena[data-mira="norma"] {
+.escena:not([data-mira="escritorio"]) {
   --mira: 0;
 }
 
@@ -44,11 +47,13 @@
   height: calc(var(--alto) * var(--punto));
 }
 
-/* Lo que está sobre el escritorio y la cara de Norma se dibujan aparte, porque cambian.
-   Van en el mismo punto del fondo. */
+/* Lo que está sobre el escritorio, la cara y las manos de Norma, la silueta de Bruno y los que entran
+   se dibujan aparte, porque cambian. Van en el mismo punto del fondo. */
 .cuaderno,
-.lapicera,
-.norma span {
+.silueta,
+.norma span,
+.manos span,
+.capa {
   position: fixed;
   z-index: -2;
   top: calc(var(--fondo-y) + var(--y) * var(--punto));
@@ -62,28 +67,102 @@
 /* Todo lo del despacho sube y baja junto. */
 .escena[data-lugar="despacho"]::before,
 .cuaderno,
-.lapicera,
+.silueta,
 .norma span {
   transform: translateY(calc(var(--mira) * var(--paneo) * var(--punto) * -1));
 }
 
-/* Los ojos y la boca son tiras de cuadros. La caja que los junta no ocupa lugar. */
-.norma {
+/* Lo que se mueve son tiras de cuadros. La caja que las junta no ocupa lugar. */
+.norma,
+.manos,
+.entrada {
   display: contents;
 }
 
-.norma span {
+.norma span,
+.silueta,
+.capa {
   --cuadro: 0;
   background-position-x: calc(var(--cuadro) / (var(--cuadros) - 1) * 100%);
   background-size: calc(var(--cuadros) * 100%) 100%;
 }
 
-.norma[data-gesto="enojada"] span {
+.norma[data-gesto="enojada"] :is(.ojos, .boca) {
   --cuadro: 1;
 }
 
-.norma[data-gesto="conforme"] span {
+.norma[data-gesto="conforme"] :is(.ojos, .boca) {
   --cuadro: 2;
+}
+
+/* Norma tiene la lapicera. En el primer cuadro está tapada y en el último, destapada. */
+.norma[data-lapicera="destapada"] .lapicera {
+  --cuadro: 7;
+}
+
+/* Cuando apoya la mano en la libreta, las dos manos se ven en ese otro dibujo. */
+.norma[data-apoya] .lapicera {
+  visibility: hidden;
+}
+
+/* Bruno en el vidrio de la puerta: quieto, con la cabeza baja o señalando. */
+.silueta {
+  --cuadros: 3;
+}
+
+.silueta[data-pose="duda"] {
+  --cuadro: 1;
+}
+
+.silueta[data-pose="acusa"] {
+  --cuadro: 2;
+}
+
+.silueta[data-pose="nadie"] {
+  visibility: hidden;
+}
+
+/* Si la pantalla recorta el fondo, las manos se corren un poco hacia el centro. */
+.manos span {
+  left: calc(var(--fondo-x) * 0.75 + var(--x) * var(--punto));
+  transform: translateY(
+    calc((var(--manos-arriba) + (var(--manos-abajo) - var(--manos-arriba)) * var(--mira)) * var(--punto) * -1)
+  );
+}
+
+.manos .derecha {
+  left: calc(var(--fondo-x) * 1.25 + var(--x) * var(--punto));
+}
+
+/* Cuando alguien entra, se mira la puerta desde la misma silla. Es otro dibujo, así que lo demás no se ve.
+   Los cuadernos siguen ahí para el lector de pantalla. */
+.escena[data-lugar="despacho"][data-mira="puerta"]::before {
+  height: var(--fondo-h);
+  transform: none;
+}
+
+.escena:is([data-mira="puerta"], [data-mira="aula"]) :is(.cuaderno, .silueta, .norma span, .manos span) {
+  opacity: 0;
+}
+
+.escena:not([data-mira="puerta"]) .capa {
+  opacity: 0;
+}
+
+/* Cada uno queda en su último cuadro. */
+.capa {
+  --cuadro: calc(var(--cuadros) - 1);
+}
+
+/* Lo que pasó en el aula, visto por Sofi. Va sin oscurecer: es un recuerdo, no el despacho. */
+.repeticion {
+  position: fixed;
+  z-index: -2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
 }
 
 /* El color que se ve mientras carga el fondo. */
@@ -100,25 +179,39 @@
   /* El centro de la luz acompaña a la mirada. */
   background: radial-gradient(ellipse 100vw 82vh at 50% calc(30% + 12% * var(--mira)), #8a8f9c, #474a5a 50%, #0e0f18);
   mix-blend-mode: multiply;
-  opacity: 0;
+  opacity: var(--nubes, 0);
   pointer-events: none;
 }
 
-.escena[data-tension="1"]::after {
-  opacity: 0.4;
+.escena[data-tension="1"] {
+  --nubes: 0.4;
 }
 
-.escena[data-tension="2"]::after {
-  opacity: 0.72;
+.escena[data-tension="2"] {
+  --nubes: 0.72;
 }
 
-.escena[data-tension="3"]::after {
-  opacity: 1;
+.escena[data-tension="3"] {
+  --nubes: 1;
+}
+
+/* Con la puerta abierta entra la luz del pasillo, y se ve bien quién llegó. */
+.escena[data-mira="puerta"]::after {
+  opacity: calc(var(--nubes, 0) * 0.5);
+}
+
+.escena[data-mira="aula"]::after {
+  opacity: 0;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .escena::after {
     transition: opacity 1.6s ease;
+  }
+
+  /* Al cortar de un lugar a otro, la luz cambia de golpe. */
+  .escena:is([data-mira="puerta"], [data-mira="aula"])::after {
+    transition: none;
   }
 
   .escena {
@@ -131,6 +224,39 @@
 
   .norma[data-habla] .boca {
     animation: hablar 0.44s step-end infinite;
+  }
+
+  /* Diez cuadros por segundo. Volver a tapar es lo mismo al revés. */
+  .norma[data-lapicera="destapada"] .lapicera {
+    animation: pasar 0.8s steps(8, jump-none) 0.35s both;
+  }
+
+  .norma[data-lapicera="tapada"] .lapicera {
+    animation: tapar 0.8s steps(8, jump-none) 0.35s both;
+  }
+
+  .capa.llega {
+    animation: pasar calc(var(--cuadros) * 0.1s) steps(var(--cuadros), jump-none) var(--demora) both;
+  }
+}
+
+@keyframes pasar {
+  from {
+    background-position-x: 0%;
+  }
+
+  to {
+    background-position-x: 100%;
+  }
+}
+
+@keyframes tapar {
+  from {
+    background-position-x: 100%;
+  }
+
+  to {
+    background-position-x: 0%;
   }
 }
 
@@ -189,24 +315,16 @@
   --x: 384;
   --y: 225;
   --w: 135;
-  --h: 74;
+  --h: 73;
   background-image: url("./fondos/cuaderno-bruno-ancho.png");
 }
 
-.lapicera {
-  --x: 407;
-  --y: 300;
-  --w: 53;
-  --h: 89;
-  background-image: url("./fondos/lapicera-ancho.png");
-}
-
-.lapicera.destapada {
-  --x: 407;
-  --y: 308;
-  --w: 80;
-  --h: 81;
-  background-image: url("./fondos/lapicera-destapada-ancho.png");
+.cuaderno.con-mano.destapada {
+  --x: 219;
+  --y: 150;
+  --w: 222;
+  --h: 295;
+  background-image: url("./fondos/cuaderno-juli-con-mano-destapada-ancho.png");
 }
 
 .norma .ojos {
@@ -227,6 +345,106 @@
   background-image: url("./fondos/norma-boca-ancho.png");
 }
 
+.norma .lapicera {
+  --x: 223;
+  --y: 150;
+  --w: 161;
+  --h: 107;
+  --cuadros: 8;
+  background-image: url("./fondos/norma-destapa-ancho.png");
+}
+
+.silueta {
+  --x: 426;
+  --y: 87;
+  --w: 68;
+  --h: 120;
+  background-image: url("./fondos/bruno-silueta-ancho.png");
+}
+
+.manos .izquierda {
+  --x: 0;
+  --y: 306;
+  --w: 217;
+  --h: 150;
+  background-image: url("./fondos/mano-izquierda-ancho.png");
+}
+
+.manos .derecha {
+  --x: 446;
+  --y: 314;
+  --w: 194;
+  --h: 158;
+  background-image: url("./fondos/mano-derecha-ancho.png");
+}
+
+.escena[data-lugar="despacho"][data-mira="puerta"]::before {
+  background-image: url("./fondos/entrada-ancho.png");
+}
+
+.capa[data-tira="puerta-abre"] {
+  --x: 155;
+  --y: 0;
+  --w: 187;
+  --h: 295;
+  --cuadros: 6;
+  background-image: url("./fondos/puerta-abre-ancho.png");
+}
+
+.capa[data-tira="carla-entra"] {
+  --x: 156;
+  --y: 2;
+  --w: 155;
+  --h: 292;
+  --cuadros: 13;
+  background-image: url("./fondos/carla-entra-ancho.png");
+}
+
+.capa[data-tira="sofi-entra"] {
+  --x: 159;
+  --y: 90;
+  --w: 258;
+  --h: 201;
+  --cuadros: 18;
+  background-image: url("./fondos/sofi-entra-ancho.png");
+}
+
+.capa[data-tira="bruno-duda"] {
+  --x: 120;
+  --y: 70;
+  --w: 214;
+  --h: 224;
+  --cuadros: 21;
+  background-image: url("./fondos/bruno-duda-ancho.png");
+}
+
+.capa[data-tira="bruno-acusa"] {
+  --x: 135;
+  --y: 74;
+  --w: 151;
+  --h: 220;
+  --cuadros: 18;
+  background-image: url("./fondos/bruno-acusa-ancho.png");
+}
+
+.capa[data-tira="bruno-codo"] {
+  --x: 162;
+  --y: 69;
+  --w: 143;
+  --h: 225;
+  --cuadros: 14;
+  background-image: url("./fondos/bruno-codo-ancho.png");
+}
+
+.capa[data-tira="bruno-baja"] {
+  --x: 136;
+  --y: 70;
+  --w: 148;
+  --h: 224;
+  --cuadros: 7;
+  background-image: url("./fondos/bruno-baja-ancho.png");
+}
+
 /* Carga lo que viene antes de que haga falta. */
 main::after {
   content: "";
@@ -239,13 +457,34 @@ main::after {
     url("./fondos/despacho-ancho.png"),
     url("./fondos/norma-ojos-ancho.png"),
     url("./fondos/norma-boca-ancho.png"),
+    url("./fondos/norma-destapa-ancho.png"),
+    url("./fondos/bruno-silueta-ancho.png"),
+    url("./fondos/mano-izquierda-ancho.png"),
+    url("./fondos/mano-derecha-ancho.png"),
     url("./fondos/cuaderno-juli-ancho.png"),
     url("./fondos/cuaderno-juli-con-mano-ancho.png"),
     url("./fondos/cuaderno-bruno-ancho.png"),
-    url("./fondos/lapicera-ancho.png"),
-    url("./fondos/lapicera-destapada-ancho.png"),
+    url("./fondos/cuaderno-juli-con-mano-destapada-ancho.png"),
     url("./dibujos/cuaderno-juli-abre.png"),
     url("./dibujos/cuaderno-bruno-abre.png");
+}
+
+/* Lo del final se carga durante la charla. */
+.entrada::before {
+  content: "";
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  background-image:
+    url("./fondos/entrada-ancho.png"),
+    url("./fondos/puerta-abre-ancho.png"),
+    url("./fondos/carla-entra-ancho.png"),
+    url("./fondos/sofi-entra-ancho.png"),
+    url("./fondos/bruno-duda-ancho.png"),
+    url("./fondos/bruno-acusa-ancho.png"),
+    url("./fondos/bruno-codo-ancho.png"),
+    url("./fondos/bruno-baja-ancho.png");
 }
 
 @media (max-aspect-ratio: 1/1) {
@@ -256,6 +495,9 @@ main::after {
     /* El despacho es más alto que la pantalla: cuánto mide y cuánto baja la vista. */
     --alto: 899;
     --paneo: 259;
+    /* Las manos de Juli suben menos que el despacho, así siguen a la vista. */
+    --manos-arriba: 270;
+    --manos-abajo: 290;
   }
 
   .escena[data-lugar="inicio"]::before,
@@ -273,16 +515,16 @@ main::after {
 
   .cuaderno.juli {
     --x: 9;
-    --y: 458;
+    --y: 447;
     --w: 238;
-    --h: 210;
+    --h: 221;
     background-image: url("./fondos/cuaderno-juli-alto.png");
   }
 
   .cuaderno.con-mano {
-    --x: 10;
+    --x: 9;
     --y: 248;
-    --w: 310;
+    --w: 309;
     --h: 420;
     background-image: url("./fondos/cuaderno-juli-con-mano-alto.png");
   }
@@ -295,20 +537,12 @@ main::after {
     background-image: url("./fondos/cuaderno-bruno-alto.png");
   }
 
-  .lapicera {
-    --x: 229;
-    --y: 485;
-    --w: 80;
-    --h: 119;
-    background-image: url("./fondos/lapicera-alto.png");
-  }
-
-  .lapicera.destapada {
-    --x: 229;
-    --y: 496;
-    --w: 91;
-    --h: 109;
-    background-image: url("./fondos/lapicera-destapada-alto.png");
+  .cuaderno.con-mano.destapada {
+    --x: 9;
+    --y: 248;
+    --w: 309;
+    --h: 420;
+    background-image: url("./fondos/cuaderno-juli-con-mano-destapada-alto.png");
   }
 
   .norma .ojos {
@@ -329,18 +563,133 @@ main::after {
     background-image: url("./fondos/norma-boca-alto.png");
   }
 
+  .norma .lapicera {
+    --x: 1;
+    --y: 249;
+    --w: 230;
+    --h: 159;
+    --cuadros: 8;
+    background-image: url("./fondos/norma-destapa-alto.png");
+  }
+
+  .silueta {
+    --x: 223;
+    --y: 128;
+    --w: 97;
+    --h: 154;
+    background-image: url("./fondos/bruno-silueta-alto.png");
+  }
+
+  .manos .izquierda {
+    --x: 0;
+    --y: 585;
+    --w: 91;
+    --h: 144;
+    background-image: url("./fondos/mano-izquierda-alto.png");
+  }
+
+  .manos .derecha {
+    --x: 238;
+    --y: 595;
+    --w: 82;
+    --h: 140;
+    background-image: url("./fondos/mano-derecha-alto.png");
+  }
+
+  .escena[data-lugar="despacho"][data-mira="puerta"]::before {
+    background-image: url("./fondos/entrada-alto.png");
+  }
+
+  .capa[data-tira="puerta-abre"] {
+    --x: 29;
+    --y: 0;
+    --w: 173;
+    --h: 328;
+    --cuadros: 6;
+    background-image: url("./fondos/puerta-abre-alto.png");
+  }
+
+  .capa[data-tira="carla-entra"] {
+    --x: 35;
+    --y: 68;
+    --w: 137;
+    --h: 259;
+    --cuadros: 13;
+    background-image: url("./fondos/carla-entra-alto.png");
+  }
+
+  .capa[data-tira="sofi-entra"] {
+    --x: 39;
+    --y: 151;
+    --w: 224;
+    --h: 174;
+    --cuadros: 18;
+    background-image: url("./fondos/sofi-entra-alto.png");
+  }
+
+  .capa[data-tira="bruno-duda"] {
+    --x: 9;
+    --y: 131;
+    --w: 182;
+    --h: 196;
+    --cuadros: 21;
+    background-image: url("./fondos/bruno-duda-alto.png");
+  }
+
+  .capa[data-tira="bruno-acusa"] {
+    --x: 21;
+    --y: 136;
+    --w: 129;
+    --h: 191;
+    --cuadros: 18;
+    background-image: url("./fondos/bruno-acusa-alto.png");
+  }
+
+  .capa[data-tira="bruno-codo"] {
+    --x: 45;
+    --y: 131;
+    --w: 121;
+    --h: 196;
+    --cuadros: 14;
+    background-image: url("./fondos/bruno-codo-alto.png");
+  }
+
+  .capa[data-tira="bruno-baja"] {
+    --x: 22;
+    --y: 132;
+    --w: 126;
+    --h: 195;
+    --cuadros: 7;
+    background-image: url("./fondos/bruno-baja-alto.png");
+  }
+
   main::after {
     background-image:
       url("./fondos/pasillo-alto.png"),
       url("./fondos/despacho-alto.png"),
       url("./fondos/norma-ojos-alto.png"),
       url("./fondos/norma-boca-alto.png"),
+      url("./fondos/norma-destapa-alto.png"),
+      url("./fondos/bruno-silueta-alto.png"),
+      url("./fondos/mano-izquierda-alto.png"),
+      url("./fondos/mano-derecha-alto.png"),
       url("./fondos/cuaderno-juli-alto.png"),
       url("./fondos/cuaderno-juli-con-mano-alto.png"),
       url("./fondos/cuaderno-bruno-alto.png"),
-      url("./fondos/lapicera-alto.png"),
-      url("./fondos/lapicera-destapada-alto.png"),
+      url("./fondos/cuaderno-juli-con-mano-destapada-alto.png"),
       url("./dibujos/cuaderno-juli-abre.png"),
       url("./dibujos/cuaderno-bruno-abre.png");
+  }
+
+  .entrada::before {
+    background-image:
+      url("./fondos/entrada-alto.png"),
+      url("./fondos/puerta-abre-alto.png"),
+      url("./fondos/carla-entra-alto.png"),
+      url("./fondos/sofi-entra-alto.png"),
+      url("./fondos/bruno-duda-alto.png"),
+      url("./fondos/bruno-acusa-alto.png"),
+      url("./fondos/bruno-codo-alto.png"),
+      url("./fondos/bruno-baja-alto.png");
   }
 }

@@ -18,19 +18,26 @@ import {
   type Punto,
 } from "./formas";
 
-const gris = (n: number): Color => [n, n, n];
+// El azul es solo de la pintura: nada más en la escena se le parece.
 export const AZUL: Color = [40, 96, 255];
+export const MADERA: Color = [204, 146, 84];
+export const CANO: Color = [92, 88, 78];
 
-const GUARDAPOLVO = gris(226);
-const PIEL = gris(168);
-const TINTA = gris(34);
-const ZAPATO = gris(48);
+const GUARDAPOLVO: Color = [240, 233, 214];
+const BOTON: Color = [128, 112, 92];
+const PANTALON: Color = [104, 88, 72];
+const TINTA: Color = [40, 28, 26];
+const BOCA: Color = [104, 34, 30];
+const ZAPATO: Color = [44, 38, 36];
+
+const sombrear = (color: Color, k: number) => color.map((c) => c * k) as unknown as Color;
 
 type Pelo = "corto" | "puntas" | "colita" | "maestra" | "comun";
 
 export interface Aspecto {
   pelo: Pelo;
   tonoPelo: Color;
+  piel: Color;
   // Los chicos están sentados. La seño, parada.
   parada?: boolean;
 }
@@ -71,7 +78,7 @@ export interface Pose {
 type Parte = "cabeza";
 
 export function persona(aspecto: Aspecto, pose: Pose, sin?: Parte): Cara[] {
-  const { parada = false } = aspecto;
+  const { parada = false, piel } = aspecto;
   const { donde, gira = 0, inclina = 0, ladea = 0, hombros = 0 } = pose;
   const base = componer(mover(...donde), girar("y", gira));
   const cadera = parada ? 0.78 : 0.42;
@@ -83,14 +90,14 @@ export function persona(aspecto: Aspecto, pose: Pose, sin?: Parte): Cara[] {
     // El guardapolvo, más ancho abajo.
     ...caja(componer(tronco, mover(0, alto / 2, 0)), [ancho * 1.08, alto, 0.21], GUARDAPOLVO, 0.86),
     // Los botones.
-    ...[0.3, 0.55, 0.8].flatMap((k) => caja(componer(tronco, mover(0, alto * k, -0.108 + k * 0.012)), [0.018, 0.018, 0.01], gris(110))),
-    ...caja(componer(tronco, mover(0, altoHombros + 0.02, 0)), [0.1, 0.07, 0.1], PIEL),
+    ...[0.3, 0.55, 0.8].flatMap((k) => caja(componer(tronco, mover(0, alto * k, -0.108 + k * 0.012)), [0.018, 0.018, 0.01], BOTON)),
+    ...caja(componer(tronco, mover(0, altoHombros + 0.02, 0)), [0.1, 0.07, 0.1], sombrear(piel, 0.9)),
   ];
   if (parada) {
     caras.push(
       ...caja(componer(base, mover(0, 0.62, 0)), [0.52, 0.42, 0.34], GUARDAPOLVO, 0.78),
       ...[-0.1, 0.1].flatMap((x) => [
-        ...caja(componer(base, mover(x, 0.24, 0)), [0.11, 0.42, 0.12], gris(96)),
+        ...caja(componer(base, mover(x, 0.24, 0)), [0.11, 0.42, 0.12], PANTALON),
         ...caja(componer(base, mover(x, 0.035, -0.04)), [0.11, 0.07, 0.24], ZAPATO),
       ]),
     );
@@ -102,21 +109,19 @@ export function persona(aspecto: Aspecto, pose: Pose, sin?: Parte): Cara[] {
     const hombro = aplicar(tronco, [lado * ancho * 0.5, altoHombros - 0.045, 0]);
     const reposo = aplicar(base, parada ? [lado * 0.27, 0.74, -0.04] : [lado * 0.13, 0.5, -0.2]);
     const mano = (lado < 0 ? pose.izquierda : pose.derecha) ?? { donde: reposo };
-    caras.push(...brazo(hombro, mano, aplicar(girar("y", gira), [lado, -0.5, 0.45]), lado, parada));
+    caras.push(...brazo(hombro, mano, aplicar(girar("y", gira), [lado, -0.5, 0.45]), lado, parada, piel));
   }
   if (sin !== "cabeza") caras.push(...cabeza(aspecto, pose, componer(tronco, mover(0, altoHombros + 0.045, 0))));
   return caras;
 }
 
 function silla(base: Matriz): Cara[] {
-  const madera = gris(122);
-  const cano = gris(84);
   return [
-    ...caja(componer(base, mover(0, 0.35, 0.02)), [0.34, 0.025, 0.34], madera),
-    ...caja(componer(base, mover(0, 0.63, 0.19)), [0.34, 0.14, 0.02], madera),
+    ...caja(componer(base, mover(0, 0.35, 0.02)), [0.34, 0.025, 0.34], MADERA),
+    ...caja(componer(base, mover(0, 0.63, 0.19)), [0.34, 0.14, 0.02], MADERA),
     ...[-0.15, 0.15].flatMap((x) => [
-      ...caja(componer(base, mover(x, 0.35, 0.18)), [0.02, 0.7, 0.02], cano),
-      ...caja(componer(base, mover(x, 0.17, -0.12)), [0.02, 0.34, 0.02], cano),
+      ...caja(componer(base, mover(x, 0.35, 0.18)), [0.02, 0.7, 0.02], CANO),
+      ...caja(componer(base, mover(x, 0.17, -0.12)), [0.02, 0.34, 0.02], CANO),
     ]),
   ];
 }
@@ -124,16 +129,16 @@ function silla(base: Matriz): Cara[] {
 const piernas = (base: Matriz): Cara[] =>
   [-0.08, 0.08].flatMap((x) => [
     ...caja(componer(base, mover(x, 0.41, -0.13)), [0.11, 0.1, 0.28], GUARDAPOLVO),
-    ...caja(componer(base, mover(x, 0.2, -0.25)), [0.08, 0.34, 0.08], gris(104)),
+    ...caja(componer(base, mover(x, 0.2, -0.25)), [0.08, 0.34, 0.08], PANTALON),
     ...caja(componer(base, mover(x, 0.03, -0.28)), [0.085, 0.06, 0.17], ZAPATO),
   ]);
 
-function brazo(hombro: Punto, { donde, codo, palma = "mesa", pintura = 0 }: Mano, haciaAfuera: Punto, lado: number, adulto: boolean): Cara[] {
+function brazo(hombro: Punto, { donde, codo, palma = "mesa", pintura = 0 }: Mano, haciaAfuera: Punto, lado: number, adulto: boolean, piel: Color): Cara[] {
   const medio = codo ?? doblar(hombro, donde, adulto ? 0.29 : 0.19, haciaAfuera);
   const grosor = adulto ? 0.095 : 0.078;
   // El puño queda antes de la mano.
   const punio = mezclar(donde, medio, 0.05 / Math.max(0.05, largo(resta(medio, donde))));
-  const color = PIEL.map((c, i) => c + (AZUL[i]! - c) * pintura) as unknown as Color;
+  const color = piel.map((c, i) => c + (AZUL[i]! - c) * pintura) as unknown as Color;
   return [
     ...tramo(hombro, medio, grosor, grosor, GUARDAPOLVO),
     ...tramo(medio, punio, grosor * 0.92, grosor * 0.92, GUARDAPOLVO),
@@ -166,7 +171,7 @@ function mano(donde: Punto, haciaDonde: Punto, palma: Palma, lado: number, color
   ];
 }
 
-function cabeza({ pelo, tonoPelo, parada = false }: Aspecto, pose: Pose, cuello: Matriz): Cara[] {
+function cabeza({ pelo, tonoPelo, piel, parada = false }: Aspecto, pose: Pose, cuello: Matriz): Cara[] {
   const { cabeza: { gira = 0, baja = 0, ladea = 0 } = {}, cejas = 0, boca = 0, sonrisa = 0, llanto } = pose;
   const k = parada ? 0.95 : 1;
   const m = componer(cuello, girar("y", gira), girar("z", -ladea), girar("x", -baja), mover(0, 0.125 * k, 0));
@@ -175,19 +180,19 @@ function cabeza({ pelo, tonoPelo, parada = false }: Aspecto, pose: Pose, cuello:
   const cara = -0.112;
   return [
     // La cara se afina hacia el mentón.
-    ...caja(en(0, 0, 0, girar("x", Math.PI)), escala([0.235, 0.24, 0.215], k), PIEL, 0.84),
-    ...c(0, -0.02, cara - 0.006, [0.026, 0.034, 0.03], gris(150)),
+    ...caja(en(0, 0, 0, girar("x", Math.PI)), escala([0.235, 0.24, 0.215], k), piel, 0.84),
+    ...c(0, -0.02, cara - 0.006, [0.026, 0.034, 0.03], sombrear(piel, 0.88)),
     ...[-1, 1].flatMap((lado) => [
       // Ojos con brillo, para que se note hacia dónde miran.
-      ...c(lado * 0.056, 0.022, cara + 0.002, [0.046, 0.046, 0.012], gris(240)),
+      ...c(lado * 0.056, 0.022, cara + 0.002, [0.046, 0.046, 0.012], [246, 240, 228]),
       ...c(lado * 0.054, 0.02, cara - 0.003, [0.028, 0.042, 0.012], TINTA),
       ...caja(en(lado * 0.056, 0.064 - Math.max(0, cejas) * 0.012, cara - 0.002, girar("z", lado * cejas * 0.42)), escala([0.062, 0.013, 0.014], k), TINTA),
-      ...c(lado * 0.12, 0, 0.01, [0.02, 0.05, 0.04], PIEL),
+      ...c(lado * 0.12, 0, 0.01, [0.02, 0.05, 0.04], sombrear(piel, 0.92)),
       // Las comisuras suben o bajan.
-      ...c(lado * 0.028, -0.071 + sonrisa * 0.011, cara + 0.012, [0.02, 0.012, 0.014], TINTA),
-      ...(llanto === undefined ? [] : lagrimas(lado, llanto).flatMap(([x, y, alto]) => c(x, y, cara - 0.004, [0.017, alto, 0.012], gris(255)))),
+      ...c(lado * 0.028, -0.071 + sonrisa * 0.011, cara + 0.012, [0.02, 0.012, 0.014], BOCA),
+      ...(llanto === undefined ? [] : lagrimas(lado, llanto).flatMap(([x, y, alto]) => c(x, y, cara - 0.004, [0.017, alto, 0.012], [236, 248, 252]))),
     ]),
-    ...c(0, -0.071 - boca * 0.014, cara + 0.01, [0.05, 0.012 + boca * 0.05, 0.016], TINTA),
+    ...c(0, -0.071 - boca * 0.014, cara + 0.01, [0.05, 0.012 + boca * 0.05, 0.016], BOCA),
     ...peinado(pelo).flatMap(([x, y, z, tam, punta = 1, giro = 0]) =>
       caja(en(x, y, z, girar("z", giro)), escala(tam, k), tonoPelo, punta),
     ),

@@ -1,0 +1,65 @@
+// Quién cruza la puerta de la dirección al final, y qué hace al llegar.
+
+export type Acto =
+  | "bruno_no_sabe"
+  | "bruno_acusa"
+  | "sofi"
+  | "sofi_y_la_seno"
+  | "la_seno"
+  | "bruno_se_mira_el_codo"
+  | "bruno_baja_la_mano"
+  // No es en la puerta: se vuelve a ver lo que pasó en el aula, desde el lugar de Sofi.
+  | "repeticion";
+
+// Cada movimiento es una tira de cuadros. El último cuadro es cómo queda.
+export type Tira =
+  | "puerta-abre"
+  | "carla-entra"
+  | "sofi-entra"
+  | "bruno-duda"
+  | "bruno-acusa"
+  | "bruno-codo"
+  | "bruno-baja";
+
+export interface Capa {
+  tira: Tira;
+  // Cuándo empieza a moverse, en segundos. Si ya estaba ahí, nada.
+  empieza: number | null;
+}
+
+const LLEGAN: Record<Exclude<Acto, "repeticion">, readonly Tira[]> = {
+  bruno_no_sabe: ["bruno-duda"],
+  bruno_acusa: ["bruno-acusa"],
+  sofi: ["sofi-entra"],
+  sofi_y_la_seno: ["sofi-entra", "carla-entra"],
+  la_seno: ["carla-entra"],
+  bruno_se_mira_el_codo: ["bruno-codo"],
+  bruno_baja_la_mano: ["bruno-baja"],
+};
+
+// Del fondo hacia adelante. Bruno queda más cerca.
+const ORDEN: readonly Tira[] = [
+  "puerta-abre",
+  "carla-entra",
+  "sofi-entra",
+  "bruno-duda",
+  "bruno-acusa",
+  "bruno-codo",
+  "bruno-baja",
+];
+
+const quien = (tira: Tira) => tira.split("-")[0];
+const TARDA_LA_PUERTA = 0.3;
+const ENTRE_UNO_Y_OTRO = 0.4;
+
+// Los que ya entraron se quedan. El primero que llega abre la puerta.
+export function entrar(estaban: readonly Tira[], acto: Exclude<Acto, "repeticion">): Capa[] {
+  const nuevos = LLEGAN[acto].filter((tira) => !estaban.includes(tira));
+  const siguen = estaban.filter((tira) => !nuevos.some((nuevo) => quien(nuevo) === quien(tira)));
+  const cerrada = !estaban.length;
+  return [
+    ...(cerrada ? [{ tira: "puerta-abre" as const, empieza: 0 }] : []),
+    ...siguen.map((tira) => ({ tira, empieza: null })),
+    ...nuevos.map((tira, i) => ({ tira, empieza: (cerrada ? TARDA_LA_PUERTA : 0) + i * ENTRE_UNO_Y_OTRO })),
+  ].toSorted((a, b) => ORDEN.indexOf(a.tira) - ORDEN.indexOf(b.tira));
+}

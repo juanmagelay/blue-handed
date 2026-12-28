@@ -5,6 +5,7 @@ import {
   gestoDe,
   hastaLaPregunta,
   miradaDe,
+  narrarElFinal,
   movimiento,
   narrar,
   partir,
@@ -20,6 +21,7 @@ import { empezar, jugar } from "../src/reglas/partida";
 import { lecturaSugerida } from "../src/reglas/sugeridas";
 import { LECTURA_VACIA, type Partida, type Turno } from "../src/reglas/tipos";
 import { charla } from "../src/textos";
+import { contarFinal } from "../src/textos/es/finales";
 
 const cortas = (texto: string) => texto.length <= 25;
 
@@ -84,6 +86,59 @@ describe("hacia dónde mira Juli", () => {
       return miradaDe(pagina!, "norma");
     });
     expect(miradas).toEqual(["escritorio", "escritorio", "escritorio", "escritorio", "norma", "norma"]);
+  });
+});
+
+describe("Bruno detrás de la puerta", () => {
+  it("lo que se ve coincide con lo que se cuenta, y Juli está mirando hacia ahí", () => {
+    for (const bruno of ["duda", "acusa"] as const) {
+      const [pagina] = contar([{ tipo: "escena", escena: "silueta" }], bruno, "", false);
+      expect(pagina).toMatchObject({ texto: charla.siluetaDespues[bruno], silueta: bruno });
+      expect(miradaDe(pagina!, "escritorio")).toBe("norma");
+    }
+  });
+
+  it("nada más lo mueve durante la charla", () => {
+    const escenas = (["destapa", "tapa", "apoya_mano", "saca_mano", "timbre"] as const).map((escena) => ({
+      tipo: "escena" as const,
+      escena,
+    }));
+    const frases = [{ tipo: "norma" as const, frase: "segura" as const }];
+    for (const pagina of contar([...escenas, ...frases], "acusa", "", false)) expect(pagina.silueta).toBeUndefined();
+  });
+
+  it("deja el vidrio vacío cuando entra alguien, y no antes", () => {
+    const [antes, entra] = narrarElFinal([{ texto: "Norma abre tu libreta." }, { texto: "Entra Sofi.", acto: "sofi" }]);
+    expect(antes!.silueta).toBeUndefined();
+    expect(entra!.silueta).toBe("nadie");
+  });
+
+  it("si Norma corta la charla, sigue del otro lado", () => {
+    for (const id of ["insulto", "no_explica"] as const) {
+      const { parrafos } = contarFinal({ id, bruno: "duda", testigo: false, libretas: { juli: null, bruno: null } });
+      expect(narrarElFinal(parrafos).every(({ silueta, mira }) => silueta === undefined && mira === "norma")).toBe(true);
+    }
+  });
+});
+
+describe("lo que se ve en el final", () => {
+  it("mira a la puerta cuando alguien entra, al aula en la repetición y a Norma en lo demás", () => {
+    const paginas = narrarElFinal([
+      { texto: "Bruno entra.", acto: "bruno_acusa" },
+      { texto: "Se repite la escena.", acto: "repeticion" },
+      { texto: "Norma escribe." },
+    ]);
+    expect(paginas.map(({ mira }) => mira)).toEqual(["puerta", "aula", "norma"]);
+  });
+});
+
+describe("las manos de Norma", () => {
+  it("se mueven en la misma página que lo cuenta", () => {
+    for (const escena of ["destapa", "tapa", "apoya_mano", "saca_mano"] as const) {
+      expect(contar([{ tipo: "escena", escena }], "duda", "", false)).toEqual([
+        { de: "narracion", texto: charla.escenas[escena], mira: "escritorio", gesto: escena },
+      ]);
+    }
   });
 });
 

@@ -5,10 +5,12 @@
 | `public/personajes/*.glb` | Kayque Rotondo | github.com/kayquer/low-poly-characters-rigged-animated, versión 06fb177 | CC0 1.0 | Solo el nombre del archivo |
 | `public/personajes/texturas/*.png` | Kayque Rotondo, modificadas para este juego | El mismo | CC0 1.0 | Ropa, proporciones de las caras y lágrimas |
 | Norma, en `src/interfaz/fondos/despacho-*.png`, `norma-*.png` y `cuaderno-juli-con-mano-*.png` | Modelo de Kayque Rotondo, dibujado para este juego | El mismo | CC0 1.0 | La pose, el saco, la camisa, el prendedor, los anteojos, las manos y el sillón son propios |
+| La silueta de Bruno, en `src/interfaz/fondos/bruno-silueta-*.png` | Modelo de Kayque Rotondo, dibujado para este juego | El mismo | CC0 1.0 | Solo se ve su sombra en el vidrio. Las poses y el tamaño de la cabeza son propios |
+| Bruno, Sofi y Carla, en `src/interfaz/fondos/bruno-*.png`, `sofi-*.png` y `carla-*.png` | Modelos de Kayque Rotondo, dibujados para este juego | El mismo | CC0 1.0 | Caminan con sus animaciones originales. Los gestos, las proporciones, el guardapolvo y las manos pintadas son propios |
 | `src/interfaz/fuentes/PixelOperator.ttf` | Jayvee Enaguas (HarvettFox96) | dafont.com/pixel-operator.font, versión del 4/10/2018 | CC0 1.0 | Ninguno |
-| `src/interfaz/fondos/aula-*.png`, `pasillo-*.png` y `despacho-*.png` | Modelos 3D de geneshokai | itch.io, geneshokai.itch.io/after-school-classroom-psx | **No es CC0.** Licencia propia: permite usar imágenes hechas con los modelos en juegos gratis o pagos, y prohíbe redistribuir los modelos | Son imágenes ya dibujadas. Las piezas se reacomodaron para armar el pasillo y el despacho. La luz, el encuadre y la puerta del pasillo son propios |
+| `src/interfaz/fondos/aula-*.png`, `pasillo-*.png`, `despacho-*.png`, `entrada-*.png` y `puerta-abre-*.png` | Modelos 3D de geneshokai | itch.io, geneshokai.itch.io/after-school-classroom-psx | **No es CC0.** Licencia propia: permite usar imágenes hechas con los modelos en juegos gratis o pagos, y prohíbe redistribuir los modelos | Son imágenes ya dibujadas. Las piezas se reacomodaron para armar el pasillo, el despacho y la puerta abierta. La luz, el encuadre, la puerta, la hoja pintada y el frasco son propios |
 | `src/interfaz/dibujos/` | Hechos para este juego | Propios | Propia | No aplica |
-| `src/interfaz/fondos/`, los cuadernos, la mano y la lapicera | Hechos para este juego | Propios | Propia | La tapa se inspira en los cuadernos de comunicaciones de las escuelas argentinas. No usa imágenes ni marcas de ninguno |
+| `src/interfaz/fondos/`, los cuadernos, la mano de Norma, las manos de Juli y la lapicera | Hechos para este juego | Propios | Propia | La tapa se inspira en los cuadernos de comunicaciones de las escuelas argentinas. No usa imágenes ni marcas de ninguno |
 
 CC0 no obliga a dar crédito. Se da igual.
 

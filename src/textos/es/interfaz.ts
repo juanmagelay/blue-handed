@@ -60,6 +60,11 @@ export const escritorio = {
   lapicera: "La lapicera:",
   tapada: "tapada",
   destapada: "destapada",
+  pruebas: [
+    "La hoja de Bruno está manchada de azul, con tus dedos marcados.",
+    "El frasco de acrílico está casi vacío.",
+    "Tus manos están azules.",
+  ],
 };
 
 export const final = {

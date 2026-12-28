@@ -17,7 +17,7 @@ export const sugeridas: Record<IdSugerida, { juli: string; norma?: string }> = {
   manos_siempre_tira: { juli: "Bruno siempre tira todo." },
   huellas_por_los_bordes: {
     juli: "La levanté por los bordes para salvarla.",
-    norma: "Hay dedos azules en los bordes, es cierto.",
+    norma: "Hay dedos azules en la hoja, es cierto.",
   },
   huellas_la_arruino_el: { juli: "Nada. La arruinó él solo." },
   huellas_no_se: { juli: "No sé.", norma: "«No sé» es poco para una mancha tan grande." },
