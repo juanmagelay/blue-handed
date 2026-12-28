@@ -1,8 +1,8 @@
-import { INICIO, MAXIMO, MINIMO } from "../reglas/puntos";
+import { INICIO } from "../reglas/puntos";
 import type { Actitud, Partida } from "../reglas/tipos";
 import { interfaz } from "../textos";
 import { crear } from "./crear";
-import { numero, tonoDelCambio, tonoDelValor, type Medidas } from "./guion";
+import { movimiento, porcentaje, tonoDelCambio, tonoDelValor, type Medidas } from "./guion";
 
 export interface Indicadores {
   elemento: HTMLElement;
@@ -33,22 +33,25 @@ export function crearIndicadores(): Indicadores {
 
     empezar(bruno) {
       elemento.hidden = false;
-      confianza.mostrar(INICIO.confianza, numero(INICIO.confianza));
-      amistad.mostrar(INICIO.amistad[bruno], numero(INICIO.amistad[bruno]));
+      confianza.mostrar(INICIO.confianza);
+      amistad.mostrar(INICIO.amistad[bruno]);
     },
 
     mover(medidas) {
       confianza.borrarCambio();
       amistad.borrarCambio();
       if (!medidas) return;
-      confianza.mostrar(medidas.confianza.valor, numero(medidas.confianza.valor), medidas.confianza.cambio);
-      amistad.mostrar(medidas.amistad.valor, numero(medidas.amistad.valor), medidas.amistad.cambio);
+      confianza.mostrar(medidas.confianza.valor);
+      confianza.anotar(medidas.confianza.cambio);
+      amistad.mostrar(medidas.amistad.valor);
+      amistad.anotar(medidas.amistad.cambio);
     },
 
     terminar(partida) {
-      const recorrido = (desde: number, hasta: number) => textos.recorrido(numero(desde), numero(hasta));
-      confianza.mostrar(partida.confianza, recorrido(INICIO.confianza, partida.confianza));
-      amistad.mostrar(partida.amistad, recorrido(INICIO.amistad[partida.bruno], partida.amistad));
+      confianza.mostrar(partida.confianza);
+      confianza.resumir(INICIO.confianza, partida.confianza);
+      amistad.mostrar(partida.amistad);
+      amistad.resumir(INICIO.amistad[partida.bruno], partida.amistad);
     },
 
     esconder() {
@@ -57,33 +60,39 @@ export function crearIndicadores(): Indicadores {
   };
 }
 
+// Una barra fina con su número, como las de los juegos de pelea de los noventa.
 function crearIndicador(nombre: string) {
   const valor = crear("span", { class: "valor" });
   const cambio = crear("span", { class: "cambio" });
+  // La estela llega después que la barra: muestra cuánto se perdió.
+  const estela = crear("span", { class: "estela" });
   const relleno = crear("span", { class: "relleno" });
   const elemento = crear(
     "div",
     { class: "indicador" },
     crear("dt", {}, nombre),
-    crear("dd", {}, cambio, valor, crear("span", { class: "barra", "aria-hidden": "true" }, relleno)),
+    crear("dd", {}, crear("span", { class: "barra", "aria-hidden": "true" }, estela, relleno), valor, cambio),
   );
-  const lugar = (numero: number) => ((numero - MINIMO) / (MAXIMO - MINIMO)) * 100;
 
   return {
     elemento,
     borrarCambio: () => cambio.replaceChildren(),
+
     // El color acompaña, pero el número y el signo siempre están.
-    mostrar(hasta: number, texto: string, movimiento?: number) {
-      valor.textContent = texto;
-      relleno.setAttribute("data-tono", tonoDelValor(hasta));
-      // En cero también se ve un poco, en gris.
-      const ancho = hasta ? 0 : 2;
-      relleno.style.setProperty("left", `${lugar(Math.min(0, hasta)) - ancho}%`);
-      relleno.style.setProperty("right", `${100 - lugar(Math.max(0, hasta)) - ancho}%`);
-      cambio.replaceChildren();
-      if (movimiento === undefined) return;
-      const marca = crear("span", { "data-tono": tonoDelCambio(movimiento) }, movimiento ? numero(movimiento) : "=");
-      cambio.append(marca);
+    mostrar(hasta: number) {
+      valor.textContent = porcentaje(hasta);
+      elemento.setAttribute("data-tono", tonoDelValor(hasta));
+      for (const tramo of [estela, relleno]) tramo.style.setProperty("width", porcentaje(hasta));
+    },
+
+    anotar(puntos: number) {
+      cambio.replaceChildren(crear("span", { "data-tono": tonoDelCambio(puntos) }, movimiento(puntos)));
+    },
+
+    resumir(desde: number, hasta: number) {
+      cambio.replaceChildren(
+        crear("span", { class: "recorrido" }, interfaz.indicadores.recorrido(porcentaje(desde), porcentaje(hasta))),
+      );
     },
   };
 }

@@ -3,9 +3,10 @@ import {
   contar,
   describir,
   hastaLaPregunta,
+  movimiento,
   narrar,
-  numero,
   partir,
+  porcentaje,
   reaccionDe,
   tensionDe,
   tonoDelCambio,
@@ -171,6 +172,7 @@ describe("páginas", () => {
   });
 });
 
-it("los números llevan su signo", () => {
-  expect([35, -60, 0].map(numero)).toEqual(["+35", "-60", "0"]);
+it("los puntos se muestran en porcentaje, y los cambios llevan su signo", () => {
+  expect([-100, -20, 0, 10, 100].map(porcentaje)).toEqual(["0%", "40%", "50%", "55%", "100%"]);
+  expect([30, 0, -10].map(movimiento)).toEqual(["+15", "=", "-5"]);
 });

@@ -17,7 +17,6 @@
   --azul: #3b6df0;
   --positivo: #1f6b2c;
   --negativo: #a81c08;
-  --neutro: #575349;
 
   --letra: 1.5rem;
   --letra-chica: calc(var(--letra) - 2px);
@@ -160,88 +159,152 @@ main > * {
   transform: scaleX(-1);
 }
 
-/* Indicadores. El color acompaña al número y al signo, que siempre están. */
+/* Indicadores: dos barras finas en las esquinas, sin panel. El color acompaña al número, que siempre está. */
+
+[data-tono] {
+  --brillo: #f4efdd;
+  --tono: #bdb59d;
+  --sombra: #766f5b;
+  --numero: #ddd6c0;
+}
 
 [data-tono="positivo"] {
-  color: var(--positivo);
+  --brillo: #c9f7a4;
+  --tono: #5cc24e;
+  --sombra: #2a7a33;
+  --numero: #8be673;
 }
 
 [data-tono="negativo"] {
-  color: var(--negativo);
+  --brillo: #ffb592;
+  --tono: #e5452a;
+  --sombra: #93190a;
+  --numero: #ff8262;
 }
 
-[data-tono="neutro"] {
-  color: var(--neutro);
+/* La letra que va directo sobre el despacho lleva un borde oscuro para leerse siempre. */
+.indicadores,
+.entendido {
+  color: var(--papel);
+  font-size: 1rem;
+  text-shadow:
+    2px 0 var(--tinta),
+    -2px 0 var(--tinta),
+    0 2px var(--tinta),
+    0 -2px var(--tinta),
+    2px 2px var(--tinta),
+    -2px 2px var(--tinta),
+    2px -2px var(--tinta),
+    -2px -2px var(--tinta);
 }
 
 .indicadores {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 24px;
-  padding-top: 14px;
-  font-size: var(--letra-chica);
+  position: absolute;
+  z-index: 1;
+  top: 14px;
+  right: max(20px, calc(50% - 48rem));
+  left: max(20px, calc(50% - 48rem));
+  width: auto;
+  max-width: none;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
 }
 
 .indicador {
-  display: grid;
-  padding: 4px 12px 10px;
-  border: 3px solid var(--tinta);
-  background: var(--papel);
+  position: relative;
 }
 
-.indicador dt,
-.indicador dd {
-  grid-area: 1 / 1;
+/* El nombre va sobre la barra, y el número ocupa los dos renglones. */
+.indicador dt {
+  position: absolute;
+  top: 0;
+  left: 0;
+  line-height: 1.25;
+  white-space: nowrap;
 }
 
 .indicador dd {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: end;
-  gap: 0 16px;
+  align-items: end;
+  gap: 8px;
 }
 
+/* El de Bruno es el espejo del de Norma. */
+.indicador:last-child dt,
+.indicador:last-child .recorrido {
+  right: 0;
+  left: auto;
+}
+
+.indicador:last-child dd {
+  flex-direction: row-reverse;
+}
+
+/* El marco dorado es el mismo de la caja de diálogo. */
 .barra {
   position: relative;
-  flex: 0 0 100%;
-  height: 18px;
-  margin-top: 2px;
+  flex: none;
+  width: 10rem;
+  height: 16px;
   overflow: hidden;
-  border: 3px solid var(--tinta);
-  background: #fff;
+  border: 2px solid;
+  border-color: var(--dorado-claro) #c98a1c #c98a1c var(--dorado-claro);
+  outline: 2px solid var(--tinta);
+  background: #2a231a;
+  box-shadow: inset 0 0 0 2px var(--tinta);
 }
 
-/* La marca del cero. */
-.barra::after {
-  content: "";
+.relleno,
+.estela {
   position: absolute;
-  inset: 0 calc(50% - 1.5px);
-  background: var(--tinta);
+  inset: 0 auto 0 0;
 }
 
 .relleno {
+  background: linear-gradient(var(--brillo) 25%, var(--tono) 25% 67%, var(--sombra) 67%);
+}
+
+.estela {
+  background: var(--papel);
+}
+
+.valor {
+  color: var(--numero);
+  font-size: 2rem;
+  line-height: 2.25rem;
+}
+
+.cambio {
+  align-self: start;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.cambio [data-tono] {
+  color: var(--numero);
+}
+
+/* Al final, de dónde salió y a dónde llegó van debajo de la barra. */
+.recorrido {
   position: absolute;
-  inset: 0 50%;
-  background: currentcolor;
+  top: 44px;
+  left: 0;
+  font-size: 1rem;
+  line-height: 1.25;
+  white-space: nowrap;
 }
 
 .escena[data-lugar="despacho"] {
   justify-content: start;
   gap: 8px;
-  padding: 10px 0 24px;
+  padding: 16px 0 24px;
 }
 
+/* Va entre las dos barras. */
 .entendido {
-  padding: 1px 10px;
-  border: 2px solid var(--tinta);
-  background: var(--papel);
-  font-size: 1rem;
+  max-width: calc(100% - 38rem);
   text-align: center;
-}
-
-.entendido:empty {
-  padding: 0;
-  border: 0;
 }
 
 .resultado {
@@ -544,8 +607,13 @@ main > * {
     --alto-chat: 126px;
   }
 
-  .indicadores {
-    gap: 24px;
+  /* Entre las barras ya no entra: va debajo. */
+  .escena[data-lugar="despacho"] {
+    padding-top: 68px;
+  }
+
+  .entendido {
+    max-width: none;
   }
 }
 
@@ -556,32 +624,68 @@ main > * {
     --margen: 10px;
     --renglones: 4;
     --alto-chat: 214px;
-    scroll-padding-top: 90px;
+    scroll-padding-top: 60px;
   }
 
   /* Si hay que bajar para contestar, los indicadores siguen a la vista. */
   .indicadores {
     position: sticky;
-    z-index: 1;
     top: 0;
-    gap: 8px;
+    right: auto;
+    left: auto;
+    width: 100%;
+    gap: 16px;
     padding-top: 8px;
-    font-size: min(var(--letra-chica), 5vw);
+    font-size: min(1rem, 4.3vw);
   }
 
   .indicador {
-    padding: 2px 8px 4px;
+    flex: 0 1 12rem;
   }
 
-  /* No entran el nombre y los números en un renglón: los números van debajo de la barra. */
-  .indicador dd {
-    grid-area: 2 / 1;
+  .indicador dt {
+    position: static;
+  }
+
+  .indicador dd,
+  .indicador:last-child dd {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
   }
 
   .barra {
-    order: -1;
-    height: 16px;
-    margin: 0;
+    flex: 1;
+    width: auto;
+  }
+
+  .valor {
+    width: 2.6em;
+    font-size: 1.25rem;
+    line-height: 1;
+  }
+
+  /* Encima del número. */
+  .cambio {
+    position: absolute;
+    top: 0;
+    right: 0;
+    font-size: inherit;
+    line-height: 1.25;
+  }
+
+  .recorrido,
+  .indicador:last-child .recorrido {
+    right: 0;
+    left: auto;
+  }
+
+  .escena[data-lugar="despacho"] {
+    padding-top: 10px;
+  }
+
+  .escena:has(.resultado) {
+    padding-top: 32px;
   }
 
   .caja {
@@ -632,6 +736,34 @@ main > * {
     font-size: 1.5rem;
   }
 
+  .indicadores,
+  .entendido {
+    font-size: 1.5rem;
+  }
+
+  .barra {
+    width: 15rem;
+    height: 20px;
+  }
+
+  .valor {
+    font-size: 3rem;
+    line-height: 3.25rem;
+  }
+
+  .cambio {
+    font-size: 2rem;
+  }
+
+  .recorrido {
+    top: 62px;
+    font-size: 1.5rem;
+  }
+
+  .entendido {
+    max-width: calc(100% - 54rem);
+  }
+
   .escribir input,
   .principal {
     min-height: 54px;
@@ -648,9 +780,11 @@ main > * {
 
 @media (prefers-reduced-motion: no-preference) {
   .relleno {
-    transition:
-      left 0.5s steps(8),
-      right 0.5s steps(8);
+    transition: width 0.25s steps(5);
+  }
+
+  .estela {
+    transition: width 0.6s steps(12) 0.5s;
   }
 
   .cambio span {

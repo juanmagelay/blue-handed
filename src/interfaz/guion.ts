@@ -1,4 +1,4 @@
-import { limitar } from "../reglas/puntos";
+import { limitar, MAXIMO, MINIMO } from "../reglas/puntos";
 import type { Actitud, Partida, Suceso, Turno } from "../reglas/tipos";
 import { charla, interfaz } from "../textos";
 
@@ -148,4 +148,10 @@ export function hastaLaPregunta(lineas: readonly Pagina[]): { paginas: Pagina[];
 
 export const narrar = (textos: readonly string[]): Pagina[] => textos.map((texto) => ({ de: "narracion", texto }));
 
-export const numero = (valor: number) => (valor > 0 ? `+${valor}` : String(valor));
+// Las reglas cuentan de -100 a 100. En pantalla se ve de 0% a 100%.
+const deCien = (puntos: number) => Math.round((puntos / (MAXIMO - MINIMO)) * 100);
+export const porcentaje = (valor: number) => `${deCien(valor - MINIMO)}%`;
+export function movimiento(cambio: number): string {
+  const puntos = deCien(cambio);
+  return puntos > 0 ? `+${puntos}` : puntos < 0 ? String(puntos) : "=";
+}
