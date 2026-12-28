@@ -1,0 +1,31 @@
+# Dependencias y archivos generados
+node_modules/
+dist/
+.wrangler/
+.vite/
+coverage/
+*.log
+*.tsbuildinfo
+
+# Claves y configuración personal
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+.vscode/
+.idea/
+.DS_Store
+
+# Herramientas de trabajo
+.claude/
+.mcp.json
+CLAUDE.md
+CLAUDE.*.md
+AGENTS.md
+PROMPT*.md
+
+# Material privado: diseño, notas y prototipos
+docs/
+_referencia/
+_privado/
+*.zip
