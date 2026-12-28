@@ -8,6 +8,24 @@
   --fondo-y: calc((100dvh - var(--fondo-h)) * 0.35);
   /* Lo que mide un punto del dibujo en la pantalla. */
   --punto: calc(var(--fondo-w) / 640);
+  /* El despacho es más alto que la pantalla: cuánto mide y cuánto baja la vista. */
+  --alto: 511;
+  --paneo: 151;
+}
+
+/* La cámara no camina, solo mira. En 0 mira a Norma y en 1, al escritorio. */
+@property --mira {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
+.escena {
+  --mira: 1;
+}
+
+.escena[data-mira="norma"] {
+  --mira: 0;
 }
 
 .escena::before {
@@ -22,9 +40,15 @@
   image-rendering: pixelated;
 }
 
-/* Lo que está sobre el escritorio se dibuja aparte, porque cambia. Va en el mismo punto del fondo. */
+.escena[data-lugar="despacho"]::before {
+  height: calc(var(--alto) * var(--punto));
+}
+
+/* Lo que está sobre el escritorio y la cara de Norma se dibujan aparte, porque cambian.
+   Van en el mismo punto del fondo. */
 .cuaderno,
-.lapicera {
+.lapicera,
+.norma span {
   position: fixed;
   z-index: -2;
   top: calc(var(--fondo-y) + var(--y) * var(--punto));
@@ -33,6 +57,33 @@
   height: calc(var(--h) * var(--punto));
   background: 0 0 / 100% 100% no-repeat;
   image-rendering: pixelated;
+}
+
+/* Todo lo del despacho sube y baja junto. */
+.escena[data-lugar="despacho"]::before,
+.cuaderno,
+.lapicera,
+.norma span {
+  transform: translateY(calc(var(--mira) * var(--paneo) * var(--punto) * -1));
+}
+
+/* Los ojos y la boca son tiras de cuadros. La caja que los junta no ocupa lugar. */
+.norma {
+  display: contents;
+}
+
+.norma span {
+  --cuadro: 0;
+  background-position-x: calc(var(--cuadro) / (var(--cuadros) - 1) * 100%);
+  background-size: calc(var(--cuadros) * 100%) 100%;
+}
+
+.norma[data-gesto="enojada"] span {
+  --cuadro: 1;
+}
+
+.norma[data-gesto="conforme"] span {
+  --cuadro: 2;
 }
 
 /* El color que se ve mientras carga el fondo. */
@@ -46,7 +97,8 @@
   position: fixed;
   z-index: -1;
   inset: 0;
-  background: radial-gradient(ellipse 100vw 82vh at 50% 42%, #8a8f9c, #474a5a 50%, #0e0f18);
+  /* El centro de la luz acompaña a la mirada. */
+  background: radial-gradient(ellipse 100vw 82vh at 50% calc(30% + 12% * var(--mira)), #8a8f9c, #474a5a 50%, #0e0f18);
   mix-blend-mode: multiply;
   opacity: 0;
   pointer-events: none;
@@ -68,6 +120,40 @@
   .escena::after {
     transition: opacity 1.6s ease;
   }
+
+  .escena {
+    transition: --mira 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .norma .ojos {
+    animation: parpadear 5.3s step-end infinite;
+  }
+
+  .norma[data-habla] .boca {
+    animation: hablar 0.44s step-end infinite;
+  }
+}
+
+@keyframes parpadear {
+  97% {
+    background-position-x: 100%;
+  }
+}
+
+/* Entreabierta, abierta, entreabierta y cerrada. */
+@keyframes hablar {
+  0%,
+  50% {
+    background-position-x: 75%;
+  }
+
+  25% {
+    background-position-x: 100%;
+  }
+
+  75% {
+    background-position-x: 0%;
+  }
 }
 
 .escena[data-lugar="inicio"]::before,
@@ -84,43 +170,61 @@
 }
 
 .cuaderno.juli {
-  --x: 230;
-  --y: 121;
-  --w: 180;
-  --h: 138;
+  --x: 219;
+  --y: 271;
+  --w: 209;
+  --h: 174;
   background-image: url("./fondos/cuaderno-juli-ancho.png");
 }
 
 .cuaderno.con-mano {
-  --x: 230;
-  --y: 0;
-  --w: 401;
-  --h: 259;
+  --x: 219;
+  --y: 150;
+  --w: 222;
+  --h: 295;
   background-image: url("./fondos/cuaderno-juli-con-mano-ancho.png");
 }
 
 .cuaderno.bruno {
-  --x: 383;
-  --y: 74;
-  --w: 130;
-  --h: 76;
+  --x: 384;
+  --y: 225;
+  --w: 135;
+  --h: 74;
   background-image: url("./fondos/cuaderno-bruno-ancho.png");
 }
 
 .lapicera {
-  --x: 386;
-  --y: 147;
-  --w: 64;
-  --h: 73;
+  --x: 407;
+  --y: 300;
+  --w: 53;
+  --h: 89;
   background-image: url("./fondos/lapicera-ancho.png");
 }
 
 .lapicera.destapada {
-  --x: 386;
-  --y: 153;
-  --w: 81;
-  --h: 69;
+  --x: 407;
+  --y: 308;
+  --w: 80;
+  --h: 81;
   background-image: url("./fondos/lapicera-destapada-ancho.png");
+}
+
+.norma .ojos {
+  --x: 303;
+  --y: 80;
+  --w: 34;
+  --h: 16;
+  --cuadros: 4;
+  background-image: url("./fondos/norma-ojos-ancho.png");
+}
+
+.norma .boca {
+  --x: 309;
+  --y: 109;
+  --w: 22;
+  --h: 9;
+  --cuadros: 5;
+  background-image: url("./fondos/norma-boca-ancho.png");
 }
 
 /* Carga lo que viene antes de que haga falta. */
@@ -133,6 +237,8 @@ main::after {
   background-image:
     url("./fondos/pasillo-ancho.png"),
     url("./fondos/despacho-ancho.png"),
+    url("./fondos/norma-ojos-ancho.png"),
+    url("./fondos/norma-boca-ancho.png"),
     url("./fondos/cuaderno-juli-ancho.png"),
     url("./fondos/cuaderno-juli-con-mano-ancho.png"),
     url("./fondos/cuaderno-bruno-ancho.png"),
@@ -147,6 +253,9 @@ main::after {
     --fondo-w: max(100vw, 50dvh);
     --fondo-h: calc(var(--fondo-w) * 2);
     --punto: calc(var(--fondo-w) / 320);
+    /* El despacho es más alto que la pantalla: cuánto mide y cuánto baja la vista. */
+    --alto: 899;
+    --paneo: 259;
   }
 
   .escena[data-lugar="inicio"]::before,
@@ -163,49 +272,69 @@ main::after {
   }
 
   .cuaderno.juli {
-    --x: 44;
-    --y: 191;
-    --w: 182;
-    --h: 173;
+    --x: 9;
+    --y: 458;
+    --w: 238;
+    --h: 210;
     background-image: url("./fondos/cuaderno-juli-alto.png");
   }
 
   .cuaderno.con-mano {
-    --x: 43;
-    --y: 0;
-    --w: 277;
-    --h: 364;
+    --x: 10;
+    --y: 248;
+    --w: 310;
+    --h: 420;
     background-image: url("./fondos/cuaderno-juli-con-mano-alto.png");
   }
 
   .cuaderno.bruno {
-    --x: 165;
-    --y: 113;
-    --w: 137;
-    --h: 112;
+    --x: 174;
+    --y: 386;
+    --w: 146;
+    --h: 102;
     background-image: url("./fondos/cuaderno-bruno-alto.png");
   }
 
   .lapicera {
-    --x: 206;
-    --y: 225;
-    --w: 81;
-    --h: 99;
+    --x: 229;
+    --y: 485;
+    --w: 80;
+    --h: 119;
     background-image: url("./fondos/lapicera-alto.png");
   }
 
   .lapicera.destapada {
-    --x: 206;
-    --y: 233;
-    --w: 94;
-    --h: 91;
+    --x: 229;
+    --y: 496;
+    --w: 91;
+    --h: 109;
     background-image: url("./fondos/lapicera-destapada-alto.png");
+  }
+
+  .norma .ojos {
+    --x: 132;
+    --y: 135;
+    --w: 55;
+    --h: 25;
+    --cuadros: 4;
+    background-image: url("./fondos/norma-ojos-alto.png");
+  }
+
+  .norma .boca {
+    --x: 142;
+    --y: 180;
+    --w: 35;
+    --h: 16;
+    --cuadros: 5;
+    background-image: url("./fondos/norma-boca-alto.png");
   }
 
   main::after {
     background-image:
       url("./fondos/pasillo-alto.png"),
       url("./fondos/despacho-alto.png"),
+      url("./fondos/norma-ojos-alto.png"),
+      url("./fondos/norma-boca-alto.png"),
       url("./fondos/cuaderno-juli-alto.png"),
       url("./fondos/cuaderno-juli-con-mano-alto.png"),
       url("./fondos/cuaderno-bruno-alto.png"),

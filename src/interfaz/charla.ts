@@ -36,7 +36,7 @@ export async function charlar(
     const reaccion = reaccionDe(partida, turno);
     partida = turno.partida;
     escena.reaccionar(reaccion);
-    escena.acomodar(partida);
+    escena.acomodar(partida, reaccion?.medidas.confianza.cambio);
     indicadores.mover(reaccion?.medidas ?? null);
     return contar(turno.sucesos, bruno, dijoNorma, conPregunta);
   };

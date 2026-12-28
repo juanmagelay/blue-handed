@@ -187,7 +187,16 @@ main > * {
 .entendido {
   color: var(--papel);
   font-size: 1rem;
+  /* Dos vueltas, para que entre la letra y el borde no se cuele el fondo. */
   text-shadow:
+    1px 0 var(--tinta),
+    -1px 0 var(--tinta),
+    0 1px var(--tinta),
+    0 -1px var(--tinta),
+    1px 1px var(--tinta),
+    -1px 1px var(--tinta),
+    1px -1px var(--tinta),
+    -1px -1px var(--tinta),
     2px 0 var(--tinta),
     -2px 0 var(--tinta),
     0 2px var(--tinta),

@@ -26,7 +26,8 @@ export interface Caja {
   esperar(texto: string): void;
 }
 
-export function crearCaja(): Caja {
+// Avisa cada página que muestra, para que la escena la acompañe.
+export function crearCaja(alDecir: (pagina: Pagina) => void): Caja {
   const linea = crear("div", { class: "linea", "aria-live": "polite" });
   const pie = crear("div", { class: "pie" });
   const dialogo = crear(
@@ -50,7 +51,9 @@ export function crearCaja(): Caja {
   const entra = medidor(elemento, dialogo, linea);
 
   // Escribe en el pizarrón. El texto siempre entra: lo que sobra va a otra página.
-  const decir = ({ de, texto }: Pagina) => {
+  const decir = (pagina: Pagina) => {
+    const { de, texto } = pagina;
+    alDecir(pagina);
     linea.replaceChildren(
       ...(de === "norma" ? [crear("p", { class: "nombre" }, interfaz.personajes.norma)] : []),
       crear("p", {}, texto),
@@ -69,9 +72,9 @@ export function crearCaja(): Caja {
     const seguir = crear("button", { type: "button", class: "seguir", "aria-label": interfaz.dialogo.seguir });
     pie.replaceChildren(seguir);
     poner();
-    for (const { de, texto } of paginas) {
-      for (const parte of partir(texto, entra())) {
-        decir({ de, texto: parte });
+    for (const pagina of paginas) {
+      for (const texto of partir(pagina.texto, entra())) {
+        decir({ ...pagina, texto });
         // El foco se queda en el mismo botón: se puede leer todo con Enter.
         seguir.focus({ preventScroll: true });
         await new Promise<void>((listo) => (pasar = listo));
@@ -85,10 +88,12 @@ export function crearCaja(): Caja {
     elemento,
     leer,
 
-    async preguntar({ de, texto }, { sugeridas: ids, escribir, borrador }) {
-      const partes = partir(texto, entra());
-      await leer(partes.slice(0, -1).map((parte) => ({ de, texto: parte })));
-      decir({ de, texto: partes.at(-1) ?? texto });
+    async preguntar(pregunta, { sugeridas: ids, escribir, borrador }) {
+      const partes = partir(pregunta.texto, entra());
+      await leer(partes.slice(0, -1).map((texto) => ({ ...pregunta, texto })));
+      // Si venía esperando a la IA, la espera terminó.
+      pie.replaceChildren();
+      decir({ ...pregunta, texto: partes.at(-1) ?? pregunta.texto });
 
       return new Promise((elegir) => {
         const sugerencias = ids.map((id) => boton(sugeridas[id].juli, "sugerencia", () => elegir({ sugerida: id })));
@@ -124,7 +129,7 @@ export function crearCaja(): Caja {
     },
 
     esperar(texto) {
-      decir({ de: "narracion", texto });
+      decir({ de: "narracion", texto, mira: "norma" });
       pie.replaceChildren(crear("span", { class: "esperando", "aria-hidden": "true" }));
       // El chat queda donde estaba, pero no se puede usar.
       respuestas.classList.add("en-espera");

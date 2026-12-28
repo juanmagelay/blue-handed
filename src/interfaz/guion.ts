@@ -1,5 +1,5 @@
 import { limitar, MAXIMO, MINIMO } from "../reglas/puntos";
-import type { Actitud, Partida, Suceso, Turno } from "../reglas/tipos";
+import type { Actitud, Escena, Partida, Suceso, Turno } from "../reglas/tipos";
 import { charla, interfaz } from "../textos";
 
 export type Tono = "positivo" | "negativo" | "neutro";
@@ -34,6 +34,26 @@ export function tensionDe(partida: Partida, anterior: Tension): Tension {
   return confianza <= -50 ? 2 : confianza < -ZONA_NEUTRA ? 1 : 0;
 }
 
+// La cara de Norma. Como la luz, solo repite lo que ya dicen los indicadores.
+export type Gesto = "seria" | "enojada" | "conforme";
+
+export function gestoDe({ final, confirmando }: Partida, tension: Tension, cambio: number): Gesto {
+  if (final) return tension === 3 ? "enojada" : "seria";
+  // "¿Estás segura?" va sin ninguna pista en la cara.
+  if (confirmando) return "seria";
+  if (cambio > 0) return tension < 2 ? "conforme" : "seria";
+  return cambio < 0 || tension >= 2 ? "enojada" : "seria";
+}
+
+// Hacia dónde mira Juli: a Norma, o al escritorio.
+export type Mirada = "norma" | "escritorio";
+
+// Levanta la vista cuando Norma habla. La baja solo si pasa algo sobre el escritorio.
+export const miradaDe = ({ de, mira }: Pagina, anterior: Mirada): Mirada => mira ?? (de === "norma" ? "norma" : anterior);
+
+// Cuánto tiempo mueve la boca, en milisegundos. Quien lee va a su ritmo, así que nunca es largo.
+export const tiempoDeHabla = (texto: string) => Math.min(3500, 300 + texto.length * 35);
+
 // Lo que se lee en voz alta, como "Norma confía más" o "Bruno se aleja un poco".
 export function describir(quien: "norma" | "bruno", cambio: number): string {
   const textos = interfaz.signos[quien];
@@ -47,7 +67,11 @@ export function describir(quien: "norma" | "bruno", cambio: number): string {
 export interface Pagina {
   de: "norma" | "narracion";
   texto: string;
+  // Si hace falta mirar algo en particular mientras se lee.
+  mira?: Mirada;
 }
+
+const EN_EL_ESCRITORIO: readonly Escena[] = ["destapa", "tapa", "apoya_mano", "saca_mano"];
 
 export interface Reaccion {
   entendido: string;
@@ -92,6 +116,7 @@ export function contar(
           {
             de: "narracion",
             texto: suceso.escena === "silueta" ? charla.siluetaDespues[bruno] : charla.escenas[suceso.escena],
+            ...(EN_EL_ESCRITORIO.includes(suceso.escena) ? { mira: "escritorio" as const } : {}),
           },
         ];
       // Los signos van en los indicadores, y el final tiene su propio momento.

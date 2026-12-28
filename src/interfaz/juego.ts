@@ -13,7 +13,7 @@ const sortear = (): Actitud => (Math.random() < 0.5 ? "duda" : "acusa");
 // Lleva de un momento a otro. Nada se guarda: al recargar, empieza de cero.
 export async function iniciar(raiz: HTMLElement, primera: Actitud = sortear()): Promise<never> {
   const escena = crearEscena();
-  const caja = crearCaja();
+  const caja = crearCaja(escena.seguir);
   const indicadores = crearIndicadores();
   raiz.replaceChildren(indicadores.elemento, escena.elemento, caja.elemento);
 

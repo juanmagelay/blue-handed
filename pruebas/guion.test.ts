@@ -2,13 +2,16 @@ import { describe, expect, it } from "vitest";
 import {
   contar,
   describir,
+  gestoDe,
   hastaLaPregunta,
+  miradaDe,
   movimiento,
   narrar,
   partir,
   porcentaje,
   reaccionDe,
   tensionDe,
+  tiempoDeHabla,
   tonoDelCambio,
   tonoDelValor,
 } from "../src/interfaz/guion";
@@ -18,6 +21,60 @@ import { LECTURA_VACIA, type Partida, type Turno } from "../src/reglas/tipos";
 import { charla } from "../src/textos";
 
 const cortas = (texto: string) => texto.length <= 25;
+
+describe("la cara de Norma", () => {
+  const con = (cambios: Partial<Partida>): Partida => ({ ...empezar("duda"), ...cambios });
+
+  it("acompaña lo que se movió la confianza", () => {
+    expect(gestoDe(empezar("duda"), 0, 0)).toBe("seria");
+    expect(gestoDe(empezar("duda"), 0, 20)).toBe("conforme");
+    expect(gestoDe(empezar("duda"), 0, -10)).toBe("enojada");
+  });
+
+  it("si la charla viene mal, una buena respuesta la ablanda pero no alcanza para que sonría", () => {
+    expect(gestoDe(con({ confianza: -60 }), 2, 0)).toBe("enojada");
+    expect(gestoDe(con({ confianza: -60 }), 2, 10)).toBe("seria");
+  });
+
+  it("no da pistas cuando pregunta si está segura", () => {
+    const { partida } = jugar(empezar("duda"), { ...LECTURA_VACIA, sobreBruno: "lo_culpa" });
+    expect(partida.confirmando).toBe(true);
+    for (const cambio of [-30, 0, 30]) expect(gestoDe(partida, tensionDe(partida, 0), cambio)).toBe("seria");
+  });
+
+  it("no adelanta el final, salvo que corte la charla", () => {
+    const { partida } = jugar(empezar("duda"), { ...LECTURA_VACIA, insulto: "norma" });
+    expect(gestoDe(partida, tensionDe(partida, 0), 0)).toBe("enojada");
+    const final = { ...partida.final!, id: "B1" as const };
+    expect(gestoDe({ ...partida, final }, 1, 30)).toBe("seria");
+    expect(gestoDe({ ...partida, final }, 1, -30)).toBe("seria");
+  });
+
+  it("mueve la boca más tiempo si dice más, con un tope", () => {
+    expect(tiempoDeHabla("Que pase Bruno.")).toBeLessThan(tiempoDeHabla(charla.apertura[0]!));
+    expect(tiempoDeHabla("a".repeat(1000))).toBe(3500);
+  });
+});
+
+describe("hacia dónde mira Juli", () => {
+  it("levanta la vista cuando Norma habla", () => {
+    expect(miradaDe({ de: "norma", texto: "¿Qué pasó?" }, "escritorio")).toBe("norma");
+  });
+
+  it("si se cuenta otra cosa, sigue mirando lo mismo", () => {
+    for (const mirada of ["norma", "escritorio"] as const) {
+      expect(miradaDe({ de: "narracion", texto: "Suena el timbre." }, mirada)).toBe(mirada);
+    }
+  });
+
+  it("baja la vista solo cuando pasa algo sobre el escritorio", () => {
+    const miradas = (["destapa", "tapa", "apoya_mano", "saca_mano", "silueta", "timbre"] as const).map((escena) => {
+      const [pagina] = contar([{ tipo: "escena", escena }], "duda", "", false);
+      return miradaDe(pagina!, "norma");
+    });
+    expect(miradas).toEqual(["escritorio", "escritorio", "escritorio", "escritorio", "norma", "norma"]);
+  });
+});
 
 describe("tensión del despacho", () => {
   const con = (cambios: Partial<Partida>): Partida => ({ ...empezar("duda"), ...cambios });
