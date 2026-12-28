@@ -7,15 +7,56 @@ import {
   numero,
   partir,
   reaccionDe,
+  tensionDe,
   tonoDelCambio,
   tonoDelValor,
 } from "../src/interfaz/guion";
 import { empezar, jugar } from "../src/reglas/partida";
 import { lecturaSugerida } from "../src/reglas/sugeridas";
-import type { Partida, Turno } from "../src/reglas/tipos";
+import { LECTURA_VACIA, type Partida, type Turno } from "../src/reglas/tipos";
 import { charla } from "../src/textos";
 
 const cortas = (texto: string) => texto.length <= 25;
+
+describe("tensión del despacho", () => {
+  const con = (cambios: Partial<Partida>): Partida => ({ ...empezar("duda"), ...cambios });
+
+  it("la charla empieza con la luz normal", () => {
+    expect(tensionDe(empezar("duda"), 0)).toBe(0);
+    expect(tensionDe(empezar("acusa"), 0)).toBe(0);
+  });
+
+  it("se oscurece a medida que Norma confía menos, y se aclara si vuelve a confiar", () => {
+    const niveles = [40, -20, -21, -49, -50, -90].map((confianza) => tensionDe(con({ confianza }), 3));
+    expect(niveles).toEqual([0, 0, 1, 1, 2, 2]);
+  });
+
+  it("la última oportunidad es el momento más oscuro", () => {
+    let partida = empezar("duda");
+    let tension: ReturnType<typeof tensionDe> = 0;
+    const recorrido = [];
+    while (partida.oportunidad === "sin_usar") {
+      partida = jugar(partida, { ...LECTURA_VACIA, evade: true }).partida;
+      tension = tensionDe(partida, tension);
+      recorrido.push(tension);
+    }
+    expect(recorrido).toEqual([1, 2, 2, 3]);
+  });
+
+  it("acusar a Bruno no oscurece: sería una pista", () => {
+    const antes = empezar("duda");
+    const { partida } = jugar(antes, { ...LECTURA_VACIA, sobreBruno: "lo_culpa" });
+    expect(partida.confirmando).toBe(true);
+    expect(tensionDe(partida, 0)).toBe(0);
+  });
+
+  it("no adelanta cómo termina, salvo que Norma corte la charla", () => {
+    const [, { partida }] = hastaElFinal();
+    expect(tensionDe(partida, 1)).toBe(1);
+    const insulto = jugar(empezar("duda"), { ...LECTURA_VACIA, insulto: "norma" }).partida;
+    expect(tensionDe(insulto, 0)).toBe(3);
+  });
+});
 
 describe("indicadores", () => {
   it("cambian de tono según el valor, con una zona neutra alrededor del cero", () => {

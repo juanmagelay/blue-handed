@@ -1,7 +1,7 @@
 import type { Final, Partida } from "../reglas/tipos";
 import { finales, interfaz } from "../textos";
 import { crear } from "./crear";
-import { describir, type Reaccion } from "./guion";
+import { describir, tensionDe, type Reaccion, type Tension } from "./guion";
 
 export type Lugar = "inicio" | "aula" | "pasillo" | "despacho" | "detenido";
 
@@ -9,7 +9,7 @@ export interface Escena {
   elemento: HTMLElement;
   // Cambia de lugar. El título solo se ve si se pide.
   ir(lugar: Lugar, titulo: string, opciones?: { visible?: boolean; contenido?: HTMLElement[] }): void;
-  // Deja el escritorio como está en la partida.
+  // Deja el escritorio y la luz como están en la partida.
   acomodar(partida: Partida): void;
   // Muestra qué se entendió de la última respuesta.
   reaccionar(reaccion: Reaccion | null): void;
@@ -23,10 +23,15 @@ export function crearEscena(): Escena {
   const entendido = crear("p", { class: "entendido", "aria-live": "polite" });
   let encabezado = crear("h1");
   let mesa = crear("div");
+  let tension: Tension = 0;
 
   const poner = (nueva: HTMLDivElement) => {
     mesa.replaceWith(nueva);
     mesa = nueva;
+  };
+  const oscurecer = (nueva: Tension) => {
+    tension = nueva;
+    elemento.setAttribute("data-tension", String(nueva));
   };
 
   return {
@@ -34,6 +39,7 @@ export function crearEscena(): Escena {
 
     ir(lugar, titulo, { visible = false, contenido = [] } = {}) {
       elemento.setAttribute("data-lugar", lugar);
+      oscurecer(0);
       entendido.replaceChildren();
       mesa = crear("div");
       encabezado = crear("h1", { tabindex: "-1", ...(visible ? {} : { class: "solo-lector" }) }, titulo);
@@ -41,6 +47,7 @@ export function crearEscena(): Escena {
     },
 
     acomodar(partida) {
+      oscurecer(tensionDe(partida, tension));
       poner(escritorio(partida));
     },
 
@@ -59,6 +66,7 @@ export function crearEscena(): Escena {
       entendido.replaceChildren();
       encabezado.textContent = titulo;
       encabezado.setAttribute("class", final.libretas.juli ? "resultado perdiste" : "resultado ganaste");
+      oscurecer(final.libretas.juli ? 3 : 0);
       poner(escritorioFinal(final));
     },
   };

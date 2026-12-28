@@ -21,6 +21,19 @@ export const tonoDelValor = (valor: number): Tono =>
   valor > ZONA_NEUTRA ? "positivo" : valor < -ZONA_NEUTRA ? "negativo" : "neutro";
 export const tonoDelCambio = (cambio: number): Tono => (cambio > 0 ? "positivo" : cambio < 0 ? "negativo" : "neutro");
 
+// Qué tan tenso está el despacho. En 0, un día nublado. En 3, casi no hay luz.
+export type Tension = 0 | 1 | 2 | 3;
+
+// Sigue solo a la confianza, que ya está a la vista. Que Norma pregunte "¿Estás segura?" no oscurece:
+// sería una pista de que conviene echarse atrás.
+export function tensionDe(partida: Partida, anterior: Tension): Tension {
+  const { final, oportunidad, confianza } = partida;
+  // Si Norma corta la charla, ya se sabe cómo termina. Los otros finales no se adelantan.
+  if (final) return final.id === "insulto" || final.id === "no_explica" ? 3 : anterior;
+  if (oportunidad === "abierta") return 3;
+  return confianza <= -50 ? 2 : confianza < -ZONA_NEUTRA ? 1 : 0;
+}
+
 // Lo que se lee en voz alta, como "Norma confía más" o "Bruno se aleja un poco".
 export function describir(quien: "norma" | "bruno", cambio: number): string {
   const textos = interfaz.signos[quien];

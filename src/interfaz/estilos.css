@@ -283,7 +283,7 @@ main > * {
   position: fixed;
   z-index: -1;
   inset: 0;
-  background: rgb(24 16 8 / 0.62);
+  background: rgb(24 16 8 / 0.4);
 }
 
 .con-notas ul {
@@ -315,9 +315,9 @@ main > * {
 /* Las medidas siguen a la imagen: cada renglón de texto cae sobre un renglón de la hoja. */
 .hoja {
   position: absolute;
-  top: 15.7cqw;
-  left: 59.8cqw;
-  width: 34.2cqw;
+  top: 18.6cqw;
+  left: 57.8cqw;
+  width: 37cqw;
   font-size: 5cqw;
   line-height: calc(14 / 240 * 100cqw);
 }
