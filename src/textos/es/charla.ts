@@ -1,6 +1,6 @@
 import type { Actitud, Escena, FraseNorma, Hecho, Tema } from "../../reglas/tipos";
 
-// Reemplaza a la cinemática mientras no exista.
+// Para quien saltea la cinemática.
 export const loQueViste =
   "Lo que viste: compartían una mesa chica y discutieron por el lugar. Se arreglaron, y Bruno corrió su hoja para que entrara la tuya. La apoyaste con las dos manos, oíste un golpe y el frasco ya estaba volcado. Frenaste la pintura con las manos y levantaste la hoja de Bruno por los bordes.";
 

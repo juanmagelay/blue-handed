@@ -6,14 +6,13 @@ import {
   gestoDe,
   miradaDe,
   tensionDe,
-  tiempoDeHabla,
   type Mirada,
   type Pagina,
   type Reaccion,
   type Tension,
 } from "./guion";
 
-export type Lugar = "inicio" | "aula" | "pasillo" | "despacho" | "detenido";
+export type Lugar = "inicio" | "cinematica" | "aula" | "pasillo" | "despacho" | "detenido";
 
 export interface Escena {
   elemento: HTMLElement;
@@ -21,8 +20,9 @@ export interface Escena {
   ir(lugar: Lugar, titulo: string, opciones?: { visible?: boolean; contenido?: HTMLElement[] }): void;
   // Deja el escritorio, la luz y la cara de Norma como están en la partida. El cambio es el de la confianza.
   acomodar(partida: Partida, cambio?: number): void;
-  // Acompaña lo que se está leyendo: mira a quien habla y le mueve la boca.
+  // Acompaña lo que se está leyendo: mira a quien habla y le mueve la boca hasta que se calla.
   seguir(pagina: Pagina): void;
+  callar(): void;
   // Muestra qué se entendió de la última respuesta.
   reaccionar(reaccion: Reaccion | null): void;
   // Norma abre las libretas que correspondan y se ve cómo salió.
@@ -44,7 +44,6 @@ export function crearEscena(): Escena {
   );
   let tension: Tension = 0;
   let mirada: Mirada = "escritorio";
-  let callar = 0;
 
   const poner = (nueva: HTMLDivElement) => {
     mesa.replaceWith(nueva);
@@ -59,11 +58,7 @@ export function crearEscena(): Escena {
     mirada = nueva;
     elemento.setAttribute("data-mira", nueva);
   };
-  const hablar = (tiempo: number) => {
-    window.clearTimeout(callar);
-    norma.toggleAttribute("data-habla", tiempo > 0);
-    if (tiempo > 0) callar = window.setTimeout(() => hablar(0), tiempo);
-  };
+  const hablar = (si: boolean) => norma.toggleAttribute("data-habla", si);
 
   return {
     elemento,
@@ -72,7 +67,7 @@ export function crearEscena(): Escena {
       elemento.setAttribute("data-lugar", lugar);
       oscurecer(0);
       mirar("escritorio");
-      hablar(0);
+      hablar(false);
       norma.setAttribute("data-gesto", "seria");
       entendido.replaceChildren();
       mesa = crear("div");
@@ -88,7 +83,11 @@ export function crearEscena(): Escena {
 
     seguir(pagina) {
       mirar(miradaDe(pagina, mirada));
-      hablar(pagina.de === "norma" ? tiempoDeHabla(pagina.texto) : 0);
+      hablar(pagina.de === "norma");
+    },
+
+    callar() {
+      hablar(false);
     },
 
     reaccionar(reaccion) {

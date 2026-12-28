@@ -51,8 +51,13 @@ export type Mirada = "norma" | "escritorio";
 // Levanta la vista cuando Norma habla. La baja solo si pasa algo sobre el escritorio.
 export const miradaDe = ({ de, mira }: Pagina, anterior: Mirada): Mirada => mira ?? (de === "norma" ? "norma" : anterior);
 
-// Cuánto tiempo mueve la boca, en milisegundos. Quien lee va a su ritmo, así que nunca es largo.
-export const tiempoDeHabla = (texto: string) => Math.min(3500, 300 + texto.length * 35);
+// Cuánto tarda Norma en decir algo, en milisegundos. Es lo que mueve la boca y lo que tarda en escribirse.
+// Quien lee va a su ritmo, así que nunca es largo.
+export const tiempoDeHabla = (texto: string) => Math.min(4000, texto.length * 30);
+
+// Hasta dónde llegó, para escribirlo de a poco.
+export const letrasDichas = (texto: string, pasaron: number) =>
+  Math.min(texto.length, Math.ceil((pasaron / tiempoDeHabla(texto)) * texto.length));
 
 // Lo que se lee en voz alta, como "Norma confía más" o "Bruno se aleja un poco".
 export function describir(quien: "norma" | "bruno", cambio: number): string {

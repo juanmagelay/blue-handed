@@ -2,7 +2,8 @@ import type { IdSugerida } from "../reglas/sugeridas";
 import { LARGO_MENSAJE } from "../red/tipos";
 import { interfaz, sugeridas } from "../textos";
 import { boton, crear } from "./crear";
-import { partir, type Pagina } from "./guion";
+import type { Escena } from "./escena";
+import { letrasDichas, partir, tiempoDeHabla, type Pagina } from "./guion";
 
 export type Eleccion = { sugerida: IdSugerida } | { mensaje: string };
 
@@ -18,16 +19,18 @@ export interface Caja {
   elemento: HTMLElement;
   // Muestra las páginas de a una y espera a que quien juega pase cada una.
   leer(paginas: readonly Pagina[]): Promise<void>;
-  // Muestra la pregunta y, debajo, el chat para contestar.
+  // Muestra la pregunta y, cuando Norma termina de decirla, el chat para contestar.
   preguntar(pregunta: Pagina, opciones: OpcionesDePregunta): Promise<Eleccion>;
   // Muestra un solo botón, con un texto arriba si hace falta.
   ofrecer(textos: { linea?: string; aviso?: string; boton: string }): Promise<void>;
   // Muestra un texto mientras se espera a la IA.
   esperar(texto: string): void;
+  // No deja nada para leer ni para tocar.
+  vaciar(): void;
 }
 
-// Avisa cada página que muestra, para que la escena la acompañe.
-export function crearCaja(alDecir: (pagina: Pagina) => void): Caja {
+// La escena acompaña cada página que se muestra.
+export function crearCaja(escena: Pick<Escena, "seguir" | "callar">): Caja {
   const linea = crear("div", { class: "linea", "aria-live": "polite" });
   const pie = crear("div", { class: "pie" });
   const dialogo = crear(
@@ -40,9 +43,10 @@ export function crearCaja(alDecir: (pagina: Pagina) => void): Caja {
   // Las dos cajas toman el ancho del texto más largo y quedan centradas.
   const elemento = crear("div", { class: "charla" }, crear("div", { class: "cajas" }, dialogo, respuestas));
 
-  // Solo hay algo para pasar mientras se lee.
+  // El primer toque termina de escribir lo que dice Norma. El siguiente pasa la página.
+  let completar: (() => void) | null = null;
   let pasar: (() => void) | null = null;
-  dialogo.addEventListener("click", () => pasar?.());
+  dialogo.addEventListener("click", () => (completar ?? pasar)?.());
   // Dejar apretada una tecla no saltea la charla.
   dialogo.addEventListener("keydown", (evento) => {
     if (evento.repeat && evento.key === "Enter") evento.preventDefault();
@@ -51,13 +55,42 @@ export function crearCaja(alDecir: (pagina: Pagina) => void): Caja {
   const entra = medidor(elemento, dialogo, linea);
 
   // Escribe en el pizarrón. El texto siempre entra: lo que sobra va a otra página.
-  const decir = (pagina: Pagina) => {
+  // Lo que dice Norma aparece mientras mueve la boca. Termina cuando está todo escrito.
+  const decir = async (pagina: Pagina): Promise<void> => {
     const { de, texto } = pagina;
-    alDecir(pagina);
+    escena.seguir(pagina);
+    if (de !== "norma") return linea.replaceChildren(crear("p", {}, texto));
+    // El lector de pantalla recibe el texto entero, una sola vez. Lo que falta ya ocupa su lugar,
+    // así la caja no cambia de tamaño y las palabras no saltan de renglón.
+    const dicho = crear("span");
+    const falta = crear("span", { class: "falta" });
     linea.replaceChildren(
-      ...(de === "norma" ? [crear("p", { class: "nombre" }, interfaz.personajes.norma)] : []),
-      crear("p", {}, texto),
+      crear("p", { class: "nombre" }, interfaz.personajes.norma),
+      crear("p", {}, crear("span", { class: "solo-lector" }, texto), crear("span", { "aria-hidden": "true" }, dicho, falta)),
     );
+    const mostrar = (letras: number) => {
+      dicho.textContent = texto.slice(0, letras);
+      falta.textContent = texto.slice(letras);
+    };
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      dialogo.classList.add("escribiendo");
+      await new Promise<void>((listo) => {
+        completar = listo;
+        const desde = performance.now();
+        const seguir = () => {
+          if (completar !== listo) return;
+          const pasaron = performance.now() - desde;
+          mostrar(letrasDichas(texto, pasaron));
+          if (pasaron < tiempoDeHabla(texto)) requestAnimationFrame(seguir);
+          else listo();
+        };
+        seguir();
+      });
+      completar = null;
+      dialogo.classList.remove("escribiendo");
+    }
+    mostrar(texto.length);
+    escena.callar();
   };
 
   // Cambia lo que hay debajo. En pantallas chicas, tiene que quedar a la vista.
@@ -67,17 +100,21 @@ export function crearCaja(alDecir: (pagina: Pagina) => void): Caja {
     (contenido.length ? respuestas : dialogo).scrollIntoView({ block: "nearest" });
   };
 
-  const leer = async (paginas: readonly Pagina[]) => {
+  // Si después viene una pregunta, la última página no espera a que la pasen.
+  const leer = async (paginas: readonly Pagina[], sigue = false) => {
     if (!paginas.length) return;
     dialogo.classList.remove("vacio");
     const seguir = crear("button", { type: "button", class: "seguir", "aria-label": interfaz.dialogo.seguir });
     pie.replaceChildren(seguir);
     poner();
     for (const pagina of paginas) {
-      for (const texto of partir(pagina.texto, entra())) {
-        decir({ ...pagina, texto });
+      const partes = partir(pagina.texto, entra());
+      for (const [i, texto] of partes.entries()) {
+        const escrito = decir({ ...pagina, texto });
         // El foco se queda en el mismo botón: se puede leer todo con Enter.
         seguir.focus({ preventScroll: true });
+        await escrito;
+        if (sigue && pagina === paginas.at(-1) && i === partes.length - 1) break;
         await new Promise<void>((listo) => (pasar = listo));
         pasar = null;
       }
@@ -87,15 +124,10 @@ export function crearCaja(alDecir: (pagina: Pagina) => void): Caja {
 
   return {
     elemento,
-    leer,
+    leer: (paginas) => leer(paginas),
 
     async preguntar(pregunta, { sugeridas: ids, escribir, borrador }) {
-      const partes = partir(pregunta.texto, entra());
-      await leer(partes.slice(0, -1).map((texto) => ({ ...pregunta, texto })));
-      // Si venía esperando a la IA, la espera terminó.
-      pie.replaceChildren();
-      decir({ ...pregunta, texto: partes.at(-1) ?? pregunta.texto });
-
+      await leer([pregunta], true);
       return new Promise((elegir) => {
         const sugerencias = ids.map((id) => boton(sugeridas[id].juli, "sugerencia", () => elegir({ sugerida: id })));
         const campo = escribir ? crearCampo(borrador, (mensaje) => elegir({ mensaje })) : null;
@@ -129,8 +161,15 @@ export function crearCaja(alDecir: (pagina: Pagina) => void): Caja {
       });
     },
 
+    vaciar() {
+      linea.replaceChildren();
+      dialogo.classList.add("vacio");
+      pie.replaceChildren();
+      poner();
+    },
+
     esperar(texto) {
-      decir({ de: "narracion", texto, mira: "norma" });
+      void decir({ de: "narracion", texto, mira: "norma" });
       pie.replaceChildren(crear("span", { class: "esperando", "aria-hidden": "true" }));
       // El chat queda donde estaba, pero no se puede usar.
       respuestas.classList.add("en-espera");
