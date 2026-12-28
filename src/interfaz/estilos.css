@@ -1,17 +1,37 @@
-/* El azul no se usa en la interfaz: queda reservado para la pintura. */
+@font-face {
+  font-family: "Pixel Operator";
+  src: url("./fuentes/PixelOperator.ttf") format("truetype");
+  font-display: swap;
+}
+
+/* Colores de escuela: pizarrón, madera, ladrillo y dorado.
+   El azul es el de la pintura: solo está en las manos y en lo que hace Juli. */
 :root {
-  color-scheme: dark;
-  --fondo: #1b1a18;
-  --panel: #2a2724;
-  --borde: #8a8375;
-  --texto: #f3f0e8;
-  --suave: #c4bfb2;
-  --acento: #f0d9a0;
-  --sobre-acento: #1b1a18;
-  --sube: #a9d18e;
-  --baja: #f4a890;
-  --papel: #f3ecd8;
-  --tinta: #2a2420;
+  color-scheme: light;
+  --tinta: #1d1712;
+  --papel: #fff8e6;
+  --pared: #eedcc1;
+  --junta: #e6d3b3;
+  --madera: #b9823a;
+  --veta: #a36d2a;
+  --canto: #d9a552;
+  --ladrillo: #941801;
+  --dorado: #febb16;
+  --dorado-claro: #ffd77a;
+  --dorado-oscuro: #f29304;
+  --tiza: #f8f3e2;
+  --azul: #3b6df0;
+  --positivo: #1f6b2c;
+  --negativo: #a81c08;
+  --neutro: #575349;
+
+  --letra: 1.5rem;
+  --letra-chica: calc(var(--letra) - 2px);
+  --margen: 16px;
+  --ancho: 72rem;
+  /* Renglones del diálogo y alto del chat. Son fijos para que nada se mueva entre un texto y otro. */
+  --renglones: 3;
+  --alto-chat: 144px;
 }
 
 * {
@@ -20,40 +40,50 @@
 
 body {
   margin: 0;
-  background: var(--fondo);
-  color: var(--texto);
-  font: 1.125rem/1.5 system-ui, sans-serif;
+  background: var(--pared);
+  color: var(--tinta);
+  font: 400 var(--letra) / 1.25 "Pixel Operator", system-ui, sans-serif;
 }
 
-main {
-  min-height: 100vh;
-  min-height: 100dvh;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  padding: 24px 16px;
+h1,
+p,
+ul,
+dl,
+dt,
+dd {
+  margin: 0;
+  padding: 0;
 }
 
 h1 {
-  margin: 0;
-  font-size: clamp(1.75rem, 6vw, 2.5rem);
-  line-height: 1.15;
+  font-size: inherit;
+  font-weight: inherit;
 }
 
 h1:focus {
   outline: none;
 }
 
-h2 {
+button,
+input {
   margin: 0;
-  font-size: 1.125rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
 }
 
-p {
-  margin: 0;
+/* El cursor es la mano manchada de Juli. */
+button {
+  cursor: url("./dibujos/puntero.png") 38 9, pointer;
+  touch-action: manipulation;
 }
 
-.suave {
-  color: var(--suave);
+[hidden] {
+  display: none !important;
 }
 
 /* Se lee en voz alta, no se ve. */
@@ -66,370 +96,738 @@ p {
   white-space: nowrap;
 }
 
-/* Pantallas */
+/* De arriba hacia abajo: indicadores, escena, diálogo y chat. */
 
-.pantalla {
+main {
+  isolation: isolate;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 var(--margen) max(16px, env(safe-area-inset-bottom));
+}
+
+main > * {
   width: 100%;
-  max-width: 38rem;
-  margin: auto;
-  display: grid;
-  gap: 20px;
+  max-width: var(--ancho);
 }
 
-/* Botones */
-
-.boton {
-  min-height: 48px;
-  padding: 12px 20px;
-  border: 2px solid var(--borde);
-  border-radius: 10px;
-  background: var(--panel);
-  color: var(--texto);
-  font: inherit;
-  cursor: pointer;
-  touch-action: manipulation;
+/* En el despacho, el escritorio de Norma sigue por detrás de las cajas. */
+main:has([data-lugar="despacho"]) {
+  background: repeating-linear-gradient(transparent 0 87px, var(--veta) 87px 90px) var(--madera);
 }
 
-.boton:hover {
-  border-color: var(--acento);
-}
-
-.principal {
-  border-color: var(--acento);
-  background: var(--acento);
-  color: var(--sobre-acento);
-  font-weight: 700;
-}
-
-.principal:hover {
-  border-color: var(--texto);
-}
-
-:focus-visible {
-  outline: 3px solid var(--acento);
-  outline-offset: 4px;
-}
-
-/* Charla */
-
-.despacho {
-  margin-top: 0;
-}
-
-.charla,
-.historia,
-.turno,
-.respuestas,
-.botones {
-  display: grid;
-  gap: 12px;
-}
-
-.charla {
+.escena {
+  position: relative;
+  flex: 1 0 auto;
+  max-width: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   gap: 24px;
+  padding: 20px 0;
 }
 
-.historia {
-  gap: 20px;
+[data-lugar="inicio"] h1 {
+  font-size: clamp(3rem, 14vw, 6rem);
+  line-height: 1;
+  text-align: center;
 }
 
-.linea {
-  overflow-wrap: anywhere;
+.huellas {
+  order: -1;
+  width: 192px;
+  height: 84px;
+  background: url("./dibujos/huella.svg") left / 90px 84px no-repeat;
 }
 
-.narracion {
-  color: var(--suave);
-  font-style: italic;
-}
-
-.dice {
-  max-width: 90%;
-  padding: 10px 14px;
-  border-radius: 12px;
-  background: var(--panel);
-}
-
-.dice .quien {
+.huellas::after {
+  content: "";
   display: block;
-  font-size: 1rem;
-  color: var(--suave);
+  width: 90px;
+  height: 84px;
+  margin-left: 102px;
+  background: url("./dibujos/huella.svg") center / 90px 84px no-repeat;
+  transform: scaleX(-1);
 }
 
-.dice-juli {
-  justify-self: end;
-  background: var(--papel);
-  color: var(--tinta);
+/* Indicadores. El color acompaña al número y al signo, que siempre están. */
+
+[data-tono="positivo"] {
+  color: var(--positivo);
 }
 
-.dice-juli .quien {
-  color: inherit;
+[data-tono="negativo"] {
+  color: var(--negativo);
 }
 
-.signos {
+[data-tono="neutro"] {
+  color: var(--neutro);
+}
+
+.indicadores {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 40px;
+  padding-top: 14px;
+  font-size: var(--letra-chica);
+}
+
+.indicador {
+  display: grid;
+}
+
+.indicador dt,
+.indicador dd {
+  grid-area: 1 / 1;
+}
+
+.indicador dd {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 14px;
-  font-size: 1rem;
-  color: var(--suave);
+  justify-content: end;
+  gap: 0 16px;
 }
 
-.signo-sube b {
-  color: var(--sube);
+.barra {
+  position: relative;
+  flex: 0 0 100%;
+  height: 18px;
+  margin-top: 2px;
+  overflow: hidden;
+  border: 3px solid var(--tinta);
+  background: var(--papel);
 }
 
-.signo-baja b {
-  color: var(--baja);
+/* La marca del cero. */
+.barra::after {
+  content: "";
+  position: absolute;
+  inset: 0 calc(50% - 1.5px);
+  background: var(--tinta);
 }
 
-.respuestas {
-  padding: 16px 0 8px;
-  border-top: 1px solid var(--borde);
+/* En cero también se ve un poco, en gris. */
+.relleno {
+  position: absolute;
+  inset: 0 50%;
+  margin: 0 -6px;
+  background: currentcolor;
 }
 
-.opcion {
-  width: 100%;
-  text-align: left;
+/* Despacho */
+
+.escena[data-lugar="despacho"] {
+  justify-content: start;
+  gap: 8px;
+  padding: 10px 0 26px;
+}
+
+/* La pared, hasta el canto del escritorio. Sigue hacia arriba, por detrás de los indicadores. */
+.escena[data-lugar="despacho"]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -50vh calc(-1 * var(--margen)) 52px;
+  border-bottom: 4px solid var(--tinta);
+  box-shadow: 0 8px 0 var(--canto);
+  background:
+    linear-gradient(90deg, var(--junta) 2px, transparent 0) 50% 100% / 80px 80px,
+    linear-gradient(var(--junta) 2px, transparent 0) 50% 100% / 80px 80px,
+    var(--pared);
+}
+
+.entendido {
+  min-height: 1.25em;
+  font-size: var(--letra-chica);
+  text-align: center;
+}
+
+.resultado {
+  font-size: clamp(3rem, 12vw, 4.5rem);
+  line-height: 1;
+}
+
+.ganaste {
+  color: var(--positivo);
+}
+
+.perdiste {
+  color: var(--negativo);
 }
 
 /* Escritorio */
 
 .escritorio {
-  padding: 14px;
-  border-radius: 12px;
-  background: #3a2c22;
+  width: 100%;
+  max-width: var(--ancho);
+  margin-top: auto;
+  padding-top: 24px;
 }
 
-.escritorio-cosas {
-  margin: 0;
-  padding: 0;
+.escritorio ul {
   list-style: none;
-  display: grid;
-  grid-template-columns: 1.3fr 1fr 1fr;
-  gap: 12px;
-}
-
-.escritorio li {
-  display: grid;
-  gap: 6px;
-  align-content: start;
-  font-size: 1rem;
-  line-height: 1.3;
-}
-
-.que {
-  font-weight: 700;
-}
-
-/* Reserva dos renglones para que las tapas queden a la misma altura. */
-.despacho .que {
-  display: grid;
+  display: flex;
   align-items: end;
-  min-height: 2.6em;
+  justify-content: center;
+  gap: 5%;
+}
+
+.libreta {
+  position: relative;
+}
+
+.libreta-juli {
+  width: min(36%, 12.5rem);
+}
+
+.libreta-bruno {
+  width: min(32%, 10.75rem);
 }
 
 .tapa {
-  position: relative;
   display: grid;
   place-items: center;
-  height: 76px;
-  border-radius: 4px 10px 10px 4px;
-  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  border: 3px solid var(--tinta);
 }
 
 /* Las tapas se distinguen por el dibujo, no solo por el color. */
 .libreta-juli .tapa {
-  background: radial-gradient(circle, #f3ecd8 3px, transparent 4px) 0 0 / 18px 18px #8c3f2f;
+  background: conic-gradient(from 270deg at 5px 5px, var(--dorado-claro) 90deg, transparent 0) 8px 8px / 19px 20px
+    var(--ladrillo);
 }
 
 .libreta-bruno .tapa {
-  background: repeating-linear-gradient(45deg, #3f5a3c 0 8px, #5d7d58 8px 14px);
+  background: repeating-linear-gradient(135deg, var(--dorado) 0 8px, var(--dorado-oscuro) 8px 16px);
 }
 
 .etiqueta {
-  padding: 2px 8px;
-  border-radius: 3px;
+  padding: 0.3em 0.7em;
+  border: 3px solid var(--tinta);
   background: var(--papel);
-  color: var(--tinta);
-  font-weight: 700;
+  line-height: 1;
 }
 
-.libreta-juli .etiqueta {
-  font-size: 1.375rem;
+.libreta-juli:not(.abierta) .etiqueta {
+  font-size: 1.33em;
 }
 
-/* La mano de Norma, apoyada desde arriba. El nombre se sigue leyendo. */
-.tapa-con-mano {
-  place-items: end center;
-  padding-bottom: 6px;
-}
-
-.tapa-con-mano::after {
+.con-mano::after {
   content: "";
   position: absolute;
-  top: -10px;
-  right: 14%;
-  width: 52px;
-  height: 48px;
-  border-radius: 10px 10px 16px 16px;
-  background: repeating-linear-gradient(90deg, #d9a37f 0 11px, #a8714f 11px 13px);
+  top: -17%;
+  right: -3%;
+  width: 40%;
+  aspect-ratio: 16 / 15;
+  background: url("./dibujos/mano-de-norma.svg") center / contain no-repeat;
 }
 
-.nota {
-  padding: 10px 12px;
-  border-radius: 4px;
-  background: var(--papel);
-  color: var(--tinta);
-}
-
-.lapicera-dibujo {
+.lapicera {
   position: relative;
-  height: 76px;
+  width: min(16%, 5.75rem);
+  height: 34px;
 }
 
-.lapicera-dibujo::before,
-.lapicera-dibujo::after {
+.lapicera::before,
+.lapicera::after {
   content: "";
   position: absolute;
+  bottom: 4px;
   left: 0;
-  height: 12px;
-  border-radius: 6px;
+  width: 100%;
+  height: 14px;
+  border: 3px solid var(--tinta);
+  background: linear-gradient(90deg, var(--papel) 58%, var(--ladrillo) 0);
 }
 
-.lapicera-dibujo::before {
-  top: 32px;
-  width: 80px;
-  max-width: 100%;
-  background: linear-gradient(90deg, #d8d2c4 0 60%, #d9634c 60%);
+.lapicera::after {
+  content: none;
 }
 
-.lapicera-destapada .lapicera-dibujo::before {
-  background: #d8d2c4;
-  border-radius: 6px 0 0 6px;
-  clip-path: polygon(0 0, 78% 0, 100% 50%, 78% 100%, 0 100%);
+/* Destapada se ve la punta, y la tapa queda al lado. */
+.destapada::before {
+  bottom: 20px;
+  border-right: 14px solid var(--tinta);
+  background: var(--papel);
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 40%, 100% 60%, calc(100% - 14px) 100%, 0 100%);
 }
 
-.lapicera-destapada .lapicera-dibujo::after {
-  top: 54px;
-  width: 32px;
-  background: #d9634c;
+.destapada::after {
+  content: "";
+  bottom: 0;
+  width: 46%;
+  background: var(--ladrillo);
 }
 
-/* Final: las notas necesitan lugar para leerse. */
-
-.final .escritorio-cosas {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+.con-notas ul {
+  flex-wrap: wrap;
+  gap: 16px 5%;
 }
 
-.metricas {
-  margin: 0;
-  display: grid;
-  gap: 16px;
+/* Libreta abierta: la hoja a la derecha y la tapa, dada vuelta, a la izquierda. */
+
+.abierta {
+  --tapa: 50%;
+  flex: 1 1 22rem;
+  width: auto;
+  max-width: 31rem;
+  padding-left: var(--tapa);
+  perspective: 60rem;
 }
 
-.metrica dt {
+.hoja {
+  min-height: 9.5rem;
+  padding: 0.6em 0.8em;
+  border: 3px solid var(--tinta);
+  background: linear-gradient(transparent calc(100% - 2px), #b5ced6 0) 0 0.6em / 100% 1.35em var(--papel);
+  font-size: calc(var(--letra) - 4px);
+  line-height: 1.35;
+}
+
+.giro {
+  position: absolute;
+  inset: 0 0 0 var(--tapa);
+  transform: rotateY(-180deg);
+  transform-origin: left;
+  transform-style: preserve-3d;
+}
+
+.giro .tapa {
+  position: absolute;
+  inset: 0;
+  aspect-ratio: auto;
+  backface-visibility: hidden;
+}
+
+.giro .dorso {
+  transform: rotateY(180deg);
+}
+
+.libreta-juli .dorso {
+  background: var(--ladrillo);
+}
+
+.libreta-bruno .dorso {
+  background: var(--dorado);
+}
+
+/* Un daño real: sin juego alrededor y en la letra más fácil de leer. */
+
+.escena[data-lugar="detenido"] {
+  font: 1.25rem / 1.5 system-ui, sans-serif;
+}
+
+[data-lugar="detenido"] h1 {
+  font-size: 1.75rem;
   font-weight: 700;
 }
 
-.metrica dd {
-  margin: 0;
+[data-lugar="detenido"] ~ .dialogo {
+  display: none;
 }
 
-.barra {
+.papel {
+  display: grid;
+  gap: 0.75em;
+  max-width: 38rem;
+  padding: 20px 24px;
+  border: 3px solid var(--tinta);
+  background: var(--papel);
+}
+
+/* Cajas */
+
+.caja {
   position: relative;
-  display: block;
-  height: 14px;
-  margin: 8px 7px 0;
-  border-radius: 7px;
-  background: linear-gradient(90deg, transparent calc(50% - 1px), var(--borde) 0 calc(50% + 1px), transparent 0) var(--panel);
+  padding: 8px 16px;
+  border: 7px solid;
+  border-image: url("./dibujos/marco.svg") 7 / 7px;
 }
 
-.tramo {
+.caja:focus {
+  outline: none;
+}
+
+.dialogo {
+  background: linear-gradient(165deg, #2f6243, #1b4029 50%, #10281a) padding-box;
+  color: var(--tiza);
+  text-shadow: 2px 2px 0 #0a1a10;
+}
+
+/* Lugar para el nombre y todos los renglones, aunque el texto sea corto. */
+.linea {
+  min-height: calc((var(--renglones) + 1) * 1.25em);
+  margin-right: 28px;
+  overflow-wrap: anywhere;
+}
+
+.nombre {
+  color: var(--dorado-claro);
+  font-size: var(--letra-chica);
+  line-height: calc(var(--letra) * 1.25);
+  text-transform: uppercase;
+}
+
+/* Toda la caja sirve para seguir. */
+.seguir {
   position: absolute;
-  inset: 4px auto 4px var(--menor);
-  width: calc(var(--mayor) - var(--menor));
-  background: var(--borde);
+  inset: 0;
+  width: 100%;
 }
 
-.punta {
+.seguir:focus-visible {
+  outline: 2px solid transparent;
+}
+
+.seguir::before {
+  content: "";
   position: absolute;
-  top: 0;
-  left: var(--hasta);
-  width: 14px;
-  height: 14px;
-  margin-left: -7px;
-  border-radius: 50%;
-  background: var(--acento);
+  right: 14px;
+  bottom: 12px;
+  width: 18px;
+  height: 12px;
+  background: var(--tiza);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
 }
 
-@media (max-width: 26rem) {
-  .escritorio-cosas {
-    grid-template-columns: 1fr 1fr;
-  }
+.seguir:focus-visible::before {
+  background: var(--dorado);
+}
 
-  .lapicera {
-    grid-column: 1 / -1;
-    grid-template-columns: auto 80px auto;
-    justify-content: start;
-    align-items: center;
-  }
+.esperando {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  width: 38px;
+  height: 6px;
+  background: linear-gradient(90deg, var(--tiza) 6px, transparent 0) 0 0 / 16px 6px;
+}
 
-  .despacho .lapicera .que {
-    min-height: 0;
-  }
+/* Chat */
 
-  .lapicera-dibujo {
-    height: 40px;
-  }
+.respuestas {
+  min-height: var(--alto-chat);
+  padding-top: 8px;
+}
 
-  .lapicera-dibujo::before {
-    top: 14px;
-  }
+.chat {
+  display: grid;
+  gap: 10px;
+  padding-block: 10px;
+  background: #f7ead0 padding-box;
+}
 
-  .lapicera-destapada .lapicera-dibujo::after {
-    top: 30px;
-    height: 8px;
+.en-espera .chat {
+  opacity: 0.55;
+}
+
+.sugerencias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sugerencia,
+.principal,
+.enviar {
+  border: 3px solid var(--tinta);
+  background: var(--dorado-claro);
+}
+
+.sugerencia {
+  min-height: 44px;
+  padding: 4px 12px;
+  font-size: var(--letra-chica);
+}
+
+.escribir {
+  display: flex;
+  gap: 8px;
+}
+
+.escribir input {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 4px 12px;
+  border: 3px solid var(--tinta);
+  background: #fff;
+  caret-color: var(--azul);
+}
+
+.escribir input::placeholder {
+  color: #6b6357;
+  opacity: 1;
+}
+
+.enviar {
+  flex: 0 0 60px;
+  background: url("./dibujos/enviar.svg") center / 28px 26px no-repeat var(--dorado);
+}
+
+.principal {
+  justify-self: center;
+  min-height: 48px;
+  padding: 4px 28px;
+  background: var(--dorado);
+}
+
+@media (hover: hover) {
+  .sugerencia:hover,
+  .enviar:hover,
+  .principal:hover {
+    background-color: var(--papel);
   }
 }
 
-@media (min-width: 56rem) {
-  .despacho {
-    max-width: 66rem;
-    grid-template-columns: 20rem minmax(0, 1fr);
-    gap: 24px 40px;
-    align-items: start;
+/* El azul marca dónde estás. */
+.sugerencia:focus-visible,
+.enviar:focus-visible,
+.principal:focus-visible,
+.escribir input:focus {
+  outline: 3px solid var(--azul);
+  outline-offset: 0;
+}
+
+/* Pantallas medianas */
+@media (max-width: 64rem) {
+  :root {
+    --alto-chat: 196px;
   }
 
-  .despacho h1 {
-    grid-column: 1 / -1;
+  .indicadores {
+    gap: 24px;
+  }
+}
+
+/* Pantallas chicas */
+@media (max-width: 45rem) {
+  :root {
+    --letra: 1.375rem;
+    --margen: 10px;
+    --renglones: 4;
+    --alto-chat: 268px;
+    scroll-padding-top: 90px;
   }
 
-  .despacho .escritorio {
+  /* Si hay que bajar para contestar, los indicadores siguen a la vista. */
+  .indicadores {
     position: sticky;
-    top: 24px;
+    z-index: 1;
+    top: 0;
+    width: calc(100% + 2 * var(--margen));
+    gap: 16px;
+    padding: 10px var(--margen) 0;
+    background: var(--pared);
+    font-size: min(var(--letra-chica), 5.6vw);
   }
 
-  .despacho .escritorio-cosas {
-    grid-template-columns: 1.3fr 1fr;
+  /* No entran el nombre y los números en un renglón: los números van debajo. */
+  .indicador dd {
+    grid-area: 2 / 1;
   }
 
-  .despacho .lapicera .que {
+  .barra {
+    order: -1;
+    height: 16px;
+    margin: 0;
+  }
+
+  .caja {
+    padding-inline: 10px;
+  }
+
+  /* El texto usa todo el ancho y la flecha va debajo. */
+  .dialogo {
+    padding-bottom: 16px;
+  }
+
+  .linea {
+    margin-right: 0;
+  }
+
+  .seguir::before,
+  .esperando {
+    bottom: 3px;
+  }
+
+  /* Las libretas abiertas van una debajo de la otra, y de la tapa se ve solo un borde. */
+  .con-notas .lapicera {
+    display: none;
+  }
+
+  .abierta {
+    --tapa: 1.5rem;
+    flex: 0 0 100%;
+    max-width: none;
+  }
+
+  .hoja {
     min-height: 0;
+  }
+
+  .hoja::before {
+    content: attr(data-de);
+    display: block;
+  }
+
+  .escena:has(.con-notas) ~ .respuestas {
+    min-height: 0;
+  }
+}
+
+/* Un celular parado, con las barras del navegador */
+@media (max-width: 45rem) and (max-height: 48rem) {
+  :root {
+    --renglones: 3;
+  }
+
+  .escritorio {
+    padding-top: 8px;
+  }
+
+  .escritorio:not(.con-notas) .libreta-juli {
+    width: 28%;
+  }
+
+  .escritorio:not(.con-notas) .libreta-bruno {
+    width: 25%;
+  }
+
+  .libreta:not(.abierta) .etiqueta {
+    font-size: 1em;
+  }
+}
+
+/* Pantallas bajas, como un celular acostado: solo la charla. */
+@media (max-height: 39rem) and (min-width: 45.01rem) {
+  :root {
+    --renglones: 2;
+  }
+}
+
+@media (max-height: 30rem) {
+  .escritorio:not(.con-notas) {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .escena[data-lugar="despacho"]:not(:has(.con-notas)) {
+    padding-bottom: 8px;
+  }
+
+  .escena[data-lugar="despacho"]:not(:has(.con-notas))::before {
+    bottom: 0;
+  }
+}
+
+/* En pantallas comunes, este tamaño dibuja cada punto de la letra entero. */
+@media (max-resolution: 1.2dppx) and (min-width: 80rem) and (min-height: 52rem) {
+  :root {
+    --letra: 2rem;
+    --ancho: 84rem;
+    --alto-chat: 162px;
+  }
+
+  .sugerencia {
+    min-height: 52px;
+  }
+
+  .escribir input,
+  .principal {
+    min-height: 58px;
+  }
+}
+
+/* En alto contraste, el navegador borra los fondos: acá son el dibujo. */
+@media (forced-colors: active) {
+  .barra,
+  .tapa,
+  .lapicera,
+  .seguir::before,
+  .enviar {
+    forced-color-adjust: none;
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  html {
-    scroll-behavior: smooth;
+  .relleno {
+    transition:
+      left 0.5s steps(8),
+      right 0.5s steps(8);
   }
 
-  .turno {
-    animation: aparecer 0.3s ease-out;
+  .cambio span {
+    display: inline-block;
+    animation: saltar 0.4s steps(4);
   }
 
-  @keyframes aparecer {
+  .seguir::before {
+    animation: bajar 0.8s steps(2, jump-none) infinite alternate;
+  }
+
+  .esperando {
+    animation: contar 1.2s steps(4, jump-none) infinite;
+  }
+
+  .giro {
+    animation: abrir 0.8s steps(10) 0.5s backwards;
+  }
+
+  /* Norma escribe la nota renglón por renglón. */
+  @supports (background-clip: text) or (-webkit-background-clip: text) {
+    .nota {
+      background: linear-gradient(var(--tinta), var(--tinta)) 0 0 / 100% 100% no-repeat;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: escribir 1.8s steps(40) 1.4s backwards;
+    }
+  }
+
+  /* La de Bruno se abre después. */
+  .libreta-bruno .giro {
+    animation-delay: 1.3s;
+  }
+
+  .libreta-bruno .nota {
+    animation-delay: 2.2s;
+  }
+
+  @keyframes saltar {
     from {
-      opacity: 0;
       transform: translateY(8px);
+    }
+  }
+
+  @keyframes bajar {
+    to {
+      transform: translateY(4px);
+    }
+  }
+
+  @keyframes contar {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+
+    to {
+      clip-path: inset(0);
+    }
+  }
+
+  @keyframes abrir {
+    from {
+      transform: rotateY(0);
+    }
+  }
+
+  @keyframes escribir {
+    from {
+      background-size: 0 100%;
     }
   }
 }

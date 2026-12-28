@@ -2,4 +2,4 @@ import "./interfaz/estilos.css";
 import { iniciar } from "./interfaz/juego";
 
 const raiz = document.querySelector<HTMLElement>("#juego");
-if (raiz) iniciar(raiz);
+if (raiz) void iniciar(raiz);

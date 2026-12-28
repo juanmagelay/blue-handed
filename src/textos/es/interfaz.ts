@@ -1,24 +1,43 @@
 import type { Actitud } from "../../reglas/tipos";
+import type { FallaDeNorma } from "../../red/tipos";
 
 export const inicio = {
   titulo: "Manos azules",
-  bajada: [
-    "Sos Juli. Alguien arruinó con pintura azul el trabajo de un compañero, y te llevan a dirección.",
-    "Hablá con Norma, la directora, antes de que decida citar a tus padres.",
-  ],
-  duracion: "Dura unos minutos y tiene cinco finales.",
+  bajada: "Sos Juli. Alguien arruinó el trabajo de un compañero y te llevan a dirección.",
+  // Se lee antes de empezar.
+  aviso: "Si escribís con tus palabras, Norma te contesta con inteligencia artificial. No pongas tu nombre ni otros datos tuyos.",
   empezar: "Empezar",
 };
 
-export const aula = { titulo: "En el aula", seguir: "Salir al pasillo" };
-export const pasillo = { titulo: "En el pasillo", seguir: "Entrar al despacho" };
+// Títulos de cada lugar. Solo los dice el lector de pantalla.
+export const lugares = {
+  aula: "En el aula",
+  pasillo: "En el pasillo",
+  despacho: "El despacho de Norma",
+};
 
-export const despacho = {
-  titulo: "El despacho de Norma",
-  charla: "La charla",
-  respuestas: "¿Qué le decís?",
-  termino: "La charla terminó",
-  verFinal: "Ver qué pasó",
+export const dialogo = {
+  nombre: "Diálogo",
+  seguir: "Seguir",
+  respuestas: "¿Qué le decís? Elegí una respuesta o escribí la tuya.",
+  escribir: "Escribí lo que quieras responder",
+  enviar: "Enviar",
+};
+
+const CON_LA_LISTA = "Podés seguir con las respuestas sugeridas.";
+export const fallas: Record<Exclude<FallaDeNorma, "no_entendio">, string> = {
+  limite: `Son muchos mensajes seguidos. Esperá un minuto para volver a escribir. ${CON_LA_LISTA}`,
+  sin_ia: `Norma ya no contesta mensajes escritos por hoy. ${CON_LA_LISTA}`,
+  falla: `El mensaje no llegó. Probá de nuevo. ${CON_LA_LISTA}`,
+  pedido: `El mensaje no llegó. ${CON_LA_LISTA}`,
+};
+
+// Los indicadores que están siempre arriba.
+export const indicadores = {
+  titulo: "Cómo venís",
+  confianza: "Confianza de Norma",
+  amistad: "Amistad con Bruno",
+  recorrido: (desde: string, hasta: string) => `De ${desde} a ${hasta}`,
 };
 
 export const personajes = { norma: "Norma", juli: "Juli", bruno: "Bruno" };
@@ -31,22 +50,20 @@ export const signos = {
   intensidad: ["un poco", "", "mucho"],
 };
 
+// El escritorio se dibuja. Esto es lo que lee el lector de pantalla.
 export const escritorio = {
   titulo: "Sobre el escritorio",
-  tuLibreta: "Tu libreta",
-  libretaDeBruno: "La libreta de Bruno",
-  cerrada: "Cerrada",
-  abierta: "Abierta",
-  conMano: "Cerrada, con la mano de Norma encima",
-  lapicera: "La lapicera",
-  tapada: "Tapada",
-  destapada: "Destapada",
+  tuLibreta: "Tu libreta:",
+  libretaDeBruno: "La libreta de Bruno:",
+  cerrada: "cerrada",
+  abierta: "abierta",
+  conMano: "cerrada, con la mano de Norma encima",
+  lapicera: "La lapicera:",
+  tapada: "tapada",
+  destapada: "destapada",
 };
 
 export const final = {
-  confianza: "Confianza de Norma",
-  amistad: "Amistad con Bruno",
-  recorrido: (desde: string, hasta: string) => `De ${desde} a ${hasta}`,
   denuevo: "Volver a jugar",
   alInicio: "Volver al inicio",
   // Al volver a jugar, toca la otra actitud.

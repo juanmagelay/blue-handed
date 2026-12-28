@@ -1,48 +1,75 @@
-import type { Actitud, Suceso } from "../reglas/tipos";
+import { limitar } from "../reglas/puntos";
+import type { Actitud, Partida, Suceso, Turno } from "../reglas/tipos";
 import { charla, interfaz } from "../textos";
 
-export interface Signo {
-  // Lo que se ve: +, ++, −, −−…
-  simbolo: string;
-  // Lo que se lee en voz alta.
-  descripcion: string;
-  sentido: "sube" | "baja" | "igual";
+export type Tono = "positivo" | "negativo" | "neutro";
+
+// Un indicador después de una respuesta: cuánto vale y cuánto se movió.
+export interface Medida {
+  valor: number;
+  cambio: number;
 }
 
-export type Linea =
-  | { de: "juli" | "norma" | "narracion"; texto: string }
-  | { de: "signos"; entendido: string; norma: Signo; bruno: Signo };
+export interface Medidas {
+  confianza: Medida;
+  amistad: Medida;
+}
 
-export function signo(quien: "norma" | "bruno", valor: number): Signo {
+// Cerca del cero todavía no hay nada decidido.
+const ZONA_NEUTRA = 20;
+export const tonoDelValor = (valor: number): Tono =>
+  valor > ZONA_NEUTRA ? "positivo" : valor < -ZONA_NEUTRA ? "negativo" : "neutro";
+export const tonoDelCambio = (cambio: number): Tono => (cambio > 0 ? "positivo" : cambio < 0 ? "negativo" : "neutro");
+
+// Lo que se lee en voz alta, como "Norma confía más" o "Bruno se aleja un poco".
+export function describir(quien: "norma" | "bruno", cambio: number): string {
   const textos = interfaz.signos[quien];
   const nombre = interfaz.personajes[quien];
-  if (valor === 0) return { simbolo: "=", descripcion: `${nombre} ${textos.igual}`, sentido: "igual" };
+  if (cambio === 0) return `${nombre} ${textos.igual}`;
+  const fuerza = Math.abs(cambio) > 40 ? 2 : Math.abs(cambio) > 20 ? 1 : 0;
+  return [nombre, cambio > 0 ? textos.sube : textos.baja, interfaz.signos.intensidad[fuerza]].filter(Boolean).join(" ");
+}
 
-  const fuerza = Math.abs(valor) > 40 ? 3 : Math.abs(valor) > 20 ? 2 : 1;
-  const sentido = valor > 0 ? "sube" : "baja";
-  const cuanto = interfaz.signos.intensidad[fuerza - 1];
+// Lo que entra en la caja de diálogo de una vez.
+export interface Pagina {
+  de: "norma" | "narracion";
+  texto: string;
+}
+
+export interface Reaccion {
+  entendido: string;
+  medidas: Medidas;
+}
+
+// Qué se entendió de una respuesta y cómo cayó.
+export function reaccionDe(antes: Partida, { partida, sucesos }: Turno): Reaccion | null {
+  const signos = sucesos.find((suceso) => suceso.tipo === "signos");
+  if (!signos) return null;
+  // Si la partida terminó, sus números ya son los del final. Todavía no se muestran.
+  const [confianza, amistad] = partida.final
+    ? [limitar(antes.confianza + signos.norma), limitar(antes.amistad + signos.bruno)]
+    : [partida.confianza, partida.amistad];
   return {
-    simbolo: (valor > 0 ? "+" : "−").repeat(fuerza),
-    descripcion: [nombre, textos[sentido], cuanto].filter(Boolean).join(" "),
-    sentido,
+    entendido: signos.hechos.map((hecho) => charla.hechos[hecho]).join(", "),
+    medidas: {
+      confianza: { valor: confianza, cambio: confianza - antes.confianza },
+      amistad: { valor: amistad, cambio: amistad - antes.amistad },
+    },
   };
 }
 
-// Pasa lo que decidieron las reglas a lo que se lee en pantalla, en el mismo orden.
-export function contar(sucesos: readonly Suceso[], bruno: Actitud, reaccion: string): Linea[] {
-  return sucesos.flatMap((suceso): Linea[] => {
+// Pasa lo que decidieron las reglas a lo que se lee, en el mismo orden.
+// La IA ya incluye la pregunta en su respuesta. A las sugeridas se la agrega el juego.
+export function contar(
+  sucesos: readonly Suceso[],
+  bruno: Actitud,
+  reaccion: string,
+  conPregunta: boolean,
+): Pagina[] {
+  return sucesos.flatMap((suceso): Pagina[] => {
     switch (suceso.tipo) {
-      case "signos":
-        return [
-          {
-            de: "signos",
-            entendido: suceso.hechos.map((hecho) => charla.hechos[hecho]).join(", "),
-            norma: signo("norma", suceso.norma),
-            bruno: signo("bruno", suceso.bruno),
-          },
-        ];
       case "reaccion": {
-        const pregunta = suceso.pregunta ? charla.preguntas[suceso.pregunta] : "";
+        const pregunta = conPregunta && suceso.pregunta ? charla.preguntas[suceso.pregunta] : "";
         return [{ de: "norma", texto: [reaccion, pregunta].filter(Boolean).join(" ") }];
       }
       case "norma":
@@ -54,11 +81,58 @@ export function contar(sucesos: readonly Suceso[], bruno: Actitud, reaccion: str
             texto: suceso.escena === "silueta" ? charla.siluetaDespues[bruno] : charla.escenas[suceso.escena],
           },
         ];
-      // El final tiene su propia pantalla.
+      // Los signos van en los indicadores, y el final tiene su propio momento.
+      case "signos":
       case "final":
         return [];
     }
   });
 }
 
-export const numero = (valor: number) => (valor > 0 ? `+${valor}` : valor < 0 ? `−${-valor}` : "0");
+// Parte un texto en páginas que entren en la caja. Corta entre oraciones y, si una sola no entra,
+// en una coma o entre palabras.
+export function partir(texto: string, entra: (texto: string) => boolean): string[] {
+  const oraciones = texto.match(/.+?(?:[.!?]+[»)]*(?=\s|$)|$)/g)?.map((oracion) => oracion.trim()) ?? [];
+  const paginas: string[] = [];
+  let actual = "";
+  for (const oracion of oraciones) {
+    const junto = actual ? `${actual} ${oracion}` : oracion;
+    if (entra(junto)) {
+      actual = junto;
+      continue;
+    }
+    if (actual) paginas.push(actual);
+    actual = oracion;
+    while (!entra(actual)) {
+      const corte = dondeCortar(actual, entra);
+      if (!corte) break;
+      paginas.push(actual.slice(0, corte));
+      actual = actual.slice(corte + 1);
+    }
+  }
+  return actual ? [...paginas, actual] : paginas;
+}
+
+function dondeCortar(texto: string, entra: (texto: string) => boolean): number {
+  let espacio = 0;
+  let coma = 0;
+  for (const { index } of texto.matchAll(/ /g)) {
+    if (!entra(texto.slice(0, index))) break;
+    espacio = index;
+    if (/[,;:]$/.test(texto.slice(0, index))) coma = index;
+  }
+  return coma > espacio / 2 ? coma : espacio;
+}
+
+// Separa lo que se lee de lo último que preguntó Norma, que queda a la vista mientras se contesta.
+export function hastaLaPregunta(lineas: readonly Pagina[]): { paginas: Pagina[]; pregunta: Pagina } {
+  const ultima = lineas.at(-1);
+  if (ultima?.de === "norma") return { paginas: lineas.slice(0, -1), pregunta: ultima };
+  // Si después de Norma pasó algo más, se repite solo su pregunta.
+  const dijo = lineas.findLast((pagina) => pagina.de === "norma")?.texto ?? "";
+  return { paginas: [...lineas], pregunta: { de: "norma", texto: dijo.match(/¿[^¿?]*\?/g)?.at(-1) ?? dijo } };
+}
+
+export const narrar = (textos: readonly string[]): Pagina[] => textos.map((texto) => ({ de: "narracion", texto }));
+
+export const numero = (valor: number) => (valor > 0 ? `+${valor}` : String(valor));

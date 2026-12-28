@@ -1,46 +1,42 @@
-import { INICIO, MAXIMO, MINIMO } from "../reglas/puntos";
 import type { Partida } from "../reglas/tipos";
 import { finales, interfaz } from "../textos";
-import { boton, crear, parrafos, titulo } from "./crear";
-import { escritorio } from "./escritorio";
-import { numero } from "./guion";
+import type { Caja } from "./caja";
+import { crear } from "./crear";
+import type { Escena } from "./escena";
+import { narrar } from "./guion";
+import type { Indicadores } from "./indicadores";
 
-// Muestra de dónde salió y a dónde llegó cada métrica, no el número suelto.
-function recorrido(nombre: string, desde: number, hasta: number): HTMLElement {
-  const lugar = (valor: number) => `${((valor - MINIMO) / (MAXIMO - MINIMO)) * 100}%`;
-  const barra = crear("span", { class: "barra", "aria-hidden": "true" }, crear("i", { class: "tramo" }), crear("i", { class: "punta" }));
-  barra.style.setProperty("--menor", lugar(Math.min(desde, hasta)));
-  barra.style.setProperty("--mayor", lugar(Math.max(desde, hasta)));
-  barra.style.setProperty("--hasta", lugar(hasta));
-  return crear(
-    "div",
-    { class: "metrica" },
-    crear("dt", {}, nombre),
-    crear("dd", {}, interfaz.final.recorrido(numero(desde), numero(hasta)), barra),
-  );
-}
-
-export function pantallaFinal(partida: Partida, acciones: { denuevo: () => void; alInicio: () => void }): HTMLElement {
+// Cuenta el final. Devuelve true si hay que volver a la primera pantalla.
+export async function contarElFinal(
+  caja: Caja,
+  escena: Escena,
+  indicadores: Indicadores,
+  partida: Partida,
+): Promise<boolean> {
   const final = partida.final!;
-  const { titulo: nombre, parrafos: texto } = finales.contarFinal(final);
-  const pantalla = crear("div", { class: "pantalla final" }, titulo(nombre), ...parrafos(texto));
+  const { titulo, parrafos } = finales.contarFinal(final);
+  const textos = interfaz.final;
+  // El título recibe el foco para que el lector de pantalla lo diga.
+  const enfocarTitulo = () => escena.elemento.querySelector("h1")?.focus();
 
-  // Un daño real no es un resultado del juego: sin libretas, sin puntos y sin invitar a repetir.
+  // Un daño real no es un resultado del juego: sin escritorio, sin puntos y todo a la vista.
   if (final.id === "riesgo") {
-    pantalla.append(boton(interfaz.final.alInicio, acciones.alInicio));
-    return pantalla;
+    indicadores.esconder();
+    const texto = crear("div", { class: "papel" }, ...parrafos.map((parrafo) => crear("p", {}, parrafo)));
+    escena.ir("detenido", titulo, { visible: true, contenido: [texto] });
+    const listo = caja.ofrecer({ boton: textos.alInicio });
+    enfocarTitulo();
+    await listo;
+    return true;
   }
 
-  pantalla.append(
-    escritorio(partida),
-    crear(
-      "dl",
-      { class: "metricas" },
-      recorrido(interfaz.final.confianza, INICIO.confianza, partida.confianza),
-      recorrido(interfaz.final.amistad, INICIO.amistad[partida.bruno], partida.amistad),
-    ),
-    crear("p", { class: "suave" }, interfaz.final.otraVez[partida.bruno]),
-    boton(interfaz.final.denuevo, acciones.denuevo, "boton principal"),
-  );
-  return pantalla;
+  escena.reaccionar(null);
+  indicadores.mover(null);
+  await caja.leer(narrar(parrafos));
+  escena.terminar(titulo, final);
+  indicadores.terminar(partida);
+  const listo = caja.ofrecer({ linea: textos.otraVez[partida.bruno], boton: textos.denuevo });
+  enfocarTitulo();
+  await listo;
+  return false;
 }

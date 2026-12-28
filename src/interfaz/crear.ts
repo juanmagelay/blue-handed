@@ -12,17 +12,8 @@ export function crear<E extends keyof HTMLElementTagNameMap>(
   return elemento;
 }
 
-export function boton(texto: string, alTocar: () => void, clase = "boton"): HTMLButtonElement {
+export function boton(texto: string, clase: string, alTocar: () => void): HTMLButtonElement {
   const elemento = crear("button", { type: "button", class: clase }, texto);
   elemento.addEventListener("click", alTocar);
   return elemento;
-}
-
-// El título recibe el foco al cambiar de pantalla, para que el lector lo anuncie.
-export function titulo(texto: string): HTMLHeadingElement {
-  return crear("h1", { tabindex: "-1" }, texto);
-}
-
-export function parrafos(textos: readonly string[], clase = ""): HTMLParagraphElement[] {
-  return textos.map((texto) => crear("p", clase ? { class: clase } : {}, texto));
 }

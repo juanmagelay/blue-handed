@@ -1,0 +1,62 @@
+import { empezar, jugar } from "../src/reglas/partida";
+import { lecturaSugerida, sugeridas as opcionesDe, type IdSugerida } from "../src/reglas/sugeridas";
+import type { Actitud, Lectura, Partida, Suceso } from "../src/reglas/tipos";
+import type { TurnoPasado } from "../src/red/tipos";
+import { charla, sugeridas } from "../src/textos";
+import type { Recuerdo } from "./instrucciones";
+import { abrirSello } from "./sello";
+
+// Lo que guarda el sello de un mensaje escrito.
+export interface Sellado {
+  mensaje: string;
+  respuesta: string;
+  lectura: Lectura;
+}
+
+// Cada sello depende de todo lo que pasó antes.
+export const contextoDelSello = (bruno: Actitud, turnos: readonly TurnoPasado[]) => JSON.stringify([bruno, turnos]);
+
+// Lo que Norma terminó diciendo en un turno: su reacción o las frases fijas del juego.
+function loQueDijo(sucesos: readonly Suceso[], reaccion: string, conPregunta: boolean): string {
+  return sucesos
+    .flatMap((suceso) => {
+      if (suceso.tipo === "norma") return [charla.frasesDeNorma[suceso.frase]];
+      if (suceso.tipo !== "reaccion") return [];
+      return conPregunta && suceso.pregunta ? [reaccion, charla.preguntas[suceso.pregunta]] : [reaccion];
+    })
+    .filter(Boolean)
+    .join(" ");
+}
+
+// Rehace la partida con las mismas reglas. Si algo no cierra, devuelve null.
+export async function rehacer(
+  clave: string,
+  bruno: Actitud,
+  turnos: readonly TurnoPasado[],
+): Promise<{ partida: Partida; recuerdos: Recuerdo[] } | null> {
+  let partida = empezar(bruno);
+  const recuerdos: Recuerdo[] = [];
+
+  for (const [i, turno] of turnos.entries()) {
+    let dicho: Sellado;
+    if ("sugerida" in turno) {
+      // Solo valen las que el juego ofrecía en ese momento.
+      if (!opcionesDe(partida).includes(turno.sugerida)) return null;
+      const { juli, norma = "" } = sugeridas[turno.sugerida as IdSugerida];
+      dicho = { mensaje: juli, respuesta: norma, lectura: lecturaSugerida(turno.sugerida) };
+    } else {
+      const abierto = await abrirSello(clave, contextoDelSello(bruno, turnos.slice(0, i)), turno.sello);
+      if (!abierto) return null;
+      dicho = abierto as Sellado;
+    }
+    const { partida: nueva, sucesos } = jugar(partida, dicho.lectura);
+    recuerdos.push({
+      antes: partida,
+      mensaje: dicho.mensaje,
+      respuesta: loQueDijo(sucesos, dicho.respuesta, "sugerida" in turno),
+      lectura: dicho.lectura,
+    });
+    partida = nueva;
+  }
+  return partida.fase === "fin" ? null : { partida, recuerdos };
+}

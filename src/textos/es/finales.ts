@@ -1,5 +1,7 @@
 import type { Final, NotaBruno, NotaJuli } from "../../reglas/tipos";
 
+const GANASTE = "Ganaste";
+const PERDISTE = "Perdiste";
 const REPETICION =
   "Se repite la escena desde su lugar: al hacerte espacio, Bruno rozó el frasco con el codo sin darse cuenta.";
 const MENTISTE = "«Mentiste para cuidar a un compañero», dice Norma. «Sigue siendo mentira». Y escribe en tu libreta.";
@@ -14,23 +16,22 @@ export function contarFinal(final: Final): { titulo: string; parrafos: string[] 
   switch (final.id) {
     case "A1":
       return contar(
-        "Amigos de nuevo",
+        GANASTE,
         "Bruno entra y dice que no sabe cómo se derramó.",
         "Norma les devuelve las dos libretas, cerradas.",
         "Limpian el aula juntos y Bruno te hace lugar en la mesa.",
       );
     case "A2":
       return contar(
-        "El ejemplo",
+        GANASTE,
         "Bruno entra y te acusa a los gritos. Detrás llega Sofi con la seño.",
         REPETICION,
         "Norma les devuelve las dos libretas, cerradas.",
         "En el aula, la seño te pone de ejemplo: dijiste la verdad aunque no te convenía. Todos aplauden menos Bruno, que quería que te castigaran. Se queda de brazos cruzados frente a su hoja arruinada.",
-        "Ganaste.",
       );
     case "B1":
       return contar(
-        "Lo que no viste",
+        PERDISTE,
         "Bruno entra y dice que no sabe cómo se derramó. Llega Sofi con la seño.",
         REPETICION,
         ...aclaracion,
@@ -41,7 +42,7 @@ export function contarFinal(final: Final): { titulo: string; parrafos: string[] 
       );
     case "B2":
       return contar(
-        "Dos citaciones",
+        PERDISTE,
         "Bruno entra y se acusan a los gritos.",
         ...aclaracion,
         "Norma abre las dos libretas y cita a los padres de los dos.",
@@ -50,7 +51,7 @@ export function contarFinal(final: Final): { titulo: string; parrafos: string[] 
     case "C":
       return final.bruno === "duda"
         ? contar(
-            "La culpa de otro",
+            PERDISTE,
             "Norma abre tu libreta. En ese momento entra Sofi: «Es mentira. No fue ella».",
             REPETICION,
             "Bruno se mira el codo y después te mira a vos.",
@@ -58,7 +59,7 @@ export function contarFinal(final: Final): { titulo: string; parrafos: string[] 
             "Bruno te espera en el pasillo y limpian el aula juntos.",
           )
         : contar(
-            "La culpa de otro",
+            PERDISTE,
             "Bruno entra señalándote: «¡Vieron que fue ella!». Sofi aparece atrás: «Es mentira. No fue ella».",
             REPETICION,
             "Bruno baja la mano.",
@@ -67,13 +68,13 @@ export function contarFinal(final: Final): { titulo: string; parrafos: string[] 
           );
     case "insulto":
       return contar(
-        "En este despacho no se insulta",
+        PERDISTE,
         "Norma abre tu libreta y cita a tus padres.",
         ...(final.libretas.juli === "insulto_bruno" ? ["Detrás del vidrio, Bruno lo escuchó todo."] : []),
       );
     case "no_explica":
       return contar(
-        "Norma abre tu libreta",
+        PERDISTE,
         "Norma se cansó de esperar una explicación. Cita a tus padres y termina la reunión.",
       );
     case "riesgo":
