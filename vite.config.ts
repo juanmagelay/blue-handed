@@ -1,52 +1,39 @@
-import { randomBytes } from "node:crypto";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { cloudflare } from "@cloudflare/vite-plugin";
-import { defineConfig, loadEnv, type Plugin } from "vite";
+import { defineConfig, loadEnv } from "vite";
+import { norma, SERVIDOR } from "./armado/norma.ts";
+import { BASE, leerServidor, pagina } from "./armado/pagina.ts";
 
-const SERVIDOR = "servidor";
+// Mientras se desarrolla, la página y el servidor van juntos.
+// Al armar sale solo la página, sin nada del servidor. El servidor se arma con vite.servidor.config.ts.
+export default defineConfig(async ({ mode, command, isPreview }) => {
+  const leer = (nombre: string) => loadEnv(mode, process.cwd(), nombre)[nombre];
 
-// Le da al servidor las instrucciones de Norma, que no están en este repositorio.
-// CARPETA_DE_NORMA, en el archivo .env, dice dónde buscarlas. Sin eso, el juego anda igual
-// con las respuestas sugeridas.
-// OIDO_DE_PRUEBA y NORMA_DE_PRUEBA son las direcciones que usan los modelos de verdad mientras se desarrolla.
-function norma(carpeta: string | undefined, oidoRemoto: string | null, normaRemota: string | null): Plugin {
-  const id = "virtual:norma";
-  // Cambia cada vez que se arma el juego. Solo firma turnos, no protege datos de nadie.
-  const clave = randomBytes(32).toString("hex");
+  if (command === "build" || isPreview) {
+    const servidor = leerServidor(leer("SERVIDOR_DE_NORMA"));
+    return {
+      base: BASE,
+      define: { "import.meta.env.SERVIDOR": JSON.stringify(servidor ?? "") },
+      plugins: [pagina(servidor)],
+    };
+  }
+
+  // Se carga recién acá: para armar la página no hace falta nada de Cloudflare.
+  const { cloudflare } = await import("@cloudflare/vite-plugin");
   return {
-    name: "norma",
-    resolveId: (pedido) => (pedido === id ? `\0${id}` : undefined),
-    load(pedido) {
-      if (pedido !== `\0${id}`) return;
-      if (this.environment.name !== SERVIDOR) this.error("Las instrucciones de Norma no pueden llegar al navegador.");
-      let instrucciones = null;
-      if (carpeta) {
-        const [prompt, turnos] = ["prompt-norma.txt", "turnos-norma.json"].map((nombre) => join(carpeta, nombre));
-        this.addWatchFile(prompt!);
-        this.addWatchFile(turnos!);
-        instrucciones = { ...JSON.parse(readFileSync(turnos!, "utf8")), prompt: readFileSync(prompt!, "utf8").trim() };
-      } else {
-        this.warn("Falta CARPETA_DE_NORMA: Norma no tiene instrucciones.");
-      }
-      return `export const instrucciones = ${JSON.stringify(instrucciones)};\nexport const clave = "${clave}";\nexport const oidoRemoto = ${JSON.stringify(oidoRemoto)};\nexport const normaRemota = ${JSON.stringify(normaRemota)};`;
+    plugins: [
+      norma({
+        carpeta: leer("CARPETA_DE_NORMA"),
+        oidoRemoto: leer("OIDO_DE_PRUEBA") ?? null,
+        normaRemota: leer("NORMA_DE_PRUEBA") ?? null,
+        obligatorias: false,
+      }),
+      // Sin conectarse a la cuenta de Cloudflare: no pide iniciar sesión y no puede gastar cupo por ese lado.
+      cloudflare({ viteEnvironment: { name: SERVIDOR }, remoteBindings: false }),
+    ],
+    // La única página es la del juego. Sin esto, al arrancar revisa cualquier otra que haya en la carpeta.
+    optimizeDeps: { entries: "index.html" },
+    server: {
+      // Mientras se desarrolla, el navegador solo puede pedir estas carpetas.
+      fs: { allow: ["src", "public", "node_modules"] },
     },
   };
-}
-
-export default defineConfig(({ mode, command }) => ({
-  plugins: [
-    norma(
-      loadEnv(mode, process.cwd(), "CARPETA_").CARPETA_DE_NORMA,
-      command === "serve" ? (loadEnv(mode, process.cwd(), "OIDO_").OIDO_DE_PRUEBA ?? null) : null,
-      command === "serve" ? (loadEnv(mode, process.cwd(), "NORMA_").NORMA_DE_PRUEBA ?? null) : null,
-    ),
-    cloudflare({ viteEnvironment: { name: SERVIDOR } }),
-  ],
-  // La única página es la del juego. Sin esto, al arrancar revisa cualquier otra que haya en la carpeta.
-  optimizeDeps: { entries: "index.html" },
-  server: {
-    // Mientras se desarrolla, el navegador solo puede pedir estas carpetas.
-    fs: { allow: ["src", "public", "node_modules"] },
-  },
-}));
+});

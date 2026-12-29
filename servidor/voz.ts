@@ -5,7 +5,7 @@ import { codigoDe, conCupo, gastoDe, type Contador } from "./cupo";
 import { rehacer } from "./historia";
 import { SinCupo } from "./ia";
 import type { Oido } from "./oido";
-import { conexionDe, esDelJuego, fallar, json, leerDatos, leerPartida, limpiarMensaje, PESO_DE_PARTIDA, traeDatos } from "./pedido";
+import { conexionDe, fallar, json, leerDatos, leerPartida, limpiarMensaje, PESO_DE_PARTIDA, traeDatos } from "./pedido";
 
 // Pasa a texto lo que alguien contestó hablando. El audio puede ser la voz de un chico: está en la memoria
 // lo que dura el pedido, y no se guarda ni se anota en ningún lado, tampoco cuando algo falla.
@@ -27,7 +27,7 @@ export interface EntornoDeVoz {
 
 export async function atenderVoz(pedido: Request, entorno: EntornoDeVoz): Promise<Response> {
   // El juego pregunta si se puede hablar antes de mostrar el botón. No gasta cupo.
-  if (pedido.method === "GET") return esDelJuego(pedido) ? json({ hay: entorno.oido !== null } satisfies HayVoz) : fallar("pedido");
+  if (pedido.method === "GET") return json({ hay: entorno.oido !== null } satisfies HayVoz);
   if (!traeDatos(pedido)) return fallar("pedido");
   const quien = await codigoDe(entorno.clave, conexionDe(pedido));
   if (!(await entorno.permitir(quien))) return fallar("limite");

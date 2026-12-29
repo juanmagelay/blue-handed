@@ -100,24 +100,11 @@ describe("pasar una voz a texto", () => {
 });
 
 describe("quién puede pedirlo", () => {
-  it("solo contesta a la página del juego", async () => {
-    const json = { "content-type": "application/json" };
-    const intentos: RequestInit[] = [
-      { headers: { ...json, origin: "https://otra.pagina" } },
-      { headers: { ...json, "sec-fetch-site": "cross-site" } },
-      { headers: { ...json, "sec-fetch-site": "same-site" } },
-      // Lo que otra página puede mandar sin permiso del navegador.
-      { headers: { "content-type": "text/plain" } },
-      { headers: { "content-type": "audio/webm" } },
-      { method: "PUT" },
-    ];
+  // Que venga de la página del juego se controla antes, para todas las rutas juntas.
+  it("solo acepta datos, y mandados como corresponde", async () => {
+    // Lo que otra página puede mandar sin permiso del navegador.
+    const intentos: RequestInit[] = [{ headers: { "content-type": "text/plain" } }, { headers: { "content-type": "audio/webm" } }, { method: "PUT" }];
     for (const cambios of intentos) expect((await atenderVoz(pedido(inicio, cambios), entorno())).status).toBe(400);
-    expect((await atenderVoz(new Request(RUTA, { headers: { origin: "https://otra.pagina" } }), entorno())).status).toBe(400);
-  });
-
-  it("no le da permiso a ninguna otra página", async () => {
-    const respuesta = await atenderVoz(pedido(inicio), entorno());
-    expect([...respuesta.headers.keys()].filter((nombre) => nombre.startsWith("access-control"))).toEqual([]);
   });
 
   it("frena a quien manda demasiados", async () => {
@@ -148,13 +135,6 @@ describe("si se puede hablar", () => {
     expect(await preguntar(oido)).toEqual({ hay: true });
     expect(await preguntar(null)).toEqual({ hay: false });
     expect(oido).not.toHaveBeenCalled();
-  });
-
-  it("la versión publicada todavía no tiene IA: solo se conecta la simulada, y mientras se desarrolla", () => {
-    const servidor = readFileSync(new URL("../servidor/index.ts", import.meta.url), "utf8");
-    expect(servidor.match(/^let oido: Oido \| null = null;$/m)).not.toBeNull();
-    expect(servidor.split("if (import.meta.env.DEV) {")[0]).not.toMatch(/oido = |-simulad/);
-    expect(servidor).not.toMatch(/cloudflare/);
   });
 });
 
@@ -260,15 +240,6 @@ describe("la voz con el modelo de verdad, mientras se desarrolla", () => {
     vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("Sin conexión."));
     expect((await mandar(inicio, { oido })).datos).toEqual({ falla: "falla" });
   });
-
-  it("no llega a la versión publicada", () => {
-    const leer = (ruta: string) => readFileSync(new URL(`../${ruta}`, import.meta.url), "utf8");
-    // Al armar el juego la dirección queda vacía, y lo que la usa está adentro de lo que solo corre al desarrollar.
-    expect(leer("vite.config.ts")).toMatch(/command === "serve" \? \(loadEnv\([^)]*\)[^)]*"OIDO_"\)\.OIDO_DE_PRUEBA \?\? null\) : null/);
-    const [antes, desarrollo] = leer("servidor/index.ts").split("if (import.meta.env.DEV) {");
-    expect(antes!.replace(/import \{[^}]*\} from "virtual:norma";/, "")).not.toMatch(/oidoRemoto|oido-remoto/i);
-    expect(desarrollo).toMatch(/crearOidoRemoto\(oidoRemoto\)/);
-  });
 });
 
 describe("el audio no se guarda ni se registra", () => {
@@ -299,10 +270,12 @@ describe("el audio no se guarda ni se registra", () => {
 
   it("el código por donde pasa no tiene dónde guardarlo ni dónde anotarlo", () => {
     // El contador del cupo guarda números. Que ahí no llegue nada de esto se prueba con el cupo.
-    const servidor = readdirSync(new URL("../servidor", import.meta.url)).filter((nombre) => !["contador.ts", "armado.d.ts"].includes(nombre)).map((nombre) => `servidor/${nombre}`);
+    const servidor = readdirSync(new URL("../servidor", import.meta.url)).filter((nombre) => nombre.endsWith(".ts") && !["contador.ts", "armado.d.ts"].includes(nombre)).map((nombre) => `servidor/${nombre}`);
     const navegador = ["src/red/voz.ts", "src/red/recorte.ts", "src/interfaz/microfono.ts", "src/interfaz/campo.ts"];
     for (const ruta of [...servidor, ...navegador]) {
-      expect(leer(ruta), ruta).not.toMatch(
+      // Al servidor se le permite terminar de contar lo que gastó aunque corten: es un solo lugar, y espera la misma respuesta.
+      const codigo = ruta === "servidor/index.ts" ? leer(ruta).replace("contexto.waitUntil(respuesta);", "").replace("waitUntil(trabajo: Promise<unknown>): void;", "") : leer(ruta);
+      expect(codigo, ruta).not.toMatch(
         /console\.|caches\b|(?:local|session)Storage|indexedDB|cookie|sendBeacon|createObjectURL|showSaveFilePicker|serviceWorker|waitUntil|\bKV\b|\bR2\b|\bD1\b|DurableObject|writeDataPoint/,
       );
     }
@@ -310,9 +283,9 @@ describe("el audio no se guarda ni se registra", () => {
 
   it("el servidor no lleva registros", () => {
     expect(leer("cloudflare.config.ts")).toMatch(/observability: \{ logs: \{ enabled: false \}, traces: \{ enabled: false \} \}/);
-    // Lo único que tiene a mano son los dos límites y el contador del cupo.
+    // Lo único que tiene a mano son los modelos, los dos límites y el contador del cupo.
     expect(leer("cloudflare.config.ts").match(/exports\.\w+/g)).toEqual(["exports.durableObject"]);
-    expect([...leer("cloudflare.config.ts").matchAll(/bindings\.(\w+)/g)].map(([, cual]) => cual)).toEqual(["rateLimit", "rateLimit"]);
+    expect([...leer("cloudflare.config.ts").matchAll(/bindings\.(\w+)/g)].map(([, cual]) => cual)).toEqual(["ai", "rateLimit", "rateLimit"]);
   });
 
   it("no usa el reconocimiento de voz del navegador, que puede mandar el audio a otra empresa", () => {

@@ -3,12 +3,14 @@ import * as entrada from "./servidor/index.ts" with { type: "cf-worker" };
 
 export default defineConfig({
   worker: {
-    name: "manos-azules",
+    name: "blue-handed",
     entrypoint: entrada,
     compatibilityDate: "2026-12-17",
     workersDev: true,
     previewUrls: false,
     env: {
+      // Los modelos de Norma y de la voz. Mientras se desarrolla no se usan por acá, así que no gastan ni piden iniciar sesión.
+      AI: bindings.ai(),
       // Mensajes escritos por conexión y por minuto. Alcanza para varias personas en la misma red.
       LIMITE: bindings.rateLimit({ namespace: "1", simple: { limit: 30, period: 60 } }),
       // Los hablados se cuentan aparte. Uno lleva por lo menos 12 segundos entre hablar, leer y esperar a Norma,

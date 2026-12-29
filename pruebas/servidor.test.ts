@@ -78,14 +78,9 @@ describe("pedidos", () => {
     expect(ia).not.toHaveBeenCalled();
   });
 
-  it("solo contesta a la página del juego", async () => {
-    const json = { "content-type": "application/json" };
-    const intentos: RequestInit[] = [
-      { headers: { ...json, origin: "https://otra.pagina" } },
-      { headers: { ...json, "sec-fetch-site": "cross-site" } },
-      { headers: { "content-type": "text/plain" } },
-    ];
-    for (const cambios of intentos) expect((await atender(pedido(inicio, cambios), entorno())).status).toBe(400);
+  // Que venga de la página del juego se controla antes, para todas las rutas juntas.
+  it("solo acepta datos, y mandados como corresponde", async () => {
+    expect((await atender(pedido(inicio, { headers: { "content-type": "text/plain" } }), entorno())).status).toBe(400);
     expect((await atender(new Request("https://juego.prueba/api/norma"), entorno())).status).toBe(400);
   });
 

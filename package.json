@@ -1,5 +1,5 @@
 {
-  "name": "manos-azules",
+  "name": "blue-handed",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -9,8 +9,10 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "build:servidor": "tsc && vite build --config vite.servidor.config.ts",
     "preview": "npm run build && vite preview",
     "test": "vitest run",
+    "publicar-servidor": "npm test && npm run build:servidor && cd servidor && DO_NOT_TRACK=1 cf deploy --prebuilt",
     "voces": "node herramientas/voces.mjs"
   },
   "devDependencies": {

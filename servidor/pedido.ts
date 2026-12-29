@@ -24,16 +24,9 @@ export function json(datos: unknown, status = 200): Response {
 // Para contar los pedidos de cada uno. No se guarda.
 export const conexionDe = (pedido: Request) => pedido.headers.get("cf-connecting-ip") ?? "local";
 
-// Solo contesta pedidos hechos desde la página del juego.
-export function esDelJuego(pedido: Request): boolean {
-  const origen = pedido.headers.get("origin");
-  const sitio = pedido.headers.get("sec-fetch-site");
-  return (origen === null || origen === new URL(pedido.url).origin) && (sitio === null || sitio === "same-origin");
-}
-
-// Un navegador no deja que otra página mande JSON sin preguntar antes, y acá nadie le dice que sí.
+// Un navegador no deja que una página mande JSON a otra dirección sin preguntar antes, y acá se le dice que sí solo a la del juego.
 export const traeDatos = (pedido: Request): boolean =>
-  pedido.method === "POST" && esDelJuego(pedido) && (pedido.headers.get("content-type") ?? "").startsWith("application/json");
+  pedido.method === "POST" && (pedido.headers.get("content-type") ?? "").startsWith("application/json");
 
 // Los datos de un pedido, si son un objeto y no pesan más de lo que se dice.
 export async function leerDatos(pedido: Request, maximo: number): Promise<Record<string, unknown> | null> {

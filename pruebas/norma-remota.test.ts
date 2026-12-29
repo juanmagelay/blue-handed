@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { gastoDeTexto } from "../servidor/ia-cloudflare";
 import { crearIaRemota } from "../servidor/ia-remota";
@@ -78,14 +77,5 @@ describe("Norma con el modelo de verdad", () => {
     expect(gastoDeTexto({ usage: { prompt_tokens: 1e6, completion_tokens: 0 } })).toBeCloseTo(9091);
     expect(gastoDeTexto({ usage: { prompt_tokens: 0, completion_tokens: 1e6 } })).toBeCloseTo(27273);
     for (const nada of [null, {}, "texto", { usage: {} }, { usage: { prompt_tokens: 5 } }, { usage: { prompt_tokens: "5", completion_tokens: NaN } }]) expect(gastoDeTexto(nada)).toBeNull();
-  });
-
-  it("no llega a la versión publicada", () => {
-    const leer = (ruta: string) => readFileSync(new URL(`../${ruta}`, import.meta.url), "utf8");
-    expect(leer("vite.config.ts")).toMatch(/command === "serve" \? \(loadEnv\([^)]*\)[^)]*"NORMA_"\)\.NORMA_DE_PRUEBA \?\? null\) : null/);
-    const [antes, desarrollo] = leer("servidor/index.ts").split("if (import.meta.env.DEV) {");
-    expect(antes!.replace(/import \{[^}]*\} from "virtual:norma";/, "")).not.toMatch(/normaRemota|ia-remota/i);
-    expect(antes).toMatch(/^let ia: IA \| null = null;$/m);
-    expect(desarrollo).toMatch(/crearIaRemota\(normaRemota\)/);
   });
 });

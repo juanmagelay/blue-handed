@@ -14,5 +14,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "servidor", "pruebas", "vite.config.ts", "vitest.config.ts", "cloudflare.config.ts"]
+  "include": ["src", "servidor", "armado", "pruebas", "vite.config.ts", "vite.servidor.config.ts", "vitest.config.ts", "cloudflare.config.ts"]
 }

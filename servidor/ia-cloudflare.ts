@@ -1,5 +1,5 @@
 import { gastoDe } from "./cupo";
-import type { Mensaje } from "./ia";
+import { SinCupo, type IA, type Mensaje } from "./ia";
 
 // Cómo se le habla a Gemma en Cloudflare Workers AI, y cómo se lee lo que devuelve.
 
@@ -34,6 +34,38 @@ export function gastoDeTexto(salida: unknown): number | null {
   const [entrada, sale] = [usage?.prompt_tokens, usage?.completion_tokens].map((cuantos) => (Number.isFinite(cuantos) ? Math.max(0, cuantos as number) : null));
   return gastoDe(salida) ?? (entrada == null || sale == null ? null : (entrada * NEURONS_ENTRADA + sale * NEURONS_SALIDA) / 1e6);
 }
+
+// La conexión con los modelos que da Cloudflare.
+export interface Modelos {
+  run(modelo: string, entrada: object): Promise<unknown>;
+}
+
+// Usa un modelo, y distingue quedarse sin cupo de cualquier otra falla.
+export async function usar(modelos: Modelos, modelo: string, entrada: object): Promise<unknown> {
+  try {
+    return await modelos.run(modelo, entrada);
+  } catch (error) {
+    throw esFaltaDeCupo(String(error)) ? new SinCupo() : error;
+  }
+}
+
+// El navegador espera 30 segundos y puede haber dos intentos.
+const ESPERA = 13_000;
+
+function conCorte<T>(trabajo: Promise<T>, espera: number): Promise<T> {
+  let reloj: ReturnType<typeof setTimeout> | undefined;
+  const tarde = new Promise<never>((_, falla) => (reloj = setTimeout(() => falla(new Error("Tardó demasiado.")), espera)));
+  return Promise.race([trabajo, tarde]).finally(() => clearTimeout(reloj));
+}
+
+// La Norma de la versión publicada.
+export const crearIa =
+  (modelos: Modelos): IA =>
+  async ({ mensajes }, gastar) => {
+    const salida = await conCorte(usar(modelos, MODELO, armarEntrada(mensajes)), ESPERA);
+    gastar(gastoDeTexto(salida));
+    return leerSalida(salida);
+  };
 
 // Cloudflare avisa con el código 3036 que se terminó el cupo gratis del día.
 export const esFaltaDeCupo = (error: string): boolean => /\b3036\b|daily free allocation/i.test(error);

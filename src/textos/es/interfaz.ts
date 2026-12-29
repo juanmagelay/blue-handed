@@ -1,7 +1,7 @@
 import { LARGO_MENSAJE, SEGUNDOS_DE_VOZ, type FallaDeNorma } from "../../red/tipos";
 
 export const inicio = {
-  titulo: "Manos azules",
+  titulo: "Manos en la masa",
   bajada: "Es la hora de plástica y tienen que hacer un trabajo con acrílico.",
   // Se lee antes de empezar.
   aviso:
@@ -11,6 +11,12 @@ export const inicio = {
     "Norma es una inteligencia artificial y puede equivocarse. Lo que escribís o decís pasa por Cloudflare solo para contestarte, y el juego no lo guarda. Si no querés, podés jugar con las respuestas sugeridas. Usalo solo para jugar. No digas tu nombre ni otros datos tuyos.",
   empezar: "Empezar",
   autor: { antes: "Hecho por ", nombre: "Juan Manuel Gelay", despues: ".", link: "https://juanmagelay.github.io/" },
+};
+
+// Lo que se ve si alguien mete el juego adentro de otra página.
+export const adentroDeOtra = {
+  texto: "Manos en la masa se juega en su propia página.",
+  abrir: "Abrir el juego",
 };
 
 // Títulos de cada lugar. Solo los dice el lector de pantalla.

@@ -1,6 +1,6 @@
 import { apagar, azarDe, Banda, conEco, crearPista, entre, HZ, poner, sierra, sinGraves, suave, sumarModo, type Azar, type Onda, type Pista } from "./sintesis";
 
-// El tema de Manos azules. Compuesto para este juego. Una marcha escolar en re menor, con flauta dulce, cuerdas punteadas,
+// El tema de Manos en la masa. Compuesto para este juego. Una marcha escolar en re menor, con flauta dulce, cuerdas punteadas,
 // un colchón de cuerdas y un timbal. Son dos medios: el primero sube como una pregunta y el segundo contesta más cálido.
 
 // ---------- Cómo se escribe: "D5:1.5" es la nota y cuántos pulsos dura. "-" es silencio.

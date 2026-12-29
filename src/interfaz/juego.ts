@@ -22,7 +22,7 @@ const sortear = (): Actitud => (Math.random() < 0.5 ? "duda" : "acusa");
 
 // El micrófono aparece solo si el navegador puede grabar y del otro lado hay quien escuche.
 // Mientras se desarrolla aparece siempre, para revisar cómo entra en un celular aunque ahí no grabe.
-export const sePuedeHablar = async (desarrollo = import.meta.env.DEV) => (desarrollo || sePuedeGrabar()) && (await hayVoz());
+export const sePuedeHablar = async (desarrollo = import.meta.env.DEV, contesta = hayVoz()) => (desarrollo || sePuedeGrabar()) && (await contesta);
 // Lo que se espera esa respuesta antes de mostrar la primera pantalla, en milisegundos.
 const ESPERA = 800;
 
@@ -38,7 +38,8 @@ export async function iniciar(raiz: HTMLElement, primera: Actitud = sortear()): 
   document.addEventListener("visibilitychange", () => pausar(document.hidden));
 
   let hablar = false;
-  const averiguado = sePuedeHablar().then((si) => {
+  const contesta = hayVoz();
+  const averiguado = sePuedeHablar(undefined, contesta).then((si) => {
     hablar = si;
     // Los avisos de la voz ocupan un renglón más.
     caja.elemento.classList.toggle("con-voz", si);
@@ -53,7 +54,8 @@ export async function iniciar(raiz: HTMLElement, primera: Actitud = sortear()): 
       await Promise.race([averiguado, new Promise((listo) => setTimeout(listo, ESPERA))]);
       await caja.ofrecer({ linea: bajada, aviso: hablar ? avisoConVoz : aviso, boton: empezar, debajo: crearFirma() });
       // Con el llanto termina la cinemática. Lo demás se baja mientras se la mira, y al final lo que más pesa.
-      void traerVoces("llanto", "pasillo", "despacho").then(bajarLaVoz);
+      // Eso es la voz para lo que Norma inventa: si no hay quien conteste, no hace falta.
+      void traerVoces("llanto", "pasillo", "despacho").then(async () => (await contesta) && bajarLaVoz());
       caja.vaciar();
       if (!(await verCinematica(escena))) {
         escena.ir("aula", charla.paraJugar.titulo, { visible: true });

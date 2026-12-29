@@ -809,6 +809,20 @@ main > * {
   inset: -8px -4px;
 }
 
+/* Si el juego está adentro de otra página, lo único que hay. */
+.afuera {
+  display: grid;
+  gap: 16px;
+  place-items: center;
+  padding: var(--margen);
+  text-align: center;
+}
+
+.afuera a {
+  padding: 10px 0;
+  color: inherit;
+}
+
 @media (hover: hover) {
   .firma a:hover {
     background: var(--papel);
@@ -827,7 +841,8 @@ main > * {
 .enviar:focus-visible,
 .microfono:focus-visible,
 .principal:focus-visible,
-.firma a:focus-visible {
+.firma a:focus-visible,
+.afuera a:focus-visible {
   outline: 3px solid var(--azul);
 }
 

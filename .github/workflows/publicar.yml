@@ -1,0 +1,61 @@
+# Prueba el juego, arma la página y la publica en GitHub Pages.
+# El servidor de Norma no se publica desde acá: sus instrucciones no están en este repositorio.
+name: Publicar la página
+
+on:
+  push:
+    branches: [main]
+  # Para publicarla de nuevo a mano, desde la pestaña Actions.
+  workflow_dispatch:
+
+# De entrada, ningún permiso. Cada parte pide solo lo que usa.
+permissions: {}
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  armar:
+    name: Probar y armar
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      # Solo acciones de GitHub, fijadas a un commit: aunque alguien cambie la versión, acá corre siempre la misma.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          # Sin guardar nada entre una vez y otra.
+          package-manager-cache: false
+      # Las versiones exactas de package-lock.json, y sin correr los programas de instalación de nadie.
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: npm run build
+        env:
+          # No es un secreto. Se carga en Settings, Secrets and variables, Actions, Variables.
+          # Si falta, la página sale igual y se juega con las respuestas sugeridas.
+          SERVIDOR_DE_NORMA: ${{ vars.SERVIDOR_DE_NORMA }}
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: dist
+
+  publicar:
+    name: Publicar
+    # Si algo de lo anterior falla, no se publica.
+    needs: armar
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publicada.outputs.page_url }}
+    steps:
+      - id: publicada
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

@@ -1,10 +1,12 @@
 import { recortar } from "./recorte";
+import { EN_TODOS, SERVIDOR } from "./servidor";
 import { RUTA_DE_VOZ, type FallaDeVoz, type HayVoz, type PartidaJugada, type PedidoDeVoz, type RespuestaDeVoz } from "./tipos";
 
 // Pregunta si del otro lado hay quien pase la voz a texto. No gasta cupo. Ante la duda, no.
 export async function hayVoz(): Promise<boolean> {
+  if (SERVIDOR === null) return false;
   try {
-    const respuesta = await fetch(RUTA_DE_VOZ, { signal: AbortSignal.timeout(10_000) });
+    const respuesta = await fetch(SERVIDOR + RUTA_DE_VOZ, { ...EN_TODOS, signal: AbortSignal.timeout(10_000) });
     return respuesta.ok && ((await respuesta.json()) as HayVoz).hay === true;
   } catch {
     return false;
@@ -13,8 +15,10 @@ export async function hayVoz(): Promise<boolean> {
 
 // Manda el audio y trae lo que se dijo. Nunca lanza un error: si algo sale mal, dice qué.
 export async function pasarATexto(partida: PartidaJugada, audio: Blob, corte: AbortSignal): Promise<RespuestaDeVoz | { falla: FallaDeVoz }> {
+  if (SERVIDOR === null) return { falla: "sin_ia" };
   try {
-    const respuesta = await fetch(RUTA_DE_VOZ, {
+    const respuesta = await fetch(SERVIDOR + RUTA_DE_VOZ, {
+      ...EN_TODOS,
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ ...partida, audio: enBase64(new Uint8Array(await audio.arrayBuffer())) } satisfies PedidoDeVoz),
