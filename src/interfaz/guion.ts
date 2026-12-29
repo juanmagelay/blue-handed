@@ -2,6 +2,7 @@ import type { Acto } from "../cinematica/entradas";
 import { pasos, type Suena } from "../cinematica/ruidos";
 import { limitar, MAXIMO, MINIMO } from "../reglas/puntos";
 import type { Actitud, Escena, Final, Partida, Suceso, Turno } from "../reglas/tipos";
+import { RECREO, SILENCIO, type Fundido } from "../sonido/mezclas";
 import { charla, interfaz } from "../textos";
 
 export type Tono = "positivo" | "negativo" | "neutro";
@@ -98,6 +99,8 @@ export interface Pagina {
   gesto?: GestoDeManos;
   // Lo que se oye. Se corta al pasar de página.
   suena?: readonly Suena[];
+  // Si cambia lo que se oye de fondo. Sigue hasta que otra página lo cambie.
+  fondo?: Fundido;
 }
 
 // Bruno se mueve detrás de la puerta mientras Norma habla. Nadie lo cuenta: se ve y se oye.
@@ -140,18 +143,14 @@ export const RELOJ: readonly Suena[] = Array.from({ length: 60 }, (_, i) => ({
   ruido: i % 2 ? "tac" : "tic",
 }));
 
-// El resultado y, si Norma citó a los padres, el cuaderno que se abre y la lapicera.
+// Si Norma citó a los padres, el cuaderno que se abre y la lapicera. La música del resultado va de fondo.
 // Va a la par de lo que se ve: el de Bruno se abre después.
 export function ruidosDelResultado({ libretas: { juli, bruno } }: Final): Suena[] {
   const cuaderno = (abre: number): Suena[] => [
     { cuando: abre, ruido: "hoja" },
     ...Array.from({ length: 12 }, (_, i): Suena => ({ cuando: abre + 1.3 + i * 0.15, ruido: "trazo" })),
   ];
-  return [
-    { cuando: 0, ruido: juli ? "perdiste" : "ganaste" },
-    ...(juli ? cuaderno(0.5) : []),
-    ...(bruno ? cuaderno(1.4) : []),
-  ];
+  return [...(juli ? cuaderno(0.5) : []), ...(bruno ? cuaderno(1.4) : [])];
 }
 
 export interface Reaccion {
@@ -184,6 +183,7 @@ export function contar(
   reaccion: string,
   conPregunta: boolean,
 ): Pagina[] {
+  const termina = sucesos.some(({ tipo }) => tipo === "final");
   const insiste = sucesos.some((suceso) => suceso.tipo === "escena" && suceso.escena === "silueta");
   return sucesos.flatMap((suceso): Pagina[] => {
     switch (suceso.tipo) {
@@ -193,12 +193,13 @@ export function contar(
         return [insiste ? conBrunoAtras(texto, bruno, charla.siluetaDespues[bruno]) : { de: "norma", texto }];
       }
       case "norma":
-        return [{ de: "norma", texto: charla.frasesDeNorma[suceso.frase] }];
+        // Con lo último que dice, se deja de oír el recreo.
+        return [{ de: "norma", texto: charla.frasesDeNorma[suceso.frase], ...(termina && { fondo: SILENCIO }) }];
       case "escena":
         // Va con lo que dice Norma.
         if (suceso.escena === "silueta") return [];
         if (suceso.escena === "timbre") {
-          return [{ de: "narracion", texto: charla.escenas.timbre, suena: [{ cuando: 0, ruido: "timbre" }] }];
+          return [{ de: "narracion", texto: charla.escenas.timbre, suena: [{ cuando: 0, ruido: "timbre" }], fondo: RECREO }];
         }
         return [
           {
@@ -280,8 +281,8 @@ export interface Parrafo {
 export const narrarElFinal = (parrafos: readonly Parrafo[]): Pagina[] =>
   parrafos.map(({ acto, de, ...lo }): Pagina =>
     acto
-      ? { ...lo, de: de ?? "narracion", acto, mira: acto === "repeticion" ? "aula" : "puerta", silueta: "nadie" }
-      : { ...lo, de: de ?? "narracion", mira: "norma" },
+      ? { ...lo, de: de ?? "narracion", acto, mira: acto === "repeticion" ? "aula" : "puerta", silueta: "nadie", fondo: SILENCIO }
+      : { ...lo, de: de ?? "narracion", mira: "norma", fondo: SILENCIO },
   );
 
 // Las reglas cuentan de -100 a 100. En pantalla se ve de 0% a 100%.

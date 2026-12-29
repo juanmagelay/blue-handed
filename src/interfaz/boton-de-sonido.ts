@@ -1,6 +1,6 @@
 import { interfaz } from "../textos";
+import { callar } from "./audio";
 import { crear } from "./crear";
-import { callar } from "./sonido";
 
 // Siempre a mano, en una esquina. Apagado, el parlante aparece tachado.
 export function crearBotonDeSonido(): HTMLElement {

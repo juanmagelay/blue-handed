@@ -1,4 +1,4 @@
-// Todo lo que se oye en el juego. Cómo suena cada uno está en la interfaz.
+// Los ruidos sueltos del juego. Cómo suena cada uno está en la interfaz. La música y los murmullos van aparte.
 export type Ruido =
   // Cuando alguien habla: sílabas sin palabras, como en los juegos viejos.
   | "voz_juli"
@@ -29,9 +29,7 @@ export type Ruido =
   | "pasa"
   | "elige"
   | "sube"
-  | "baja"
-  | "ganaste"
-  | "perdiste";
+  | "baja";
 
 // Un ruido y cuándo se oye, en segundos.
 export interface Suena {

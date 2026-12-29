@@ -1,7 +1,10 @@
 import { entrar, ruidosAlEntrar, type Acto, type Tira } from "../cinematica/entradas";
 import type { Final, Partida } from "../reglas/tipos";
 import { finales, interfaz } from "../textos";
+import { musicaDelResultado, FONDOS, type Ambiente } from "../sonido/mezclas";
+import { silenciar } from "./audio";
 import { crear } from "./crear";
+import { mezclar } from "./fondo";
 import {
   describir,
   gestoDe,
@@ -18,7 +21,7 @@ import { repetir, type Repeticion } from "./repeticion";
 import { crearSonido } from "./sonido";
 import { crearVidrio } from "./vidrio";
 
-export type Lugar = "inicio" | "cinematica" | "aula" | "pasillo" | "despacho" | "detenido";
+export type Lugar = Ambiente;
 
 export interface Escena {
   elemento: HTMLElement;
@@ -130,6 +133,8 @@ export function crearEscena(): Escena {
 
     ir(lugar, titulo, { visible = false, contenido = [] } = {}) {
       elemento.setAttribute("data-lugar", lugar);
+      silenciar(lugar === "detenido");
+      mezclar(FONDOS[lugar]);
       oscurecer(0);
       mirar("escritorio");
       hablar(false);
@@ -155,6 +160,7 @@ export function crearEscena(): Escena {
     seguir(pagina) {
       momento.apagar();
       if (pagina.suena) momento.tocar(pagina.suena);
+      if (pagina.fondo) mezclar(pagina.fondo);
       mirar(miradaDe(pagina, mirada));
       hablar(pagina.de === "norma");
       if (pagina.silueta) vidrio.mostrar(pagina.silueta);
@@ -182,6 +188,7 @@ export function crearEscena(): Escena {
       cortar();
       momento.apagar();
       momento.tocar(ruidosDelResultado(final));
+      mezclar(musicaDelResultado(Boolean(final.libretas.juli)));
       entendido.replaceChildren();
       encabezado.textContent = titulo;
       encabezado.setAttribute("class", final.libretas.juli ? "resultado perdiste" : "resultado ganaste");

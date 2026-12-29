@@ -1,7 +1,9 @@
 import { camaraEn, carasEn, DURACION, momentoQuieto, planoEn, RUIDOS, type IdPlano } from "../cinematica/planos";
+import { EN_LA_CINEMATICA } from "../sonido/mezclas";
 import { cinematica as textos } from "../textos";
 import { boton, crear } from "./crear";
 import type { Escena } from "./escena";
+import { mezclar } from "./fondo";
 import { contarSegundos, crearProyector, CUADROS, sinMovimiento } from "./proyector";
 import { crearSonido } from "./sonido";
 
@@ -22,6 +24,7 @@ export function verCinematica(escena: Escena): Promise<boolean> {
     let cuadro = -1;
     let plano: IdPlano | null = null;
     let ruidos = 0;
+    let fondos = 0;
     let terminada = false;
 
     const terminar = (entera: boolean) => {
@@ -55,6 +58,7 @@ export function verCinematica(escena: Escena): Promise<boolean> {
         relato.textContent = textos.planos[actual];
       }
       for (; RUIDOS[ruidos] && RUIDOS[ruidos]!.cuando <= segundos; ruidos++) sonido.sonar(RUIDOS[ruidos]!.ruido);
+      for (; EN_LA_CINEMATICA[fondos] && EN_LA_CINEMATICA[fondos]!.desde <= segundos; fondos++) mezclar(EN_LA_CINEMATICA[fondos]!);
       const nuevo = Math.floor(segundos * CUADROS);
       if (nuevo !== cuadro) {
         cuadro = nuevo;

@@ -1,7 +1,8 @@
 import type { Ruido, Suena } from "../cinematica/ruidos";
+import { estaDetenido, hacerLugar, losParlantes } from "./audio";
+import { muestra } from "./muestras";
 
-// Los ruidos se arman en el momento, sin archivos. Si el navegador no puede, el juego sigue en silencio:
-// todo lo que se oye también se ve o se lee.
+// Los ruidos sueltos se arman en el momento, sin archivos.
 
 export interface Sonido {
   sonar(ruido: Ruido): void;
@@ -11,42 +12,27 @@ export interface Sonido {
   apagar(): void;
 }
 
-let contexto: AudioContext | null = null;
-let salida: GainNode | null = null;
 let ruidoBlanco: AudioBuffer | null = null;
-let callado = false;
-
-// El navegador deja sonar recién después de un toque, así que hay que llamarla en cada uno.
-export function despertar(): void {
-  try {
-    contexto ??= new AudioContext();
-  } catch {
-    return;
-  }
-  if (!salida) {
-    salida = new GainNode(contexto, { gain: callado ? 0 : 1 });
-    salida.connect(contexto.destination);
-  }
-  if (contexto.state !== "running") void contexto.resume().catch(() => {});
-}
-
-export function callar(si: boolean): void {
-  callado = si;
-  if (salida) salida.gain.value = si ? 0 : 1;
-}
 
 // Cada parte del juego tiene el suyo, para poder cortar sus ruidos sin cortar los demás.
 export function crearSonido(): Sonido {
   let canal: GainNode | null = null;
+  let conectado: GainNode | null = null;
 
   const tocar = (ruidos: readonly Suena[]) => {
-    if (!contexto || !salida) return;
-    if (!canal) {
+    const parlantes = losParlantes();
+    if (!parlantes || estaDetenido()) return;
+    const { contexto, ruidos: salida } = parlantes;
+    // Si el juego se detuvo, la salida es otra y el canal de antes quedó mudo.
+    if (!canal || conectado !== salida) {
       canal = new GainNode(contexto, { gain: 1 });
       canal.connect(salida);
+      conectado = salida;
     }
     for (const { cuando, ruido } of ruidos) {
-      RECETAS[ruido]({ contexto, hacia: canal, cuando: contexto.currentTime + cuando });
+      const momento = contexto.currentTime + cuando;
+      RECETAS[ruido]({ contexto, hacia: canal, cuando: momento });
+      if (ruido.startsWith("voz_")) hacerLugar(momento);
     }
   };
 
@@ -54,6 +40,7 @@ export function crearSonido(): Sonido {
     tocar,
     sonar: (ruido) => tocar([{ cuando: 0, ruido }]),
     apagar() {
+      const contexto = losParlantes()?.contexto;
       if (!canal || !contexto) return;
       // Baja en un instante y no de golpe, que haría un chasquido.
       canal.gain.setTargetAtTime(0, contexto.currentTime, 0.02);
@@ -219,12 +206,12 @@ const RECETAS: Record<Ruido, Receta> = {
     nota(l, { onda: "sine", de: 110, a: 62, dura: 0.15, volumen: 0.32 });
     soplo(l, { de: 900, dura: 0.1, volumen: 0.18 });
   },
-  // Una campana que golpea muchas veces por segundo.
-  timbre(l) {
-    for (let i = 0; i < 26; i++) {
-      nota(l, { onda: "square", de: i % 2 ? 2350 : 1870, dura: 0.07, volumen: 0.03, brillo: 5000, espera: i * 0.06 });
-    }
-    nota(l, { de: 935, dura: 1.7, volumen: 0.07 });
+  timbre({ contexto, hacia, cuando }) {
+    const buffer = muestra("timbre");
+    if (!buffer) return;
+    const fuente = new AudioBufferSourceNode(contexto, { buffer });
+    fuente.connect(new GainNode(contexto, { gain: 0.22 })).connect(hacia);
+    fuente.start(cuando);
   },
   tic: reloj(2100),
   tac: reloj(1650),
@@ -235,6 +222,4 @@ const RECETAS: Record<Ruido, Receta> = {
   elige: melodia([523, 784], 0.06, 0.06, 0.05, "square", 2600),
   sube: melodia([587, 784, 988], 0.09, 0.1, 0.1, "triangle", 4000),
   baja: melodia([392, 330, 262], 0.11, 0.12, 0.13, "triangle", 2400),
-  ganaste: melodia([523, 659, 784, 1047], 0.12, 0.16, 0.07, "square", 3000),
-  perdiste: melodia([392, 370, 349, 294], 0.22, 0.26, 0.07, "square", 1300),
 };

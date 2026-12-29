@@ -214,8 +214,8 @@ describe("lo que se oye", () => {
   it("el resultado suena según las libretas que se abren, a la par de lo que se ve", () => {
     const suena = (juli: "acuso_sin_ver" | null, bruno: "acuso_sin_ver" | null) =>
       ruidosDelResultado({ id: "B2", bruno: "duda", testigo: false, libretas: { juli, bruno } });
-    expect(suena(null, null)).toEqual([{ cuando: 0, ruido: "ganaste" }]);
-    expect(suena("acuso_sin_ver", null)[0]).toEqual({ cuando: 0, ruido: "perdiste" });
+    expect(suena(null, null)).toEqual([]);
+    expect(suena("acuso_sin_ver", null)[0]!.ruido).toBe("hoja");
     const hojas = suena("acuso_sin_ver", "acuso_sin_ver").filter(({ ruido }) => ruido === "hoja");
     // Los mismos tiempos que la animación de cada cuaderno.
     const demora = (busca: RegExp) => Number(estilos.match(busca)![1]);
