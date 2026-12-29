@@ -1,12 +1,13 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { GOLPE, TURNOS } from "../src/cinematica/accidente";
 import { DURACION } from "../src/cinematica/planos";
 import { contar, narrarElFinal, RELOJ } from "../src/interfaz/guion";
 import { EN_LA_CINEMATICA, FONDOS, type Ambiente, type Capa } from "../src/sonido/mezclas";
 import type { Muestra } from "../src/interfaz/muestras";
+import type { Final } from "../src/reglas/tipos";
 import { enBucle, HZ } from "../src/sonido/sintesis";
 import { COMPLETO, GANASTE, leer, PERDISTE, temaDeGanaste, temaDePerdiste } from "../src/sonido/tema";
-import { fuentes, instalar, loQueSeOye, reloj, type Fuente } from "./audio-de-mentira";
+import { Fuente, fuentes, instalar, loQueSeOye, reloj } from "./audio-de-mentira";
 
 // Lo mínimo de una página para armar la escena de verdad.
 class Elemento {
@@ -256,5 +257,29 @@ describe("lo que llega a los parlantes", () => {
     expect(reloj.anda).toBe(false);
     audio.pausar(false);
     expect(reloj.anda).toBe(true);
+  });
+
+  it("si el sonido falla, al volver a jugar se cambia de lugar igual", () => {
+    reloj.ahora = 300;
+    escena.terminar("", { titulo: "", texto: "", libretas: { juli: "Una nota." } } as unknown as Final);
+    expect(escena.elemento.getAttribute("data-tension")).toBe("3");
+    const falla = () => {
+      throw new Error("El navegador no quiso.");
+    };
+    const avisos = vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(Fuente.prototype, "stop").mockImplementation(falla);
+    vi.stubGlobal("AudioBufferSourceNode", falla);
+    ir("pasillo");
+    sonido.crearSonido().sonar("golpe");
+    expect(avisos).toHaveBeenCalled();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    expect(escena.elemento.getAttribute("data-lugar")).toBe("pasillo");
+    expect(escena.elemento.getAttribute("data-tension")).toBe("0");
+
+    // Y en cuanto el sonido vuelve a andar, se oye.
+    reloj.ahora = 310;
+    ir("aula");
+    expect(deFondo()).toHaveLength(1);
   });
 });

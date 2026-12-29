@@ -3,6 +3,7 @@ import type { Final, Partida } from "../reglas/tipos";
 import { finales, interfaz } from "../textos";
 import { musicaDelResultado, FONDOS, type Ambiente } from "../sonido/mezclas";
 import { silenciar } from "./audio";
+import { crearCapa } from "./capa";
 import { crear } from "./crear";
 import { mezclar } from "./fondo";
 import {
@@ -12,6 +13,7 @@ import {
   ruidosDelResultado,
   tensionDe,
   type GestoDeManos,
+  type Hablante,
   type Mirada,
   type Pagina,
   type Reaccion,
@@ -32,8 +34,8 @@ export interface Escena {
   // Acompaña lo que se está leyendo: mira a quien habla, le mueve la boca hasta que se calla
   // y muestra lo que hace con las manos o a quien entra.
   seguir(pagina: Pagina): void;
-  // Si quien habla es Norma, le mueve la boca o se la deja quieta.
-  hablar(si: boolean): void;
+  // A quién se le mueve la boca. Con nada, nadie habla.
+  hablar(quien: Hablante | null): void;
   // Dice qué se entendió de la última respuesta y hace sonar cómo cayó.
   reaccionar(reaccion: Reaccion | null): void;
   // Norma abre las libretas que correspondan y se ve cómo salió.
@@ -100,7 +102,8 @@ export function crearEscena(): Escena {
     mirada = nueva;
     elemento.setAttribute("data-mira", nueva);
   };
-  const hablar = (si: boolean) => norma.toggleAttribute("data-habla", si);
+  const hablar = (quien: Hablante | null) =>
+    quien ? elemento.setAttribute("data-habla", quien) : elemento.removeAttribute("data-habla");
 
   const cortar = () => {
     if (!repeticion) return;
@@ -120,13 +123,7 @@ export function crearEscena(): Escena {
     if (entrada.childElementCount && capas.every(({ empieza }) => empieza === null)) return;
     presentes = capas.map(({ tira }) => tira);
     momento.tocar(ruidosAlEntrar(capas));
-    entrada.replaceChildren(
-      ...capas.map(({ tira, empieza }) => {
-        const capa = crear("span", { class: empieza === null ? "capa" : "capa llega", "data-tira": tira });
-        if (empieza !== null) capa.style.setProperty("--demora", `${empieza}s`);
-        return capa;
-      }),
-    );
+    entrada.replaceChildren(...capas.map(({ tira, empieza }) => crearCapa(tira, empieza)));
   };
 
   return {
@@ -138,7 +135,7 @@ export function crearEscena(): Escena {
       mezclar(FONDOS[lugar]);
       oscurecer(0);
       mirar("escritorio");
-      hablar(false);
+      hablar(null);
       norma.setAttribute("data-gesto", "seria");
       norma.setAttribute("data-lapicera", "quieta");
       acomodarManos({ destapada: false, conMano: false });
@@ -163,7 +160,7 @@ export function crearEscena(): Escena {
       if (pagina.suena) momento.tocar(pagina.suena);
       if (pagina.fondo) mezclar(pagina.fondo);
       mirar(miradaDe(pagina, mirada));
-      hablar(pagina.de === "norma");
+      hablar(pagina.de === "narracion" ? null : pagina.de);
       if (pagina.silueta) vidrio.mostrar(pagina.silueta);
       if (pagina.gesto) {
         acomodarManos(MANOS[pagina.gesto]);

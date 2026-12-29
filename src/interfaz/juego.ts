@@ -3,6 +3,7 @@ import { charla, interfaz } from "../textos";
 import { despertar, pausar } from "./audio";
 import { crearBotonDeSonido } from "./boton-de-sonido";
 import { crearCaja } from "./caja";
+import { crearCapa } from "./capa";
 import { charlar } from "./charla";
 import { verCinematica } from "./cinematica";
 import { crear } from "./crear";
@@ -29,7 +30,7 @@ export async function iniciar(raiz: HTMLElement, primera: Actitud = sortear()): 
 
   let bruno = primera;
   let desdeElInicio = true;
-  for (;;) {
+  const jugarUna = async () => {
     if (desdeElInicio) {
       const { titulo, bajada, aviso, empezar } = interfaz.inicio;
       escena.ir("inicio", titulo, { visible: true, contenido: [crear("div", { class: "huellas" })] });
@@ -45,7 +46,7 @@ export async function iniciar(raiz: HTMLElement, primera: Actitud = sortear()): 
     // Al volver a jugar, el aula ya se vio: arranca en el pasillo, con la otra actitud de Bruno.
     indicadores.esconder();
     escena.ir("pasillo", interfaz.lugares.pasillo, {
-      contenido: [crear("span", { class: "capa llega", "data-tira": `pasillo-${bruno}`, "aria-hidden": "true" })],
+      contenido: [crearCapa(`pasillo-${bruno}`, 0.5)],
     });
     await caja.leer(enElPasillo(bruno));
     desdeElInicio = await contarElFinal(
@@ -55,5 +56,19 @@ export async function iniciar(raiz: HTMLElement, primera: Actitud = sortear()): 
       await charlar(caja, escena, indicadores, bruno),
     );
     bruno = bruno === "duda" ? "acusa" : "duda";
+  };
+  let seguidas = 0;
+  for (;;) {
+    const empezo = Date.now();
+    try {
+      await jugarUna();
+      seguidas = 0;
+    } catch (error) {
+      // Mejor volver a la primera pantalla que quedar trabado en la mitad. Si falla apenas empieza, no insiste.
+      console.error(error);
+      seguidas = Date.now() - empezo < 1000 ? seguidas + 1 : 1;
+      if (seguidas > 2) throw error;
+      desdeElInicio = true;
+    }
   }
 }

@@ -163,6 +163,18 @@
   --cuadro: calc(var(--cuadros) - 1);
 }
 
+/* La boca del que habla va encima de su tira y la sigue cuadro por cuadro. Hacia abajo están la boca
+   cerrada, entreabierta y abierta. */
+.capa .boca {
+  position: absolute;
+  top: calc(var(--boca-y) * var(--punto));
+  left: calc(var(--boca-x) * var(--punto));
+  width: calc(var(--boca-w) * var(--punto));
+  height: calc(var(--boca-h) * var(--punto));
+  background: calc(var(--cuadro) / (var(--cuadros) - 1) * 100%) 0 / calc(var(--cuadros) * 100%) 300% no-repeat;
+  image-rendering: pixelated;
+}
+
 /* Lo que pasó en el aula, visto por Sofi. Va sin oscurecer: es un recuerdo, no el despacho. */
 .repeticion {
   position: fixed;
@@ -231,7 +243,7 @@
     animation: parpadear 5.3s step-end infinite;
   }
 
-  .norma[data-habla] .boca {
+  .escena[data-habla="norma"] .norma .boca {
     animation: hablar 0.44s step-end infinite;
   }
 
@@ -254,7 +266,24 @@
   }
 
   .capa.llega {
-    animation: pasar calc(var(--cuadros) * 0.1s) steps(var(--cuadros), jump-none) var(--demora, 0.5s) both;
+    animation: pasar calc(var(--cuadros) * 0.1s) steps(var(--cuadros), jump-none) var(--demora) both;
+  }
+
+  .escena[data-habla="bruno"] .boca[data-de="bruno"],
+  .escena[data-habla="sofi"] .boca[data-de="sofi"],
+  .escena[data-habla="seno"] .boca[data-de="seno"] {
+    --mueve: gesticular;
+  }
+
+  .capa .boca {
+    animation: var(--mueve, none) 0.44s step-end infinite;
+  }
+
+  /* Mientras llega, además sigue a su tira. */
+  .capa.llega .boca {
+    animation:
+      pasar calc(var(--cuadros) * 0.1s) steps(var(--cuadros), jump-none) var(--demora) both,
+      var(--mueve, none) 0.44s step-end infinite;
   }
 }
 
@@ -369,6 +398,22 @@
 
   75% {
     background-position-x: 0%;
+  }
+}
+
+/* Lo mismo, para los que entran: sus bocas van una debajo de la otra. */
+@keyframes gesticular {
+  0%,
+  50% {
+    background-position-y: 50%;
+  }
+
+  25% {
+    background-position-y: 100%;
+  }
+
+  75% {
+    background-position-y: 0%;
   }
 }
 
@@ -553,6 +598,54 @@
   background-image: url("./fondos/bruno-baja-ancho.png");
 }
 
+.capa[data-tira="carla-entra"] .boca {
+  --boca-x: 4;
+  --boca-y: 40;
+  --boca-w: 103;
+  --boca-h: 20;
+  background-image: url("./fondos/carla-entra-boca-ancho.png");
+}
+
+.capa[data-tira="sofi-entra"] .boca {
+  --boca-x: 4;
+  --boca-y: 34;
+  --boca-w: 223;
+  --boca-h: 41;
+  background-image: url("./fondos/sofi-entra-boca-ancho.png");
+}
+
+.capa[data-tira="bruno-duda"] .boca {
+  --boca-x: 45;
+  --boca-y: 55;
+  --boca-w: 88;
+  --boca-h: 53;
+  background-image: url("./fondos/bruno-duda-boca-ancho.png");
+}
+
+.capa[data-tira="bruno-acusa"] .boca {
+  --boca-x: 27;
+  --boca-y: 39;
+  --boca-w: 86;
+  --boca-h: 53;
+  background-image: url("./fondos/bruno-acusa-boca-ancho.png");
+}
+
+.capa[data-tira="pasillo-duda"] .boca {
+  --boca-x: 51;
+  --boca-y: 62;
+  --boca-w: 25;
+  --boca-h: 21;
+  background-image: url("./fondos/pasillo-duda-boca-ancho.png");
+}
+
+.capa[data-tira="pasillo-acusa"] .boca {
+  --boca-x: 90;
+  --boca-y: 55;
+  --boca-w: 24;
+  --boca-h: 24;
+  background-image: url("./fondos/pasillo-acusa-boca-ancho.png");
+}
+
 /* Carga lo que viene antes de que haga falta. */
 main::after {
   content: "";
@@ -563,7 +656,9 @@ main::after {
   background-image:
     url("./fondos/pasillo-ancho.png"),
     url("./fondos/pasillo-duda-ancho.png"),
+    url("./fondos/pasillo-duda-boca-ancho.png"),
     url("./fondos/pasillo-acusa-ancho.png"),
+    url("./fondos/pasillo-acusa-boca-ancho.png"),
     url("./fondos/despacho-ancho.png"),
     url("./fondos/norma-ojos-ancho.png"),
     url("./fondos/norma-boca-ancho.png"),
@@ -590,9 +685,13 @@ main::after {
     url("./fondos/entrada-ancho.png"),
     url("./fondos/puerta-abre-ancho.png"),
     url("./fondos/carla-entra-ancho.png"),
+    url("./fondos/carla-entra-boca-ancho.png"),
     url("./fondos/sofi-entra-ancho.png"),
+    url("./fondos/sofi-entra-boca-ancho.png"),
     url("./fondos/bruno-duda-ancho.png"),
+    url("./fondos/bruno-duda-boca-ancho.png"),
     url("./fondos/bruno-acusa-ancho.png"),
+    url("./fondos/bruno-acusa-boca-ancho.png"),
     url("./fondos/bruno-codo-ancho.png"),
     url("./fondos/bruno-baja-ancho.png");
 }
@@ -791,11 +890,61 @@ main::after {
     background-image: url("./fondos/bruno-baja-alto.png");
   }
 
+  .capa[data-tira="carla-entra"] .boca {
+    --boca-x: 4;
+    --boca-y: 38;
+    --boca-w: 91;
+    --boca-h: 19;
+    background-image: url("./fondos/carla-entra-boca-alto.png");
+  }
+
+  .capa[data-tira="sofi-entra"] .boca {
+    --boca-x: 4;
+    --boca-y: 30;
+    --boca-w: 194;
+    --boca-h: 37;
+    background-image: url("./fondos/sofi-entra-boca-alto.png");
+  }
+
+  .capa[data-tira="bruno-duda"] .boca {
+    --boca-x: 36;
+    --boca-y: 51;
+    --boca-w: 76;
+    --boca-h: 47;
+    background-image: url("./fondos/bruno-duda-boca-alto.png");
+  }
+
+  .capa[data-tira="bruno-acusa"] .boca {
+    --boca-x: 21;
+    --boca-y: 35;
+    --boca-w: 75;
+    --boca-h: 47;
+    background-image: url("./fondos/bruno-acusa-boca-alto.png");
+  }
+
+  .capa[data-tira="pasillo-duda"] .boca {
+    --boca-x: 48;
+    --boca-y: 64;
+    --boca-w: 24;
+    --boca-h: 20;
+    background-image: url("./fondos/pasillo-duda-boca-alto.png");
+  }
+
+  .capa[data-tira="pasillo-acusa"] .boca {
+    --boca-x: 77;
+    --boca-y: 57;
+    --boca-w: 23;
+    --boca-h: 23;
+    background-image: url("./fondos/pasillo-acusa-boca-alto.png");
+  }
+
   main::after {
     background-image:
       url("./fondos/pasillo-alto.png"),
       url("./fondos/pasillo-duda-alto.png"),
+      url("./fondos/pasillo-duda-boca-alto.png"),
       url("./fondos/pasillo-acusa-alto.png"),
+      url("./fondos/pasillo-acusa-boca-alto.png"),
       url("./fondos/despacho-alto.png"),
       url("./fondos/norma-ojos-alto.png"),
       url("./fondos/norma-boca-alto.png"),
@@ -816,9 +965,13 @@ main::after {
       url("./fondos/entrada-alto.png"),
       url("./fondos/puerta-abre-alto.png"),
       url("./fondos/carla-entra-alto.png"),
+      url("./fondos/carla-entra-boca-alto.png"),
       url("./fondos/sofi-entra-alto.png"),
+      url("./fondos/sofi-entra-boca-alto.png"),
       url("./fondos/bruno-duda-alto.png"),
+      url("./fondos/bruno-duda-boca-alto.png"),
       url("./fondos/bruno-acusa-alto.png"),
+      url("./fondos/bruno-acusa-boca-alto.png"),
       url("./fondos/bruno-codo-alto.png"),
       url("./fondos/bruno-baja-alto.png");
   }

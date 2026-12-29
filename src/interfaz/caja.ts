@@ -124,7 +124,7 @@ export function crearCaja(escena: Pick<Escena, "seguir" | "hablar">): Caja {
     for (const pagina of paginas) {
       cortarLaVoz();
       const { de, texto } = pagina;
-      if (de !== "narracion") locucion = crearLocucion(de, texto, sonido, (boca) => escena.hablar(boca && de === "norma"));
+      if (de !== "narracion") locucion = crearLocucion(de, texto, sonido, (boca) => escena.hablar(boca ? de : null));
       const partes = porPartes(pagina, partir(texto, entra()));
       for (const [i, parte] of partes.entries()) {
         const escrito = decir(parte);

@@ -17,6 +17,8 @@ const ENTIENDE: [busca: RegExp, entendio: Partial<Clasificacion>, reaccion: stri
   [/mi hoja|dos manos/i, { pistas: ["ocupada"] }, "Las dos manos ocupadas. Bien."],
   [/no (?:lo |la )?vi|nadie|no s[eé] qui[eé]n/i, { sobreBruno: "lo_cuida" }, "Al menos es honesto."],
   [/bruno|fue [eé]l/i, { sobreBruno: "lo_culpa" }, "Decirlo no alcanza."],
+  // Es lo que se contesta a "¿Seguro que no hiciste nada?".
+  [/jur|hice nada/i, {}, ""],
   [/^no\b|no s[eé]|baño|lavar|me quiero ir|yo no/i, { evade: true }, "Eso no contesta mi pregunta."],
 ];
 
@@ -25,10 +27,10 @@ export const iaSimulada: IA = async ({ mensaje, temas }) => {
   if (mensaje === "sin cupo") throw new SinCupo();
   if (mensaje === "ilegible") return "esto no es lo que se pidió";
 
-  const [, entendio, reaccion] = ENTIENDE.find(([busca]) => busca.test(mensaje)) ?? [null, {}, "Te escucho."];
+  const [, entendio, reaccion] = ENTIENDE.find(([busca]) => busca.test(mensaje)) ?? [null, {}, ""];
   const yaLoDijo: readonly Tema[] = entendio.pistas?.filter((pista) => pista !== "ocupada") ?? [];
   const tema = temas.slice(0, 2).find((candidato) => !yaLoDijo.includes(candidato));
-  return escribirRespuesta([reaccion, tema && charla.preguntas[tema]].filter(Boolean).join(" "), {
+  return escribirRespuesta([reaccion, tema && charla.preguntas[tema]].filter(Boolean).join(" ") || "Ajá.", {
     pistas: [],
     sobreBruno: "nada",
     seCulpa: false,

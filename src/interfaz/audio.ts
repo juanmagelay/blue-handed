@@ -26,6 +26,16 @@ export const sePuedeOir = () => parlantes !== null && !callado && !detenido;
 export const seOye = () => sePuedeOir() && parlantes?.contexto.state === "running";
 export const estaDetenido = () => detenido;
 
+// El sonido nunca frena el juego: si algo falla, se sigue sin eso.
+export function sinFrenar<T>(hacer: () => T): T | null {
+  try {
+    return hacer();
+  } catch (error) {
+    console.warn("Falló un sonido.", error);
+    return null;
+  }
+}
+
 // Cambia un volumen en un instante y no de golpe, que haría un chasquido.
 const llevar = ({ gain }: GainNode, volumen: number, contexto: AudioContext) =>
   gain.setTargetAtTime(volumen, contexto.currentTime, 0.01);
@@ -68,9 +78,11 @@ export function despertar(): void {
 
 export function callar(si: boolean): void {
   callado = si;
-  if (!salida || !parlantes) return;
-  avisarAlTelefono();
-  llevar(salida, si ? 0 : 1, parlantes.contexto);
+  sinFrenar(() => {
+    if (!salida || !parlantes) return;
+    avisarAlTelefono();
+    llevar(salida, si ? 0 : 1, parlantes.contexto);
+  });
 }
 
 // Si se cambia de pestaña, todo queda donde estaba.
@@ -83,13 +95,15 @@ export function pausar(si: boolean): void {
 export function silenciar(si: boolean): void {
   if (detenido === si) return;
   detenido = si;
-  if (!parlantes || !escenario) return;
-  const { contexto } = parlantes;
-  llevar(escenario, si ? 0 : 1, contexto);
-  if (!si) return;
-  llevar(parlantes.ruidos, 0, contexto);
-  parlantes.ruidos = new GainNode(contexto, { gain: 1 });
-  parlantes.ruidos.connect(escenario);
+  sinFrenar(() => {
+    if (!parlantes || !escenario) return;
+    const { contexto } = parlantes;
+    llevar(escenario, si ? 0 : 1, contexto);
+    if (!si) return;
+    llevar(parlantes.ruidos, 0, contexto);
+    parlantes.ruidos = new GainNode(contexto, { gain: 1 });
+    parlantes.ruidos.connect(escenario);
+  });
 }
 
 // Cuando alguien habla, lo de fondo baja. Vuelve de a poco cuando se calla.

@@ -23,6 +23,20 @@ export type Tira =
   | "bruno-codo"
   | "bruno-baja";
 
+// Bruno en el pasillo, según cómo está.
+export type TiraDelPasillo = "pasillo-duda" | "pasillo-acusa";
+
+// Quién dice algo mientras se lo ve, y en qué tira. Los demás movimientos son sin hablar.
+const HABLAN: Partial<Record<Tira | TiraDelPasillo, "bruno" | "sofi" | "seno">> = {
+  "pasillo-duda": "bruno",
+  "pasillo-acusa": "bruno",
+  "bruno-duda": "bruno",
+  "bruno-acusa": "bruno",
+  "sofi-entra": "sofi",
+  "carla-entra": "seno",
+};
+export const boca = (tira: Tira | TiraDelPasillo) => HABLAN[tira] ?? null;
+
 export interface Capa {
   tira: Tira;
   // Cuándo empieza a moverse, en segundos. Si ya estaba ahí, nada.

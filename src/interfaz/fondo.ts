@@ -1,5 +1,5 @@
 import type { Capa, Fundido } from "../sonido/mezclas";
-import { alDespertar, losParlantes } from "./audio";
+import { alDespertar, losParlantes, sinFrenar, type Parlantes } from "./audio";
 import { alLlegar, muestra, type Muestra } from "./muestras";
 
 // Lo que suena sin parar mientras pasa otra cosa. Se pide qué se tiene que oír, y lo demás se va solo.
@@ -49,23 +49,23 @@ alLlegar(() => acomodar());
 function acomodar(): void {
   const parlantes = losParlantes();
   if (!parlantes) return;
-  const { contexto, fondo } = parlantes;
+  for (const [capa, hecha] of Object.entries(CAPAS) as [Capa, Hecha][]) sinFrenar(() => llevar(capa, hecha, parlantes));
+}
+
+function llevar(capa: Capa, hecha: Hecha, { contexto, fondo }: Parlantes): void {
   const ahora = contexto.currentTime;
-  for (const [capa, hecha] of Object.entries(CAPAS) as [Capa, Hecha][]) {
-    const quiere = (pedido.mezcla[capa] ?? 0) * hecha.volumen;
-    let suena = suenan.get(capa);
-    if (!suena) {
-      const lista = quiere ? muestra(hecha.muestra) : null;
-      if (!lista) continue;
-      suena = empezar(capa, hecha, lista, contexto, fondo);
-    }
-    if (suena.a === quiere) continue;
-    fundir(suena, quiere, ahora, pedido.tarda);
-    if (quiere) continue;
-    // Se termina de ir sola. Si la vuelven a pedir, empieza otra.
-    suena.fuente.stop(ahora + pedido.tarda + 0.05);
-    suenan.delete(capa);
+  const quiere = (pedido.mezcla[capa] ?? 0) * hecha.volumen;
+  let suena = suenan.get(capa);
+  if (!suena) {
+    const lista = quiere ? muestra(hecha.muestra) : null;
+    if (!lista) return;
+    suena = empezar(capa, hecha, lista, contexto, fondo);
   }
+  if (suena.a === quiere) return;
+  // Se termina de ir sola. Si la vuelven a pedir, empieza otra.
+  if (!quiere) suenan.delete(capa);
+  fundir(suena, quiere, ahora, pedido.tarda);
+  if (!quiere) suena.fuente.stop(ahora + pedido.tarda + 0.05);
 }
 
 function empezar(capa: Capa, { vuelve, pared }: Hecha, lista: AudioBuffer, contexto: AudioContext, fondo: GainNode): Sonando {

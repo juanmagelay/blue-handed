@@ -42,7 +42,7 @@ export const siluetaDespues: Record<Actitud, string> = {
 export const preguntas: Record<Tema, string> = {
   manos: "¿Y por qué tenés las manos azules?",
   huellas: "¿Qué hiciste con la hoja de Bruno?",
-  pelea: "¿Cómo se llevaban ustedes dos antes de esto?",
+  pelea: "¿Seguro que no hiciste nada?",
   ultimo: "¿Qué fue lo último que viste?",
 };
 

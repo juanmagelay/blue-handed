@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { entrar, ruidosAlEntrar, type Acto, type Capa, type Tira } from "../src/cinematica/entradas";
+import { boca, entrar, ruidosAlEntrar, type Acto, type Capa, type Tira } from "../src/cinematica/entradas";
 import type { Actitud, Final } from "../src/reglas/tipos";
 import { contarFinal } from "../src/textos/es/finales";
 
@@ -15,6 +15,25 @@ function ver(id: Final["id"], bruno: Actitud, testigo = false): string[] {
 }
 
 describe("quién entra en cada final", () => {
+  it("el que habla en la puerta está a la vista y mueve la boca", () => {
+    const hablaron = new Set<string>();
+    for (const id of ["A1", "A2", "B1", "B2", "C"] as const) {
+      for (const bruno of ["duda", "acusa"] as const) {
+        for (const testigo of [false, true]) {
+          let estan: Tira[] = [];
+          for (const { acto, de } of contarFinal({ id, bruno, testigo, libretas: { juli: null, bruno: null } }).parrafos) {
+            if (!acto || acto === "repeticion") continue;
+            estan = entrar(estan, acto).map(({ tira }) => tira);
+            if (!de) continue;
+            expect(estan.filter((tira) => boca(tira) === de)).toHaveLength(1);
+            hablaron.add(de);
+          }
+        }
+      }
+    }
+    expect([...hablaron].toSorted()).toEqual(["bruno", "seno", "sofi"]);
+  });
+
   it("A: Bruno solo, o Bruno acusando y después Sofi con la seño", () => {
     expect(ver("A1", "duda")).toEqual(["bruno-duda"]);
     expect(ver("A2", "acusa")).toEqual(["bruno-acusa", "carla-entra sofi-entra bruno-acusa", "aula"]);

@@ -1,5 +1,5 @@
 import type { Ruido, Suena } from "../cinematica/ruidos";
-import { estaDetenido, hacerLugar, losParlantes } from "./audio";
+import { estaDetenido, hacerLugar, losParlantes, sinFrenar } from "./audio";
 import { muestra } from "./muestras";
 import { grabada } from "./voces";
 
@@ -20,7 +20,8 @@ export function crearSonido(): Sonido {
   let canal: GainNode | null = null;
   let conectado: GainNode | null = null;
 
-  const tocar = (ruidos: readonly Suena[]) => {
+  const tocar = (ruidos: readonly Suena[]) => void sinFrenar(() => preparar(ruidos));
+  const preparar = (ruidos: readonly Suena[]) => {
     const parlantes = losParlantes();
     if (!parlantes || estaDetenido()) return;
     const { contexto, ruidos: salida } = parlantes;
@@ -44,8 +45,9 @@ export function crearSonido(): Sonido {
       const contexto = losParlantes()?.contexto;
       if (!canal || !contexto) return;
       // Baja en un instante y no de golpe, que haría un chasquido.
-      canal.gain.setTargetAtTime(0, contexto.currentTime, 0.02);
+      const { gain } = canal;
       canal = null;
+      sinFrenar(() => gain.setTargetAtTime(0, contexto.currentTime, 0.02));
     },
   };
 }

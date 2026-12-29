@@ -5,7 +5,7 @@ import llanto from "../voz/grabadas/llanto.paq?url";
 import pasillo from "../voz/grabadas/pasillo.paq?url";
 import { claveDe } from "../voz/oraciones";
 import { desempaquetar, HZ, type Paquete, type Sonido } from "../voz/paquete";
-import { dejarLugar, hacerLugar, losParlantes } from "./audio";
+import { dejarLugar, hacerLugar, losParlantes, sinFrenar } from "./audio";
 import { enVivo } from "./voz-de-norma";
 
 // Las voces de los personajes. Lo que ya está escrito viene preparado, y se baja un rato antes de que haga falta.
@@ -57,7 +57,8 @@ async function bajar(): Promise<void> {
 }
 
 // Una voz ya lista, si llegó. Recién acá se descomprime.
-export function grabada(clave: string): Voz | null {
+export const grabada = (clave: string): Voz | null => sinFrenar(() => buscar(clave));
+function buscar(clave: string): Voz | null {
   const lista = armadas.get(clave);
   if (lista) return lista;
   for (const paquete of abiertos) {
@@ -81,7 +82,7 @@ export function vozDe({ quien, oracion }: Fija): Voz | "en camino" | null {
   const lista = grabada(clave);
   if (lista || quien !== "norma") return lista;
   const dicha = enVivo(oracion);
-  return dicha && dicha !== "en camino" ? armar(clave, dicha) : dicha;
+  return dicha && dicha !== "en camino" ? sinFrenar(() => armar(clave, dicha)) : dicha;
 }
 
 // Si no está escrita de antes, se empieza a preparar.
@@ -96,7 +97,9 @@ export interface Sonando {
   cortar(): void;
 }
 
-export function sonarVoz({ lista }: Voz): Sonando | null {
+// Si no puede sonar, no devuelve nada y siguen las sílabas.
+export const sonarVoz = (voz: Voz): Sonando | null => sinFrenar(() => empezar(voz));
+function empezar({ lista }: Voz): Sonando | null {
   const parlantes = losParlantes();
   if (!parlantes) return null;
   const { contexto, ruidos } = parlantes;
@@ -111,10 +114,12 @@ export function sonarVoz({ lista }: Voz): Sonando | null {
     cortar() {
       const ahora = contexto.currentTime;
       if (ahora >= desde + lista.duration) return;
-      // Baja en un instante y no de golpe, que haría un chasquido.
-      volumen.gain.setTargetAtTime(0, ahora, 0.02);
-      fuente.stop(ahora + 0.15);
-      dejarLugar();
+      sinFrenar(() => {
+        // Baja en un instante y no de golpe, que haría un chasquido.
+        volumen.gain.setTargetAtTime(0, ahora, 0.02);
+        fuente.stop(ahora + 0.15);
+        dejarLugar();
+      });
     },
   };
 }

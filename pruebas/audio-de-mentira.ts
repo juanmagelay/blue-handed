@@ -1,11 +1,17 @@
 // Un audio sin parlantes: anota qué suena, cuándo y a qué volumen, con un reloj que se adelanta a mano.
 
+// Como un navegador: un número que no es un número corta todo.
+const numero = (...valores: (number | undefined)[]) => {
+  for (const valor of valores) if (valor !== undefined && !Number.isFinite(valor)) throw new TypeError("No es un número.");
+};
+
 type Evento = { que: "pone" | "lleva" | "tiende"; valor: number; cuando: number; ritmo: number };
 
 class Perilla {
   private eventos: Evento[] = [];
   constructor(public value: number) {}
   private sumar(que: Evento["que"], valor: number, cuando: number, ritmo = 0) {
+    numero(valor, cuando, ritmo);
     if (cuando < reloj.ahora - 1e-6) throw new Error("Pide algo para un momento que ya pasó.");
     this.olvidar();
     this.eventos.push({ que, valor, cuando, ritmo });
@@ -25,6 +31,7 @@ class Perilla {
     this.sumar("tiende", valor, cuando, ritmo);
   }
   cancelScheduledValues(desde: number) {
+    numero(desde);
     this.eventos = this.eventos.filter(({ cuando }) => cuando < desde);
   }
   // Lo que ya pasó se resume en cuánto vale ahora y hacia dónde iba.
@@ -69,7 +76,8 @@ class Nodo {
   gain: Perilla;
   frequency = new Perilla(0);
   private sale: Nodo | object | null = null;
-  constructor(_: unknown, opciones: { gain?: number } = {}) {
+  constructor(_: unknown, opciones: { gain?: number; frequency?: number } = {}) {
+    numero(opciones.gain, opciones.frequency);
     this.gain = new Perilla(opciones.gain ?? 1);
   }
   connect<T extends object>(otro: T): T {
@@ -94,7 +102,10 @@ export class Fuente extends Nodo {
   constructor(_: unknown, readonly opciones: { buffer?: { duration: number }; loop?: boolean } = {}) {
     super(_);
   }
-  start(cuando: number, _desde = 0, dura?: number) {
+  start(cuando: number, desde = 0, dura?: number) {
+    numero(cuando, desde, dura);
+    if (desde < 0) throw new RangeError("Empieza antes del principio.");
+    if (this.desde !== Infinity) throw new Error("Ya había empezado.");
     if (cuando < reloj.ahora - 1e-6) throw new Error("Empieza en un momento que ya pasó.");
     this.desde = cuando;
     if (dura !== undefined) this.hasta = cuando + dura;
@@ -102,6 +113,8 @@ export class Fuente extends Nodo {
     fuentes.push(this);
   }
   stop(cuando: number) {
+    numero(cuando);
+    if (this.desde === Infinity) throw new Error("Todavía no empezó.");
     this.hasta = Math.min(this.hasta, cuando);
   }
   addEventListener(_: string, hacer: () => void) {
