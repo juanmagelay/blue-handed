@@ -131,7 +131,9 @@ describe("no sé, varias veces seguidas", () => {
   it("con el tercero, si Bruno la acusa, entra Sofi, aclara y Norma le vuelve a creer", () => {
     const { partida, sucesos } = correr("acusa", NO_SE, NO_SE, NO_SE);
     expect(sucesos).toContainEqual({ tipo: "norma", frase: "que_pase_bruno" });
-    expect(partida).toMatchObject({ confianza: 100, final: { id: "A2", libretas: { juli: null, bruno: null } } });
+    expect(partida).toMatchObject({ confianza: 100, final: { id: "A2", sinSaber: true, libretas: { juli: null, bruno: null } } });
+    // Con dos, o con una explicación en el medio, es el final de siempre.
+    expect(correr("acusa", NO_SE, NO_SE, NO_VIO).partida.final).not.toHaveProperty("sinSaber");
   });
 
   it("con el tercero, si Bruno tampoco sabe, nadie lo aclara y citan a los padres", () => {

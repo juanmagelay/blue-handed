@@ -48,6 +48,19 @@ const REPETICION = mientras(
 
 const EN_EL_AULA = "En el aula, la seño habla delante de todos.";
 
+const DEVUELVE = "Norma les devuelve las dos libretas, cerradas.";
+const EJEMPLO: (string | Parrafo)[] = [
+  DEVUELVE,
+  EN_EL_AULA,
+  { de: "seno", texto: "Juli dijo la verdad, aunque no le convenía. Es un ejemplo para todos." },
+  "Todos aplauden menos Bruno, que quería que te castigaran. Se queda de brazos cruzados frente a su hoja arruinada.",
+];
+const NO_SE_Y_NO_SE: Parrafo = {
+  de: "norma",
+  texto: "No sé, no sé, y más no sé. Acá están sus libretas.",
+  seVe: DEVUELVE,
+};
+
 export function contarFinal(final: Final): { titulo: string; parrafos: Parrafo[] } {
   const aclaracion = final.testigo ? [ACLARACION] : [];
   const contar = (titulo: string, ...partes: (string | Parrafo)[]) => ({
@@ -60,7 +73,7 @@ export function contarFinal(final: Final): { titulo: string; parrafos: Parrafo[]
       return contar(
         GANASTE,
         BRUNO_NO_SABE,
-        "Norma les devuelve las dos libretas, cerradas.",
+        DEVUELVE,
         "Limpian el aula juntos y Bruno te hace lugar en la mesa.",
       );
     case "A2":
@@ -69,10 +82,8 @@ export function contarFinal(final: Final): { titulo: string; parrafos: Parrafo[]
         brunoAcusa("¡Fue ella! ¡Me arruinó todo el trabajo!"),
         mientras("sofi_y_la_seno", "Detrás llega Sofi con la seño."),
         REPETICION,
-        "Norma les devuelve las dos libretas, cerradas.",
-        EN_EL_AULA,
-        { de: "seno", texto: "Juli dijo la verdad, aunque no le convenía. Es un ejemplo para todos." },
-        "Todos aplauden menos Bruno, que quería que te castigaran. Se queda de brazos cruzados frente a su hoja arruinada.",
+        // Después de tres "no sé", no es un ejemplo para nadie.
+        ...(final.sinSaber ? [NO_SE_Y_NO_SE] : EJEMPLO),
       );
     case "B1":
       return contar(

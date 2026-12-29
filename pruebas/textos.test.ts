@@ -27,6 +27,14 @@ describe("textos en español", () => {
     }
   });
 
+  it("si Juli solo dijo no sé, nadie la pone de ejemplo", () => {
+    expect(contado({ id: "A2", bruno: "acusa" })).toContain("Es un ejemplo para todos.");
+    const corto = contarFinal(final({ id: "A2", bruno: "acusa", sinSaber: true }));
+    expect(corto.titulo).toBe("Ganaste");
+    expect(corto.parrafos.at(-1)).toMatchObject({ de: "norma", texto: "No sé, no sé, y más no sé. Acá están sus libretas." });
+    expect(corto.parrafos.map(({ texto }) => texto).join(" ")).not.toMatch(/ejemplo|aula|aplauden/);
+  });
+
   it("el final C cambia según la actitud de Bruno", () => {
     expect(contado({ id: "C", bruno: "duda" })).toContain("se mira el codo");
     expect(contado({ id: "C", bruno: "acusa" })).toContain("baja la mano");

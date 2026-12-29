@@ -82,6 +82,8 @@ export interface Final {
   id: IdFinal;
   bruno: Actitud;
   testigo: boolean;
+  // Juli dijo "no sé" hasta que se terminó la charla, y Sofi lo aclaró por ella.
+  sinSaber?: true;
   // Sin nota, la libreta queda cerrada.
   libretas: { juli: NotaJuli | null; bruno: NotaBruno | null };
 }

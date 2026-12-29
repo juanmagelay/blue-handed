@@ -148,7 +148,11 @@ export function jugar(anterior: Partida, lectura: Lectura): Turno {
     // Si dijo "fui yo" y cambia de tema, la mentira queda en pie.
     if (partida.seCulpo && lectura.evade && lectura.sobreBruno === "nada") return desenlace("sacrificio");
     // Juli no sabe. Si Bruno la acusa, entra Sofi y aclara. Si él tampoco sabe, nadie lo aclara.
-    if (partida.sinSaber >= NO_SE_TERMINA && partida.bruno === "duda") {
+    if (partida.sinSaber >= NO_SE_TERMINA) {
+      if (partida.bruno === "acusa") {
+        sucesos.push({ tipo: "norma", frase: "que_pase_bruno" });
+        return cerrar({ ...finalDe(partida, "defiende"), sinSaber: true });
+      }
       partida.confianza = MINIMO;
       sucesos.push({ tipo: "norma", frase: "se_termino" });
       return corte("no_explica", "no_explico");

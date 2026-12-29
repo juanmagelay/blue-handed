@@ -31,8 +31,8 @@ export function frasesFijas(): Record<NombreDePaquete, Fija[]> {
   ];
   const contados = FINALES.flatMap((id) =>
     ACTITUDES.flatMap((bruno) =>
-      [true, false].flatMap((testigo) => {
-        const final: Final = { id, bruno, testigo, libretas: { juli: null, bruno: null } };
+      [{ testigo: true }, { testigo: false }, { testigo: false, sinSaber: true as const }].flatMap((caso) => {
+        const final: Final = { id, bruno, ...caso, libretas: { juli: null, bruno: null } };
         return finales.contarFinal(final).parrafos;
       }),
     ),
