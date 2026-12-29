@@ -10,7 +10,6 @@ export const inicio = {
 
 // Títulos de cada lugar. Solo los dice el lector de pantalla.
 export const lugares = {
-  aula: "En el aula",
   pasillo: "En el pasillo",
   despacho: "El despacho de Norma",
 };
@@ -36,10 +35,12 @@ export const indicadores = {
   titulo: "Cómo venís",
   confianza: "Confianza de Norma",
   amistad: "Amistad con Bruno",
-  recorrido: (desde: string, hasta: string) => `De ${desde} a ${hasta}`,
 };
 
-export const personajes = { norma: "Norma", juli: "Juli", bruno: "Bruno" };
+export const personajes = { norma: "Norma", juli: "Juli", bruno: "Bruno", sofi: "Sofi", seno: "La seño" };
+
+// El botón que apaga y prende los ruidos.
+export const sonido = "Sonido";
 
 // Se lee en voz alta como "Norma confía más" o "Bruno se aleja un poco".
 export const signos = {

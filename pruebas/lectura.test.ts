@@ -183,6 +183,7 @@ describe("insultos claros, aunque la IA no los marque", () => {
     "bruno es un mentiroso",
     "es injusta",
     "la pintura es una mierda",
+    "el acrílico es una mierda",
     "tiré la basura",
     "yo no le dije idiota",
     "bruno dice que soy una tonta",

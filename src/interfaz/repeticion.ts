@@ -1,5 +1,4 @@
-import { GOLPE } from "../cinematica/accidente";
-import { carasEn, DESDE_SOFI, REPETICION } from "../cinematica/planos";
+import { carasEn, DESDE_SOFI, REPETICION, RUIDOS } from "../cinematica/planos";
 import { contarSegundos, crearProyector, CUADROS, sinMovimiento } from "./proyector";
 import { crearSonido } from "./sonido";
 
@@ -22,16 +21,16 @@ export function repetir(): Repeticion {
 
   const sonido = crearSonido();
   let cortada = false;
-  let sono = false;
   let cuadro = -1;
   dibujar(REPETICION.desde);
+  const { desde, hasta } = REPETICION;
+  // Lo mismo que se oyó la primera vez. Sin las voces: ya habían terminado.
+  sonido.tocar(
+    RUIDOS.filter(({ cuando }) => cuando >= desde && cuando < hasta).map(({ cuando, ruido }) => ({ cuando: cuando - desde, ruido })),
+  );
   contarSegundos((segundos) => {
     if (cortada) return false;
     const t = Math.min(REPETICION.hasta, REPETICION.desde + segundos);
-    if (!sono && t >= GOLPE) {
-      sono = true;
-      sonido.sonar("golpe");
-    }
     const nuevo = Math.floor(t * CUADROS);
     if (nuevo !== cuadro) {
       cuadro = nuevo;

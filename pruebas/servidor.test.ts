@@ -205,6 +205,10 @@ describe("respuesta del modelo", () => {
     });
   });
 
+  it("Directora va siempre con mayúscula, aunque el modelo no la ponga", () => {
+    expect(leerRespuesta(JSON.stringify({ respuesta: "Soy la directora, Juli." }))!.respuesta).toBe("Soy la Directora, Juli.");
+  });
+
   it("limpia el texto de Norma", () => {
     const leer = (texto: string) => leerRespuesta(dice(texto))?.respuesta;
     expect(leer("Mirá \u2014 no sé.\n<b>Bien</b> 🙂")).toBe("Mirá, no sé. b Bien /b");

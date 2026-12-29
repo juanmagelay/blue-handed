@@ -1,6 +1,7 @@
 import type { Acto } from "../cinematica/entradas";
+import { pasos, type Suena } from "../cinematica/ruidos";
 import { limitar, MAXIMO, MINIMO } from "../reglas/puntos";
-import type { Actitud, Escena, Partida, Suceso, Turno } from "../reglas/tipos";
+import type { Actitud, Escena, Final, Partida, Suceso, Turno } from "../reglas/tipos";
 import { charla, interfaz } from "../textos";
 
 export type Tono = "positivo" | "negativo" | "neutro";
@@ -79,9 +80,11 @@ export function describir(quien: "norma" | "bruno", cambio: number): string {
   return [nombre, cambio > 0 ? textos.sube : textos.baja, interfaz.signos.intensidad[fuerza]].filter(Boolean).join(" ");
 }
 
+export type Hablante = "norma" | "bruno" | "sofi" | "seno";
+
 // Lo que entra en la caja de diálogo de una vez.
 export interface Pagina {
-  de: "norma" | "bruno" | "narracion";
+  de: Hablante | "narracion";
   texto: string;
   // Lo que se ve mientras se lee, si no está en el texto. Es para el lector de pantalla.
   seVe?: string;
@@ -93,6 +96,8 @@ export interface Pagina {
   acto?: Acto;
   // Si Norma hace algo con las manos. Se ve recién cuando se cuenta.
   gesto?: GestoDeManos;
+  // Lo que se oye. Se corta al pasar de página.
+  suena?: readonly Suena[];
 }
 
 // Bruno se mueve detrás de la puerta mientras Norma habla. Nadie lo cuenta: se ve y se oye.
@@ -111,7 +116,7 @@ export function enElDespacho(bruno: Actitud): Pagina[] {
   const [saludo, afuera, pedido] = charla.apertura;
   return [
     // La vista empieza en las libretas y sube hasta Norma.
-    { de: "narracion", texto: charla.entrada, mira: "norma" },
+    { de: "narracion", texto: charla.entrada, mira: "norma", suena: [{ cuando: 0, ruido: "puerta" }, ...pasos(0.5, 3)] },
     { de: "norma", texto: saludo },
     conBrunoAtras(afuera, bruno, charla.silueta[bruno]),
     { de: "norma", texto: pedido },
@@ -120,6 +125,34 @@ export function enElDespacho(bruno: Actitud): Pagina[] {
 
 // La lapicera y la mano sobre la libreta.
 export type GestoDeManos = Exclude<Escena, "silueta" | "timbre">;
+
+// La tapa salta en la mitad del movimiento y cierra al final.
+const RUIDO_DE_MANOS: Record<GestoDeManos, readonly Suena[]> = {
+  destapa: [{ cuando: 0.75, ruido: "destapa" }],
+  tapa: [{ cuando: 1.05, ruido: "tapa" }],
+  apoya_mano: [{ cuando: 0.15, ruido: "mano" }],
+  saca_mano: [],
+};
+
+// Mientras Norma piensa, se oye el reloj de la pared. Alcanza para medio minuto.
+export const RELOJ: readonly Suena[] = Array.from({ length: 60 }, (_, i) => ({
+  cuando: 0.6 + i * 0.5,
+  ruido: i % 2 ? "tac" : "tic",
+}));
+
+// El resultado y, si Norma citó a los padres, el cuaderno que se abre y la lapicera.
+// Va a la par de lo que se ve: el de Bruno se abre después.
+export function ruidosDelResultado({ libretas: { juli, bruno } }: Final): Suena[] {
+  const cuaderno = (abre: number): Suena[] => [
+    { cuando: abre, ruido: "hoja" },
+    ...Array.from({ length: 12 }, (_, i): Suena => ({ cuando: abre + 1.3 + i * 0.15, ruido: "trazo" })),
+  ];
+  return [
+    { cuando: 0, ruido: juli ? "perdiste" : "ganaste" },
+    ...(juli ? cuaderno(0.5) : []),
+    ...(bruno ? cuaderno(1.4) : []),
+  ];
+}
 
 export interface Reaccion {
   entendido: string;
@@ -164,8 +197,18 @@ export function contar(
       case "escena":
         // Va con lo que dice Norma.
         if (suceso.escena === "silueta") return [];
-        if (suceso.escena === "timbre") return [{ de: "narracion", texto: charla.escenas.timbre }];
-        return [{ de: "narracion", texto: charla.escenas[suceso.escena], mira: "escritorio", gesto: suceso.escena }];
+        if (suceso.escena === "timbre") {
+          return [{ de: "narracion", texto: charla.escenas.timbre, suena: [{ cuando: 0, ruido: "timbre" }] }];
+        }
+        return [
+          {
+            de: "narracion",
+            texto: charla.escenas[suceso.escena],
+            mira: "escritorio",
+            gesto: suceso.escena,
+            suena: RUIDO_DE_MANOS[suceso.escena],
+          },
+        ];
       // Los signos van en los indicadores, y el final tiene su propio momento.
       case "signos":
       case "final":
@@ -209,9 +252,9 @@ function dondeCortar(texto: string, entra: (texto: string) => boolean): number {
   return coma > espacio / 2 ? coma : espacio;
 }
 
-// Lo que ocupa varias páginas. Bruno se mueve una sola vez, en la primera.
-export const porPartes = ({ seVe, silueta, ...pagina }: Pagina, partes: readonly string[]): Pagina[] =>
-  partes.map((texto, i) => ({ ...pagina, texto, ...(i === 0 && { seVe, silueta }) }));
+// Lo que ocupa varias páginas. Lo que se mueve o suena va una sola vez, en la primera.
+export const porPartes = ({ seVe, silueta, suena, ...pagina }: Pagina, partes: readonly string[]): Pagina[] =>
+  partes.map((texto, i) => ({ ...pagina, texto, ...(i === 0 && { seVe, silueta, suena }) }));
 
 // Separa lo que se lee de lo último que preguntó Norma, que queda a la vista mientras se contesta.
 export function hastaLaPregunta(lineas: readonly Pagina[]): { paginas: Pagina[]; pregunta: Pagina } {
@@ -228,14 +271,17 @@ export const narrar = (textos: readonly string[]): Pagina[] => textos.map((texto
 export interface Parrafo {
   texto: string;
   acto?: Acto;
+  // Si lo dice alguien, y qué hace mientras tanto.
+  de?: Hablante;
+  seVe?: string;
 }
 
 // Cuando alguien entra, ya no queda nadie detrás del vidrio. Si Norma cortó la charla, Bruno sigue ahí.
 export const narrarElFinal = (parrafos: readonly Parrafo[]): Pagina[] =>
-  parrafos.map(({ texto, acto }) =>
+  parrafos.map(({ acto, de, ...lo }): Pagina =>
     acto
-      ? { de: "narracion", texto, acto, mira: acto === "repeticion" ? "aula" : "puerta", silueta: "nadie" }
-      : { de: "narracion", texto, mira: "norma" },
+      ? { ...lo, de: de ?? "narracion", acto, mira: acto === "repeticion" ? "aula" : "puerta", silueta: "nadie" }
+      : { ...lo, de: de ?? "narracion", mira: "norma" },
   );
 
 // Las reglas cuentan de -100 a 100. En pantalla se ve de 0% a 100%.

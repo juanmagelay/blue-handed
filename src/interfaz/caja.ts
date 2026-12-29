@@ -3,7 +3,8 @@ import { LARGO_MENSAJE } from "../red/tipos";
 import { interfaz, sugeridas } from "../textos";
 import { boton, crear } from "./crear";
 import type { Escena } from "./escena";
-import { letrasDichas, partir, porPartes, tiempoDeHabla, type Pagina } from "./guion";
+import { letrasDichas, partir, porPartes, RELOJ, tiempoDeHabla, type Pagina } from "./guion";
+import { crearSonido } from "./sonido";
 
 export type Eleccion = { sugerida: IdSugerida } | { mensaje: string };
 
@@ -29,6 +30,9 @@ export interface Caja {
   vaciar(): void;
 }
 
+// Cada cuánto se oye una sílaba mientras se escribe lo que dice alguien, en milisegundos.
+const SILABA = 130;
+
 // La escena acompaña cada página que se muestra.
 export function crearCaja(escena: Pick<Escena, "seguir" | "callar">): Caja {
   const linea = crear("div", { class: "linea", "aria-live": "polite" });
@@ -46,6 +50,7 @@ export function crearCaja(escena: Pick<Escena, "seguir" | "callar">): Caja {
   // El primer toque termina de escribir lo que se está diciendo. El siguiente pasa la página.
   let completar: (() => void) | null = null;
   let pasar: (() => void) | null = null;
+  const sonido = crearSonido();
   dialogo.addEventListener("click", () => (completar ?? pasar)?.());
   // Dejar apretada una tecla no saltea la charla.
   dialogo.addEventListener("keydown", (evento) => {
@@ -78,10 +83,17 @@ export function crearCaja(escena: Pick<Escena, "seguir" | "callar">): Caja {
       await new Promise<void>((listo) => {
         completar = listo;
         const desde = performance.now();
+        let silabas = 0;
         const seguir = () => {
           if (completar !== listo) return;
           const pasaron = performance.now() - desde;
-          mostrar(letrasDichas(texto, pasaron));
+          const letras = letrasDichas(texto, pasaron);
+          mostrar(letras);
+          // En los espacios y los signos se calla.
+          if (pasaron >= silabas * SILABA && /\p{L}/u.test(texto[letras - 1] ?? "")) {
+            silabas = Math.floor(pasaron / SILABA) + 1;
+            sonido.sonar(`voz_${de}`);
+          }
           if (pasaron < tiempoDeHabla(texto)) requestAnimationFrame(seguir);
           else listo();
         };
@@ -118,6 +130,7 @@ export function crearCaja(escena: Pick<Escena, "seguir" | "callar">): Caja {
         if (sigue && pagina === paginas.at(-1) && i === partes.length - 1) break;
         await new Promise<void>((listo) => (pasar = listo));
         pasar = null;
+        sonido.sonar("pasa");
       }
     }
     pie.replaceChildren();
@@ -129,7 +142,11 @@ export function crearCaja(escena: Pick<Escena, "seguir" | "callar">): Caja {
 
     async preguntar(pregunta, { sugeridas: ids, escribir, borrador }) {
       await leer([pregunta], true);
-      return new Promise((elegir) => {
+      return new Promise((listo) => {
+        const elegir = (eleccion: Eleccion) => {
+          sonido.sonar("elige");
+          listo(eleccion);
+        };
         const sugerencias = ids.map((id) => boton(sugeridas[id].juli, "sugerencia", () => elegir({ sugerida: id })));
         const campo = escribir ? crearCampo(borrador, (mensaje) => elegir({ mensaje })) : null;
         const chat = crear(
@@ -152,7 +169,10 @@ export function crearCaja(escena: Pick<Escena, "seguir" | "callar">): Caja {
       dialogo.classList.toggle("vacio", !texto);
       pie.replaceChildren();
       return new Promise((listo) => {
-        const opcion = boton(nombre, "principal", listo);
+        const opcion = boton(nombre, "principal", () => {
+          sonido.sonar("elige");
+          listo();
+        });
         // Sin nada que leer, el botón va solo.
         poner(
           aviso
@@ -170,7 +190,7 @@ export function crearCaja(escena: Pick<Escena, "seguir" | "callar">): Caja {
     },
 
     esperar(texto) {
-      void decir({ de: "narracion", texto, mira: "norma" });
+      void decir({ de: "narracion", texto, mira: "norma", suena: RELOJ });
       pie.replaceChildren(crear("span", { class: "esperando", "aria-hidden": "true" }));
       // El chat queda donde estaba, pero no se puede usar.
       respuestas.classList.add("en-espera");

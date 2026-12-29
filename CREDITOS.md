@@ -12,6 +12,7 @@
 | `src/interfaz/fuentes/PixelOperator.ttf` | Jayvee Enaguas (HarvettFox96) | dafont.com/pixel-operator.font, versión del 4/10/2018 | CC0 1.0 | Ninguno |
 | `src/interfaz/fondos/aula-*.png`, `pasillo-ancho.png`, `pasillo-alto.png`, `despacho-*.png`, `entrada-*.png` y `puerta-abre-*.png` | Modelos 3D de geneshokai | itch.io, geneshokai.itch.io/after-school-classroom-psx | **No es CC0.** Licencia propia: permite usar imágenes hechas con los modelos en juegos gratis o pagos, y prohíbe redistribuir los modelos | Son imágenes ya dibujadas. Las piezas se reacomodaron para armar el pasillo, el despacho y la puerta abierta. La luz, el encuadre, la puerta, la hoja pintada y el frasco son propios |
 | `src/interfaz/dibujos/` | Hechos para este juego | Propios | Propia | No aplica |
+| Los sonidos, en `src/interfaz/sonido.ts` | Hechos para este juego | Propios | Propia | Se arman por código en el momento. No usan grabaciones |
 | `src/interfaz/fondos/`, los cuadernos, la mano de Norma, las manos de Juli y la lapicera | Hechos para este juego | Propios | Propia | La tapa se inspira en los cuadernos de comunicaciones de las escuelas argentinas. No usa imágenes ni marcas de ninguno |
 
 CC0 no obliga a dar crédito. Se da igual.

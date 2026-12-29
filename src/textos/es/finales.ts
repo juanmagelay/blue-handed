@@ -3,17 +3,29 @@ import type { Final, NotaBruno, NotaJuli } from "../../reglas/tipos";
 
 const GANASTE = "Ganaste";
 const PERDISTE = "Perdiste";
-const MENTISTE = "«Mentiste para cuidar a un compañero», dice Norma. «Sigue siendo mentira». Y escribe en tu libreta.";
-// Solo si Juli dijo que alguien se lo había contado.
-const ACLARACION =
-  "La seño aclara: «Los traje directo. Desde que se derramó la pintura, nadie habló con nadie».";
 
-// Lo que se lee, y qué se ve mientras tanto si alguien entra.
+// Lo que se lee, y qué se ve mientras tanto si alguien entra. Si lo dice alguien, va con su nombre.
 interface Parrafo {
   texto: string;
   acto?: Acto;
+  de?: "norma" | "bruno" | "sofi" | "seno";
+  // Lo que hace quien habla se ve. Solo lo dice el lector de pantalla.
+  seVe?: string;
 }
 const mientras = (acto: Acto, texto: string): Parrafo => ({ texto, acto });
+
+const DESMIENTE = "Es mentira. No fue ella.";
+const MENTISTE: Parrafo[] = [
+  { de: "norma", texto: "Mentiste para cuidar a un compañero. Sigue siendo mentira." },
+  { texto: "Norma escribe en tu libreta." },
+];
+// Solo si Juli dijo que alguien se lo había contado.
+const ACLARACION: Parrafo = {
+  de: "seno",
+  texto: "Los traje directo. Desde que se derramó el acrílico, nadie habló con nadie.",
+  acto: "la_seno",
+  seVe: "La seño habla desde la puerta.",
+};
 
 const REPETICION = mientras(
   "repeticion",
@@ -21,7 +33,7 @@ const REPETICION = mientras(
 );
 
 export function contarFinal(final: Final): { titulo: string; parrafos: Parrafo[] } {
-  const aclaracion = final.testigo ? [mientras("la_seno", ACLARACION)] : [];
+  const aclaracion = final.testigo ? [ACLARACION] : [];
   const contar = (titulo: string, ...partes: (string | Parrafo)[]) => ({
     titulo,
     parrafos: partes.map((parte) => (typeof parte === "string" ? { texto: parte } : parte)),
@@ -53,7 +65,7 @@ export function contarFinal(final: Final): { titulo: string; parrafos: Parrafo[]
         ...aclaracion,
         "Fue un accidente, y vos aseguraste algo que no viste.",
         "Norma abre tu libreta y cita a tus padres. La de Bruno queda cerrada.",
-        "Limpiás el aula, le rehacés el trabajo y le pagás la pintura.",
+        "Limpiás el aula, le rehacés el trabajo y le pagás el acrílico.",
         "En el aula, la seño habla de no asegurar lo que uno no vio, sin nombrarte, y todos se dan vuelta a mirarte.",
       );
     case "B2":
@@ -69,19 +81,19 @@ export function contarFinal(final: Final): { titulo: string; parrafos: Parrafo[]
         ? contar(
             PERDISTE,
             "Norma abre tu libreta.",
-            mientras("sofi", "En ese momento entra Sofi: «Es mentira. No fue ella»."),
+            { de: "sofi", texto: DESMIENTE, acto: "sofi", seVe: "En ese momento entra Sofi." },
             REPETICION,
             mientras("bruno_se_mira_el_codo", "Bruno se mira el codo y después te mira a vos."),
-            MENTISTE,
+            ...MENTISTE,
             "Bruno te espera en el pasillo y limpian el aula juntos.",
           )
         : contar(
             PERDISTE,
-            mientras("bruno_acusa", "Bruno entra señalándote: «¡Vieron que fue ella!»."),
-            mientras("sofi", "Sofi aparece atrás: «Es mentira. No fue ella»."),
+            { de: "bruno", texto: "¡Vieron que fue ella!", acto: "bruno_acusa", seVe: "Bruno entra señalándote." },
+            { de: "sofi", texto: DESMIENTE, acto: "sofi", seVe: "Sofi aparece atrás." },
             REPETICION,
             mientras("bruno_baja_la_mano", "Bruno baja la mano."),
-            MENTISTE,
+            ...MENTISTE,
             "Bruno te espera en el pasillo. No sabe qué decirte, así que te ayuda a limpiar.",
           );
     case "insulto":
@@ -113,7 +125,7 @@ export const notasDeJuli: Record<NotaJuli, string> = {
   acuso_sin_ver: `Señores padres: su hija acusó a un compañero de algo que no vio. ${CIERRE}`,
   invento_acusacion: `Señores padres: su hija inventó una acusación contra un compañero. ${CIERRE}`,
   se_culpo: `Señores padres: su hija se declaró culpable de algo que no hizo. ${CIERRE}`,
-  insulto_norma: `Señores padres: su hija insultó a la directora. ${CIERRE}`,
+  insulto_norma: `Señores padres: su hija insultó a la Directora. ${CIERRE}`,
   insulto_bruno: `Señores padres: su hija insultó a un compañero. ${CIERRE}`,
   no_explico: `Señores padres: su hija no quiso explicar qué pasó. ${CIERRE}`,
 };

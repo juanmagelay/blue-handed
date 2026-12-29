@@ -1,6 +1,7 @@
 import { aula, GOLPE, GRITO, LUGAR_DE_SOFI, TURNOS, type Mirada } from "./accidente";
 import type { Camara } from "./dibujo";
 import type { Cara } from "./formas";
+import type { Ruido, Suena } from "./ruidos";
 
 // Desde dónde se mira en cada momento. La cámara no se mueve: solo cambia de lugar.
 
@@ -59,15 +60,21 @@ export function camaraEn(t: number, { camara }: Plano): Camara {
   return { ...camara, mira: [x, y + Math.sin(pasaron * 50) * 0.018 * (1 - pasaron / 0.4), z] };
 }
 
-export type Ruido = "voz_juli" | "voz_bruno" | "golpe" | "grito";
+const cada = (ruido: Ruido, ...momentos: number[]): Suena[] => momentos.map((cuando) => ({ cuando, ruido }));
 
 // Lo que se oye. En la discusión los dos hablan igual de fuerte y la misma cantidad de tiempo.
-export const RUIDOS: readonly { cuando: number; ruido: Ruido }[] = [
+export const RUIDOS: readonly Suena[] = [
   ...(["juli", "bruno"] as const).flatMap((quien) =>
     TURNOS[quien].flatMap(([desde, hasta]) =>
-      Array.from({ length: Math.round((hasta - desde) / 0.2) }, (_, i) => ({ cuando: desde + i * 0.2, ruido: `voz_${quien}` as const })),
+      cada(`voz_${quien}`, ...Array.from({ length: Math.round((hasta - desde) / 0.2) }, (_, i) => desde + i * 0.2)),
     ),
   ),
-  { cuando: GOLPE, ruido: "golpe" as const },
-  { cuando: GRITO, ruido: "grito" as const },
+  // Juli prueba su hoja en tres lugares, Bruno corre la suya, ella apoya la de ella y al final levanta la de él.
+  ...cada("papel", 0.9, 1.9, 3, 14.1, 16.5, 24.4),
+  ...cada("golpe", GOLPE),
+  ...cada("chorro", GOLPE + 0.2),
+  // Las manos de los dos contra la mesa.
+  ...cada("palma", 21.8, 22.7),
+  ...cada("grito", GRITO),
+  ...cada("sollozo", 28.4, 29.8, 30.9, 32),
 ].toSorted((a, b) => a.cuando - b.cuando);

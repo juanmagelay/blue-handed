@@ -53,6 +53,13 @@ describe("la cinemática", () => {
     expect(voces("voz_juli")).toBe(voces("voz_bruno"));
   });
 
+  it("los ruidos van en orden, terminan antes que la escena y el golpe suena una sola vez", () => {
+    const momentos = RUIDOS.map(({ cuando }) => cuando);
+    expect(momentos).toEqual(momentos.toSorted((a, b) => a - b));
+    expect(momentos.at(-1)).toBeLessThan(DURACION);
+    expect(RUIDOS.filter(({ ruido }) => ruido === "golpe")).toEqual([{ cuando: GOLPE, ruido: "golpe" }]);
+  });
+
   it("desde el lugar de Sofi, el brazo de Bruno tapa el frasco justo antes de que caiga", () => {
     const [antes, golpe] = [azulEn(14, DESDE_SOFI), azulEn(GOLPE - 0.1, DESDE_SOFI)];
     expect(antes).toBeGreaterThan(40);

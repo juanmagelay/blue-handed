@@ -54,6 +54,8 @@ function limpiar(valor: unknown): string {
   const texto = valor
     .replace(/"([^"]*)"|“([^”]*)”/g, (_, a, b) => `«${a ?? b}»`)
     .replace(/\s*[\u2013\u2014]\s*/g, ", ")
+    // En el juego se escribe siempre así.
+    .replace(/\bdirectora\b/g, "Directora")
     .replace(/[\p{Cc}\p{Extended_Pictographic}*[\]{}<>"“”]/gu, " ")
     .replace(/\s+/g, " ")
     .trim();

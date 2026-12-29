@@ -15,6 +15,8 @@ import {
   porcentaje,
   porPartes,
   reaccionDe,
+  RELOJ,
+  ruidosDelResultado,
   tensionDe,
   letrasDichas,
   tiempoDeHabla,
@@ -28,6 +30,7 @@ import { LECTURA_VACIA, type Partida, type Turno } from "../src/reglas/tipos";
 import { charla } from "../src/textos";
 import { contarFinal } from "../src/textos/es/finales";
 
+const estilos = readFileSync("src/interfaz/estilos.css", "utf8");
 const ambiente = readFileSync("src/interfaz/ambiente.css", "utf8");
 const cortas = (texto: string) => texto.length <= 25;
 
@@ -183,7 +186,59 @@ describe("Bruno detrás de la puerta", () => {
   });
 });
 
+describe("lo que se oye", () => {
+  it("cada cosa que hace Norma con las manos suena cuando se cuenta", () => {
+    const suena = (escena: "destapa" | "tapa" | "apoya_mano" | "timbre") =>
+      contar([{ tipo: "escena", escena }], "duda", "", false)[0]!.suena?.map(({ ruido }) => ruido);
+    expect(suena("destapa")).toEqual(["destapa"]);
+    expect(suena("tapa")).toEqual(["tapa"]);
+    expect(suena("apoya_mano")).toEqual(["mano"]);
+    expect(suena("timbre")).toEqual(["timbre"]);
+  });
+
+  it("al entrar se oye la puerta y después los pasos", () => {
+    const [entrada] = enElDespacho("duda");
+    expect(entrada!.suena!.map(({ ruido }) => ruido)).toEqual(["puerta", "paso", "paso", "paso"]);
+  });
+
+  it("si el texto ocupa varias páginas, suena solo en la primera", () => {
+    const pagina = enElDespacho("duda")[0]!;
+    expect(porPartes(pagina, ["Entrás", "a dirección."]).map(({ suena }) => Boolean(suena))).toEqual([true, false]);
+  });
+
+  it("el reloj alterna y no se adelanta", () => {
+    expect(RELOJ.slice(0, 3).map(({ ruido }) => ruido)).toEqual(["tic", "tac", "tic"]);
+    expect(RELOJ[1]!.cuando - RELOJ[0]!.cuando).toBeCloseTo(0.5);
+  });
+
+  it("el resultado suena según las libretas que se abren, a la par de lo que se ve", () => {
+    const suena = (juli: "acuso_sin_ver" | null, bruno: "acuso_sin_ver" | null) =>
+      ruidosDelResultado({ id: "B2", bruno: "duda", testigo: false, libretas: { juli, bruno } });
+    expect(suena(null, null)).toEqual([{ cuando: 0, ruido: "ganaste" }]);
+    expect(suena("acuso_sin_ver", null)[0]).toEqual({ cuando: 0, ruido: "perdiste" });
+    const hojas = suena("acuso_sin_ver", "acuso_sin_ver").filter(({ ruido }) => ruido === "hoja");
+    // Los mismos tiempos que la animación de cada cuaderno.
+    const demora = (busca: RegExp) => Number(estilos.match(busca)![1]);
+    expect(hojas.map(({ cuando }) => cuando)).toEqual([
+      demora(/animation: abrir [\d.]+s steps\(14, jump-none\) ([\d.]+)s/),
+      demora(/\.abierto\.bruno \{\s+animation-delay: ([\d.]+)s/),
+    ]);
+  });
+});
+
 describe("lo que se ve en el final", () => {
+  it("si lo dice alguien, va con su nombre y sin explicarlo", () => {
+    const paginas = (["duda", "acusa"] as const).flatMap((bruno) =>
+      (["A1", "A2", "B1", "B2", "C"] as const).flatMap((id) =>
+        narrarElFinal(contarFinal({ id, bruno, testigo: true, libretas: { juli: null, bruno: null } }).parrafos),
+      ),
+    );
+    expect(new Set(paginas.map(({ de }) => de))).toEqual(new Set(["narracion", "norma", "bruno", "sofi", "seno"]));
+    for (const { texto } of paginas) expect(texto).not.toMatch(/[«»]|dice Norma|aclara/);
+    const sena = paginas.find(({ de }) => de === "seno")!;
+    expect(sena).toMatchObject({ acto: "la_seno", mira: "puerta" });
+  });
+
   it("mira a la puerta cuando alguien entra, al aula en la repetición y a Norma en lo demás", () => {
     const paginas = narrarElFinal([
       { texto: "Bruno entra.", acto: "bruno_acusa" },
@@ -197,7 +252,7 @@ describe("lo que se ve en el final", () => {
 describe("las manos de Norma", () => {
   it("se mueven en la misma página que lo cuenta", () => {
     for (const escena of ["destapa", "tapa", "apoya_mano", "saca_mano"] as const) {
-      expect(contar([{ tipo: "escena", escena }], "duda", "", false)).toEqual([
+      expect(contar([{ tipo: "escena", escena }], "duda", "", false)).toMatchObject([
         { de: "narracion", texto: charla.escenas[escena], mira: "escritorio", gesto: escena },
       ]);
     }
@@ -323,7 +378,7 @@ describe("guion", () => {
 
 describe("páginas", () => {
   it("parte los textos largos sin cortar oraciones ni perder palabras", () => {
-    const largo = [charla.comienzo, ...charla.apertura].join(" ");
+    const largo = [...charla.paraJugar.textos, ...charla.apertura].join(" ");
     const paginas = partir(largo, (texto) => texto.length <= 120);
     expect(paginas.length).toBeGreaterThan(1);
     expect(paginas.join(" ")).toBe(largo);

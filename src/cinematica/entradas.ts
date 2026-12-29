@@ -1,3 +1,5 @@
+import { pasos, type Suena } from "./ruidos";
+
 // Quién cruza la puerta de la dirección al final, y qué hace al llegar.
 
 export type Acto =
@@ -63,3 +65,13 @@ export function entrar(estaban: readonly Tira[], acto: Exclude<Acto, "repeticion
     ...nuevos.map((tira, i) => ({ tira, empieza: (cerrada ? TARDA_LA_PUERTA : 0) + i * ENTRE_UNO_Y_OTRO })),
   ].toSorted((a, b) => ORDEN.indexOf(a.tira) - ORDEN.indexOf(b.tira));
 }
+
+const CAMINAN: readonly Tira[] = ["carla-entra", "sofi-entra", "bruno-duda", "bruno-acusa"];
+
+// La puerta y los pasos, a la par de lo que se ve.
+export const ruidosAlEntrar = (capas: readonly Capa[]): Suena[] =>
+  capas.flatMap(({ tira, empieza }): Suena[] => {
+    if (empieza === null) return [];
+    if (tira === "puerta-abre") return [{ cuando: empieza, ruido: "puerta" }];
+    return CAMINAN.includes(tira) ? pasos(empieza + 0.1, 4) : [];
+  });

@@ -10,7 +10,7 @@ export interface Indicadores {
   empezar(bruno: Actitud): void;
   // Muestra cuánto se movió cada uno. Sin cambios, solo borra el último movimiento.
   mover(medidas: Medidas | null): void;
-  // Al final, muestra de dónde salió y a dónde llegó cada uno.
+  // Al final, muestra a dónde llegó cada uno.
   terminar(partida: Partida): void;
   esconder(): void;
 }
@@ -49,9 +49,7 @@ export function crearIndicadores(): Indicadores {
 
     terminar(partida) {
       confianza.mostrar(partida.confianza);
-      confianza.resumir(INICIO.confianza, partida.confianza);
       amistad.mostrar(partida.amistad);
-      amistad.resumir(INICIO.amistad[partida.bruno], partida.amistad);
     },
 
     esconder() {
@@ -60,7 +58,7 @@ export function crearIndicadores(): Indicadores {
   };
 }
 
-// Una barra fina con su número, como las de los juegos de pelea de los noventa.
+// Una barra fina con su nombre y su número apoyados arriba, como en los juegos de rol de los noventa.
 function crearIndicador(nombre: string) {
   const valor = crear("span", { class: "valor" });
   const cambio = crear("span", { class: "cambio" });
@@ -71,7 +69,7 @@ function crearIndicador(nombre: string) {
     "div",
     { class: "indicador" },
     crear("dt", {}, nombre),
-    crear("dd", {}, crear("span", { class: "barra", "aria-hidden": "true" }, estela, relleno), valor, cambio),
+    crear("dd", {}, valor, cambio, crear("span", { class: "barra", "aria-hidden": "true" }, estela, relleno)),
   );
 
   return {
@@ -87,12 +85,6 @@ function crearIndicador(nombre: string) {
 
     anotar(puntos: number) {
       cambio.replaceChildren(crear("span", { "data-tono": tonoDelCambio(puntos) }, movimiento(puntos)));
-    },
-
-    resumir(desde: number, hasta: number) {
-      cambio.replaceChildren(
-        crear("span", { class: "recorrido" }, interfaz.indicadores.recorrido(porcentaje(desde), porcentaje(hasta))),
-      );
     },
   };
 }

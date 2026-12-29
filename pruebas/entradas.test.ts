@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { entrar, type Acto, type Capa, type Tira } from "../src/cinematica/entradas";
+import { entrar, ruidosAlEntrar, type Acto, type Capa, type Tira } from "../src/cinematica/entradas";
 import type { Actitud, Final } from "../src/reglas/tipos";
 import { contarFinal } from "../src/textos/es/finales";
 
@@ -50,6 +50,15 @@ describe("cómo entran", () => {
       "sofi_y_la_seno",
     );
     expect(cuando(despues, "puerta-abre")).toBeNull();
+  });
+
+  it("se oye la puerta una vez, y los pasos de quien llega", () => {
+    const suena = (capas: Capa[]) => ruidosAlEntrar(capas).map(({ ruido }) => ruido);
+    const primero = entrar([], "bruno_no_sabe");
+    expect(suena(primero)).toEqual(["puerta", "paso", "paso", "paso", "paso"]);
+    const siguen = primero.map(({ tira }) => tira);
+    expect(suena(entrar(siguen, "sofi"))).toEqual(["paso", "paso", "paso", "paso"]);
+    expect(suena(entrar(siguen, "bruno_se_mira_el_codo"))).toEqual([]);
   });
 
   it("los que ya estaban no se vuelven a mover", () => {

@@ -1,6 +1,6 @@
 import { crear } from "./crear";
 import { TOQUES, type Silueta } from "./guion";
-import { crearSonido, type Sonido } from "./sonido";
+import { crearSonido } from "./sonido";
 
 export interface Vidrio {
   elemento: HTMLElement;
@@ -11,7 +11,7 @@ export interface Vidrio {
 // La puerta del despacho, con la sombra de Bruno del otro lado.
 export function crearVidrio(): Vidrio {
   const elemento = crear("div", { class: "silueta", "aria-hidden": "true" });
-  let sonido: Sonido | null = null;
+  const sonido = crearSonido();
   return {
     elemento,
     mostrar(pose) {
@@ -19,13 +19,11 @@ export function crearVidrio(): Vidrio {
       elemento.setAttribute("data-pose", pose);
       if (pose === "quieto" || pose === "nadie") {
         elemento.removeAttribute("data-gesto");
-        sonido?.apagar();
-        sonido = null;
+        sonido.apagar();
         return;
       }
       elemento.setAttribute("data-gesto", gesto);
-      sonido ??= crearSonido();
-      for (const segundos of TOQUES[gesto]) sonido.sonar(pose === "acusa" ? "vidrio" : "sollozo", segundos);
+      sonido.tocar(TOQUES[gesto].map((cuando) => ({ cuando, ruido: pose === "acusa" ? "vidrio" : "sollozo" })));
     },
   };
 }

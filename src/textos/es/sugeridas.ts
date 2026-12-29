@@ -11,8 +11,8 @@ export const sugeridas: Record<IdSugerida, { juli: string; norma?: string }> = {
   inicio_fue_bruno: { juli: "Fue Bruno." },
   manos_lavarme: { juli: "¿Puedo lavarme las manos?", norma: "Después. Esas manos son evidencia." },
   manos_frenar: {
-    juli: "Me manché porque quise frenar la pintura.",
-    norma: "Un gesto noble, o una buena coartada.",
+    juli: "Me manché porque quise frenar el acrílico.",
+    norma: "Bien, intentaste salvar el trabajo, igualmente se arruinó.",
   },
   manos_siempre_tira: { juli: "Bruno siempre tira todo." },
   huellas_por_los_bordes: {

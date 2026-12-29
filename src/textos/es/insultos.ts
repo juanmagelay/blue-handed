@@ -46,7 +46,7 @@ const NEGADO = /(?:^|\s)(?:no|ni|nunca|tampoco|nadie)(?:\s|$)/i;
 const LO_CUENTA = /(?:^|\s)(?:dij|dec|dic|llam|trat|grit|insult|cont)\S*(?:\s|$)/i;
 const DE_ELLA = /(?:^|\s)(?:soy|me siento|me sent[ií]|qued[eé]|estoy|fui (?:un|una|re|muy|tan|medio|media))(?:\s|$)/i;
 const DE_OTRA_PERSONA =
-  /(?:^|\s)(?:sofi|seño|carla|pap[aá]|mam[aá]|viej[oa]|herman[oa]|prim[oa]|t[ií][oa]|abuel[oa]|padrastro|madrastra|vecin[oa]|perr[oa]|gat[oa]|error|idea|pregunta|accidente|pelea|discusi[oó]n|juego|chiste|pintura|frasco|hoja|dibujo|trabajo)(?:\s|$)/i;
+  /(?:^|\s)(?:sofi|seño|carla|pap[aá]|mam[aá]|viej[oa]|herman[oa]|prim[oa]|t[ií][oa]|abuel[oa]|padrastro|madrastra|vecin[oa]|perr[oa]|gat[oa]|error|idea|pregunta|accidente|pelea|discusi[oó]n|juego|chiste|pintura|acr[ií]lico|frasco|hoja|dibujo|trabajo)(?:\s|$)/i;
 
 export function insultoClaro(mensaje: string): Insultado | null {
   // "Taraaado" se lee igual que "tarado".

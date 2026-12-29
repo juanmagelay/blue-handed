@@ -1,8 +1,17 @@
 import type { Actitud, Escena, FraseNorma, Hecho, Tema } from "../../reglas/tipos";
 
-// Para quien saltea la cinemática.
-export const comienzo =
-  "Comienza la hora de plástica. Vos sos Juli y te sentás con Bruno. Tienen que hacer el trabajo con acrílicos.";
+// Para quien saltea la cinemática: lo mínimo para poder jugar. Quien la ve no lee esto.
+// Cuenta lo que vio Juli, así que no dice quién volcó el frasco.
+export const paraJugar = {
+  titulo: "Necesitás leer esto para jugar",
+  textos: [
+    "Comienza la hora de plástica. Vos sos Juli y te sentás con Bruno.",
+    "La mesa es chica. Discuten por el lugar, pero se arreglan.",
+    "Bruno corre su hoja y vos apoyás la tuya con las dos manos.",
+    "Oís un golpe. El frasco de acrílico ya está volcado.",
+    "Lo frenás con las manos y levantás la hoja de Bruno por los bordes.",
+  ],
+};
 
 // Lo que dice Bruno, y lo que hace mientras tanto. Lo segundo se ve: solo lo dice el lector de pantalla.
 export const pasillo: Record<Actitud, { dice: string; hace: string }> = {
@@ -62,7 +71,7 @@ export const noSeEntendio = "Más despacio, Juli. Decímelo de nuevo.";
 // Lo que se entendió de cada respuesta.
 export const hechos: Record<Hecho, string> = {
   ocupada: "tenía las manos en su hoja",
-  manos: "frenó la pintura",
+  manos: "frenó el acrílico",
   huellas: "levantó la hoja",
   pelea: "ya se habían arreglado",
   lo_culpa: "culpa a Bruno",

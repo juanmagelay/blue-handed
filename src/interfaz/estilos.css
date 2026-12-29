@@ -122,7 +122,14 @@ main > * {
   padding: 20px 0;
 }
 
-[data-lugar="inicio"] h1 {
+/* Quien saltea la cinemática lee lo que pasó. El título va donde después va el resultado. */
+.escena[data-lugar="aula"] {
+  justify-content: start;
+  padding-top: 16px;
+}
+
+[data-lugar="inicio"] h1,
+[data-lugar="aula"] h1 {
   color: var(--papel);
   font-size: clamp(3rem, 14vw, 6rem);
   line-height: 1;
@@ -138,6 +145,12 @@ main > * {
     3px -3px var(--tinta),
     -3px -3px var(--tinta),
     0 8px var(--tinta);
+}
+
+[data-lugar="aula"] h1 {
+  /* A los costados queda lugar para el parlante. */
+  max-width: calc(100% - 88px);
+  font-size: clamp(2rem, 7vw, 4.5rem);
 }
 
 .huellas {
@@ -184,6 +197,31 @@ main > * {
   --numero: #ff8262;
 }
 
+/* El parlante: en la esquina, o debajo de la barra de Norma si están los indicadores. Va encima de todo
+   porque tiene que andar también durante la cinemática y mientras alguien habla. */
+.parlante {
+  position: fixed;
+  z-index: 4;
+  top: 10px;
+  left: max(16px, calc(50% - 48rem - 4px));
+  width: 36px;
+  height: 36px;
+  background: url("./dibujos/parlante.svg") center / 28px 24px no-repeat;
+}
+
+.parlante[aria-pressed="false"] {
+  background-image: url("./dibujos/parlante-tachado.svg");
+}
+
+.parlante:focus-visible {
+  outline: 3px solid var(--azul);
+  background-color: var(--papel);
+}
+
+.indicadores:not([hidden]) ~ .parlante {
+  top: 58px;
+}
+
 /* La letra que va directo sobre el despacho lleva un borde oscuro para leerse siempre. */
 .indicadores,
 .entendido {
@@ -222,41 +260,30 @@ main > * {
   pointer-events: none;
 }
 
+/* El nombre y el número van en el mismo renglón, apoyados sobre la barra: uno en cada punta. */
 .indicador {
   position: relative;
+  width: 10rem;
+  line-height: 1.25;
 }
 
-/* El nombre va sobre la barra, y el número ocupa los dos renglones. */
 .indicador dt {
   position: absolute;
   top: 0;
   left: 0;
-  line-height: 1.25;
   white-space: nowrap;
 }
 
-.indicador dd {
-  display: flex;
-  align-items: end;
-  gap: 8px;
-}
-
 /* El de Bruno es el espejo del de Norma. */
-.indicador:last-child dt,
-.indicador:last-child .recorrido {
+.indicador:last-child dt {
   right: 0;
   left: auto;
-}
-
-.indicador:last-child dd {
-  flex-direction: row-reverse;
 }
 
 /* El marco dorado es el mismo de la caja de diálogo. */
 .barra {
   position: relative;
-  flex: none;
-  width: 10rem;
+  display: block;
   height: 16px;
   overflow: hidden;
   border: 2px solid;
@@ -280,30 +307,52 @@ main > * {
   background: var(--papel);
 }
 
-.valor {
-  color: var(--numero);
-  font-size: 2rem;
-  line-height: 2.25rem;
-}
-
-.cambio {
-  align-self: start;
-  font-size: 1.5rem;
-  line-height: 1;
-}
-
+/* En negrita: la letra se repite un punto más a la derecha, con el mismo borde oscuro alrededor. */
+.valor,
 .cambio [data-tono] {
+  --punto-de-letra: 0.0625em;
   color: var(--numero);
+  letter-spacing: var(--punto-de-letra);
+  text-shadow:
+    var(--punto-de-letra) 0 currentColor,
+    -1px 0 var(--tinta),
+    0 1px var(--tinta),
+    0 -1px var(--tinta),
+    -1px 1px var(--tinta),
+    -1px -1px var(--tinta),
+    calc(var(--punto-de-letra) + 1px) 0 var(--tinta),
+    calc(var(--punto-de-letra) + 1px) 1px var(--tinta),
+    calc(var(--punto-de-letra) + 1px) -1px var(--tinta),
+    -2px 0 var(--tinta),
+    0 2px var(--tinta),
+    0 -2px var(--tinta),
+    -2px 2px var(--tinta),
+    -2px -2px var(--tinta),
+    calc(var(--punto-de-letra) + 2px) 0 var(--tinta),
+    calc(var(--punto-de-letra) + 2px) 2px var(--tinta),
+    calc(var(--punto-de-letra) + 2px) -2px var(--tinta);
 }
 
-/* Al final, de dónde salió y a dónde llegó van debajo de la barra. */
-.recorrido {
+.valor {
+  display: block;
+  text-align: right;
+}
+
+.indicador:last-child .valor {
+  text-align: left;
+}
+
+/* Cuánto se movió va al lado del número, hacia el centro de la pantalla. */
+.cambio {
   position: absolute;
-  top: 44px;
-  left: 0;
-  font-size: 1rem;
-  line-height: 1.25;
+  top: 0;
+  left: calc(100% + 10px);
   white-space: nowrap;
+}
+
+.indicador:last-child .cambio {
+  right: calc(100% + 10px);
+  left: auto;
 }
 
 .escena[data-lugar="despacho"] {
@@ -716,41 +765,25 @@ main > * {
     flex: 0 1 12rem;
   }
 
-  .indicador dt {
-    position: static;
+  /* Al costado no hay lugar: va debajo de la barra, del mismo lado que el número. */
+  .indicadores:has(.cambio > *) {
+    padding-bottom: 20px;
   }
 
-  .indicador dd,
-  .indicador:last-child dd {
-    flex-direction: row;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .barra {
-    flex: 1;
-    width: auto;
-  }
-
-  .valor {
-    width: 2.6em;
-    font-size: 1.25rem;
-    line-height: 1;
-  }
-
-  /* Encima del número. */
   .cambio {
-    position: absolute;
-    top: 0;
-    right: 0;
-    font-size: inherit;
-    line-height: 1.25;
-  }
-
-  .recorrido,
-  .indicador:last-child .recorrido {
+    top: calc(1.25em + 18px);
     right: 0;
     left: auto;
+  }
+
+  .indicador:last-child .cambio {
+    right: auto;
+    left: 0;
+  }
+
+  .indicadores:not([hidden]) ~ .parlante {
+    top: 112px;
+    left: 10px;
   }
 
   .escena[data-lugar="despacho"] {
@@ -758,7 +791,7 @@ main > * {
   }
 
   .escena:has(.resultado) {
-    padding-top: 32px;
+    padding-top: 20px;
   }
 
   .caja {
@@ -822,23 +855,16 @@ main > * {
     font-size: 1.5rem;
   }
 
-  .barra {
+  .indicador {
     width: 15rem;
+  }
+
+  .barra {
     height: 20px;
   }
 
-  .valor {
-    font-size: 3rem;
-    line-height: 3.25rem;
-  }
-
-  .cambio {
-    font-size: 2rem;
-  }
-
-  .recorrido {
-    top: 62px;
-    font-size: 1.5rem;
+  .indicadores:not([hidden]) ~ .parlante {
+    top: 76px;
   }
 
   .entendido {

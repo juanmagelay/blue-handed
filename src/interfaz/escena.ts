@@ -1,4 +1,4 @@
-import { entrar, type Acto, type Tira } from "../cinematica/entradas";
+import { entrar, ruidosAlEntrar, type Acto, type Tira } from "../cinematica/entradas";
 import type { Final, Partida } from "../reglas/tipos";
 import { finales, interfaz } from "../textos";
 import { crear } from "./crear";
@@ -6,6 +6,7 @@ import {
   describir,
   gestoDe,
   miradaDe,
+  ruidosDelResultado,
   tensionDe,
   type GestoDeManos,
   type Mirada,
@@ -14,6 +15,7 @@ import {
   type Tension,
 } from "./guion";
 import { repetir, type Repeticion } from "./repeticion";
+import { crearSonido } from "./sonido";
 import { crearVidrio } from "./vidrio";
 
 export type Lugar = "inicio" | "cinematica" | "aula" | "pasillo" | "despacho" | "detenido";
@@ -67,6 +69,9 @@ export function crearEscena(): Escena {
   let conMano = false;
   let tension: Tension = 0;
   let mirada: Mirada = "escritorio";
+  // Lo de esta página se corta al pasarla. Cómo cayó una respuesta se oye entero.
+  const momento = crearSonido();
+  const aviso = crearSonido();
 
   const poner = (nueva: HTMLDivElement) => {
     mesa.replaceWith(nueva);
@@ -109,6 +114,7 @@ export function crearEscena(): Escena {
     const capas = entrar(presentes, acto);
     if (entrada.childElementCount && capas.every(({ empieza }) => empieza === null)) return;
     presentes = capas.map(({ tira }) => tira);
+    momento.tocar(ruidosAlEntrar(capas));
     entrada.replaceChildren(
       ...capas.map(({ tira, empieza }) => {
         const capa = crear("span", { class: empieza === null ? "capa" : "capa llega", "data-tira": tira });
@@ -130,6 +136,7 @@ export function crearEscena(): Escena {
       norma.setAttribute("data-lapicera", "quieta");
       acomodarManos({ destapada: false, conMano: false });
       vidrio.mostrar("quieto");
+      momento.apagar();
       cortar();
       entrada.replaceChildren();
       presentes = [];
@@ -145,6 +152,8 @@ export function crearEscena(): Escena {
     },
 
     seguir(pagina) {
+      momento.apagar();
+      if (pagina.suena) momento.tocar(pagina.suena);
       mirar(miradaDe(pagina, mirada));
       hablar(pagina.de === "norma");
       if (pagina.silueta) vidrio.mostrar(pagina.silueta);
@@ -163,6 +172,7 @@ export function crearEscena(): Escena {
     reaccionar(reaccion) {
       if (!reaccion) return entendido.replaceChildren();
       const { confianza, amistad } = reaccion.medidas;
+      if (confianza.cambio) aviso.sonar(confianza.cambio > 0 ? "sube" : "baja");
       const caen = [describir("norma", confianza.cambio), describir("bruno", amistad.cambio)];
       entendido.replaceChildren(
         `${interfaz.signos.entendido} ${reaccion.entendido}`,
@@ -173,6 +183,8 @@ export function crearEscena(): Escena {
 
     terminar(titulo, final) {
       cortar();
+      momento.apagar();
+      momento.tocar(ruidosDelResultado(final));
       entendido.replaceChildren();
       encabezado.textContent = titulo;
       encabezado.setAttribute("class", final.libretas.juli ? "resultado perdiste" : "resultado ganaste");
