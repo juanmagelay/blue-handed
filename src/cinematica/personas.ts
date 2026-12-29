@@ -1,3 +1,4 @@
+import { cabeza, gestoDeCara, mirando, type Animo, type Quien, type Tinte } from "./cabezas";
 import {
   aplicar,
   caja,
@@ -26,17 +27,15 @@ export const CANO: Color = [92, 88, 78];
 const GUARDAPOLVO: Color = [240, 233, 214];
 const BOTON: Color = [128, 112, 92];
 const PANTALON: Color = [104, 88, 72];
-const TINTA: Color = [40, 28, 26];
-const BOCA: Color = [104, 34, 30];
 const ZAPATO: Color = [44, 38, 36];
 
 const sombrear = (color: Color, k: number) => color.map((c) => c * k) as unknown as Color;
 
-type Pelo = "corto" | "puntas" | "colita" | "maestra" | "comun";
-
 export interface Aspecto {
-  pelo: Pelo;
-  tonoPelo: Color;
+  // De quién es la cabeza. Con un tinte, sirve para otro chico.
+  cabeza: Quien;
+  tinte?: Tinte;
+  // El cuello y las manos.
   piel: Color;
   // Los chicos están sentados. La seño, parada.
   parada?: boolean;
@@ -53,7 +52,7 @@ export interface Mano {
   pintura?: number;
 }
 
-export interface Pose {
+export interface Pose extends Animo {
   // En el piso, debajo del cuerpo.
   donde: Punto;
   // En radianes. Con 0 mira al pizarrón, y los positivos giran hacia su izquierda.
@@ -64,14 +63,6 @@ export interface Pose {
   cabeza?: { gira?: number; baja?: number; ladea?: number };
   izquierda?: Mano;
   derecha?: Mano;
-  // De -1, tristes, a 1, enojadas.
-  cejas?: number;
-  // De 0, cerrada, a 1.
-  boca?: number;
-  // De -1, para abajo, a 1.
-  sonrisa?: number;
-  // En segundos desde que empezó a llorar.
-  llanto?: number;
 }
 
 // Lo que no se dibuja cuando la cámara está en los ojos de esa persona.
@@ -91,7 +82,8 @@ export function persona(aspecto: Aspecto, pose: Pose, sin?: Parte): Cara[] {
     ...caja(componer(tronco, mover(0, alto / 2, 0)), [ancho * 1.08, alto, 0.21], GUARDAPOLVO, 0.86),
     // Los botones.
     ...[0.3, 0.55, 0.8].flatMap((k) => caja(componer(tronco, mover(0, alto * k, -0.108 + k * 0.012)), [0.018, 0.018, 0.01], BOTON)),
-    ...caja(componer(tronco, mover(0, altoHombros + 0.02, 0)), [0.1, 0.07, 0.1], sombrear(piel, 0.9)),
+    // El cuello, un poco hacia atrás para que quede debajo del mentón.
+    ...caja(componer(tronco, mover(0, altoHombros + 0.02, 0.045)), [0.085, 0.07, 0.08], sombrear(piel, 0.9)),
   ];
   if (parada) {
     caras.push(
@@ -111,7 +103,10 @@ export function persona(aspecto: Aspecto, pose: Pose, sin?: Parte): Cara[] {
     const mano = (lado < 0 ? pose.izquierda : pose.derecha) ?? { donde: reposo };
     caras.push(...brazo(hombro, mano, aplicar(girar("y", gira), [lado, -0.5, 0.45]), lado, parada, piel));
   }
-  if (sin !== "cabeza") caras.push(...cabeza(aspecto, pose, componer(tronco, mover(0, altoHombros + 0.045, 0))));
+  if (sin !== "cabeza") {
+    const cuello = componer(tronco, mover(0, altoHombros + 0.045, 0.045));
+    caras.push(...cabeza(aspecto.cabeza, gestoDeCara(pose), mirando(cuello, pose.cabeza ?? {}), parada ? 1 : 1.1, aspecto.tinte));
+  }
   return caras;
 }
 
@@ -169,85 +164,4 @@ function mano(donde: Punto, haciaDonde: Punto, palma: Palma, lado: number, color
     ),
     ...tramo(en(-0.012, -lado * 0.028), en(0.028, -lado * 0.05), 0.015 * k, 0.018 * k, color, normal),
   ];
-}
-
-function cabeza({ pelo, tonoPelo, piel, parada = false }: Aspecto, pose: Pose, cuello: Matriz): Cara[] {
-  const { cabeza: { gira = 0, baja = 0, ladea = 0 } = {}, cejas = 0, boca = 0, sonrisa = 0, llanto } = pose;
-  const k = parada ? 0.95 : 1;
-  const m = componer(cuello, girar("y", gira), girar("z", -ladea), girar("x", -baja), mover(0, 0.125 * k, 0));
-  const en = (x: number, y: number, z: number, ...giros: Matriz[]) => componer(m, mover(x * k, y * k, z * k), ...giros);
-  const c = (x: number, y: number, z: number, tam: Punto, color: Color, punta = 1) => caja(en(x, y, z), escala(tam, k), color, punta);
-  const cara = -0.112;
-  return [
-    // La cara se afina hacia el mentón.
-    ...caja(en(0, 0, 0, girar("x", Math.PI)), escala([0.235, 0.24, 0.215], k), piel, 0.84),
-    ...c(0, -0.02, cara - 0.006, [0.026, 0.034, 0.03], sombrear(piel, 0.88)),
-    ...[-1, 1].flatMap((lado) => [
-      // Ojos con brillo, para que se note hacia dónde miran.
-      ...c(lado * 0.056, 0.022, cara + 0.002, [0.046, 0.046, 0.012], [246, 240, 228]),
-      ...c(lado * 0.054, 0.02, cara - 0.003, [0.028, 0.042, 0.012], TINTA),
-      ...caja(en(lado * 0.056, 0.064 - Math.max(0, cejas) * 0.012, cara - 0.002, girar("z", lado * cejas * 0.42)), escala([0.062, 0.013, 0.014], k), TINTA),
-      ...c(lado * 0.12, 0, 0.01, [0.02, 0.05, 0.04], sombrear(piel, 0.92)),
-      // Las comisuras suben o bajan.
-      ...c(lado * 0.028, -0.071 + sonrisa * 0.011, cara + 0.012, [0.02, 0.012, 0.014], BOCA),
-      ...(llanto === undefined ? [] : lagrimas(lado, llanto).flatMap(([x, y, alto]) => c(x, y, cara - 0.004, [0.017, alto, 0.012], [236, 248, 252]))),
-    ]),
-    ...c(0, -0.071 - boca * 0.014, cara + 0.01, [0.05, 0.012 + boca * 0.05, 0.016], BOCA),
-    ...peinado(pelo).flatMap(([x, y, z, tam, punta = 1, giro = 0]) =>
-      caja(en(x, y, z, girar("z", giro)), escala(tam, k), tonoPelo, punta),
-    ),
-  ];
-}
-
-// Un surco debajo de cada ojo y una gota que cae.
-function lagrimas(lado: number, tiempo: number): [x: number, y: number, alto: number][] {
-  const cae = (tiempo * 1.3 + (lado > 0 ? 0.45 : 0)) % 1;
-  return [
-    [lado * 0.062, -0.022, Math.min(0.05, tiempo * 0.08)],
-    [lado * 0.064, -0.045 - cae * 0.08, 0.022],
-  ];
-}
-
-type Mechon = [x: number, y: number, z: number, tam: Punto, punta?: number, giro?: number];
-
-function peinado(pelo: Pelo): Mechon[] {
-  const gorro: Mechon[] = [
-    [0, 0.12, 0.012, [0.276, 0.07, 0.276], 0.9],
-    [0, 0.03, 0.105, [0.255, 0.18, 0.05]],
-  ];
-  switch (pelo) {
-    // Melena hasta el mentón, con flequillo.
-    case "corto":
-      return [
-        ...gorro,
-        [0, 0.098, -0.112, [0.25, 0.034, 0.03]],
-        ...[-1, 1].map((l): Mechon => [l * 0.128, 0.0, 0.03, [0.034, 0.22, 0.19]]),
-        [0, -0.045, 0.115, [0.27, 0.13, 0.05]],
-      ];
-    case "puntas":
-      return [
-        ...gorro,
-        ...[-0.1, -0.05, 0, 0.05, 0.1].flatMap((x): Mechon[] => [
-          [x, 0.165, -0.06 + Math.abs(x) * 0.3, [0.06, 0.09, 0.06], 0.05, -x * 5],
-          [x, 0.16, 0.06, [0.06, 0.08, 0.06], 0.05, -x * 5],
-        ]),
-      ];
-    // Una cola de caballo al costado.
-    case "colita":
-      return [
-        ...gorro,
-        [0.03, 0.1, -0.112, [0.2, 0.03, 0.03]],
-        [-0.15, 0.06, 0.07, [0.05, 0.05, 0.05]],
-        [-0.185, -0.03, 0.07, [0.085, 0.19, 0.085], 0.7],
-      ];
-    case "maestra":
-      return [
-        ...gorro,
-        [-0.05, 0.095, -0.112, [0.15, 0.04, 0.03]],
-        ...[-1, 1].map((l): Mechon => [l * 0.128, -0.03, 0.02, [0.04, 0.27, 0.2]]),
-        [0, -0.06, 0.12, [0.27, 0.2, 0.06]],
-      ];
-    case "comun":
-      return [...gorro, [0, 0.1, -0.11, [0.24, 0.026, 0.026]]];
-  }
 }

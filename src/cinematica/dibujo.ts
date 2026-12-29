@@ -1,6 +1,7 @@
+import { CARAS } from "./cabezas";
 import { cruz, resta, unitario, type Cara, type Color, type Punto } from "./formas";
 
-// Dibuja caras planas en una imagen chica, como las consolas de los noventa: pocos puntos, pocos colores
+// Dibuja caras planas, o con un dibujo encima, en una imagen chica, como las consolas de los noventa: pocos puntos, pocos colores
 // y un tramado para los tonos del medio. No necesita placa de video.
 
 export interface Camara {
@@ -20,6 +21,13 @@ const tono = (n: number) => (Math.min(251, Math.max(0, n)) + 4) & 0xf8;
 // Reparte los tonos intermedios entre puntos vecinos.
 const TRAMA = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((n) => (n / 16 - 0.47) * 8);
 
+interface Dibujo {
+  esquinas: readonly [Esquina, Esquina, Esquina];
+  luz: Color;
+  suma: Color;
+}
+type Esquina = readonly [x: number, y: number];
+
 export interface Lienzo {
   ancho: number;
   alto: number;
@@ -34,7 +42,8 @@ export function crearLienzo(ancho: number, alto: number): Lienzo {
   const cercania = new Float32Array(ancho * alto);
 
   // Un triángulo ya puesto en la pantalla. De cada vértice: x, y y la inversa de la distancia.
-  const triangulo = (a: Punto, b: Punto, c: Punto, [r, g, z]: Color) => {
+  // Con un dibujo, el color de cada punto sale de la imagen, y la luz y la bruma se le suman.
+  const triangulo = (a: Punto, b: Punto, c: Punto, [r, g, z]: Color, dibujo?: Dibujo) => {
     const area = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
     if (area === 0) return;
     const x0 = Math.max(0, Math.ceil(Math.min(a[0], b[0], c[0])));
@@ -58,6 +67,25 @@ export function crearLienzo(ancho: number, alto: number): Lienzo {
         else if (peso < 0) hasta = -1;
       }
       let cerca = u0 * a[2] + v0 * b[2] + w0 * c[2] + desde * dCerca;
+      if (dibujo) {
+        const { esquinas: [p, q, s], luz: [lr, lg, lz], suma: [sr, sg, sz] } = dibujo;
+        for (let x = x0 + desde, i = y * ancho + x; x <= x0 + hasta; x++, i++, cerca += dCerca) {
+          if (cerca <= cercania[i]!) continue;
+          cercania[i] = cerca;
+          // Cuánto pesa cada esquina, corregido por la distancia: si no, la cara se deforma de costado.
+          const u = ((u0 + (x - x0) * du) * a[2]) / cerca;
+          const v = ((v0 + (x - x0) * dv) * b[2]) / cerca;
+          const w = 1 - u - v;
+          const ix = Math.min(CARAS.ancho - 1, Math.max(0, (p[0] * u + q[0] * v + s[0] * w) | 0));
+          const iy = Math.min(CARAS.alto - 1, Math.max(0, (p[1] * u + q[1] * v + s[1] * w) | 0));
+          const o = (iy * CARAS.ancho + ix) * 3;
+          const trama = TRAMA[(y & 3) * 4 + (x & 3)]!;
+          puntos[i * 4] = tono(CARAS.puntos[o]! * lr + sr + trama);
+          puntos[i * 4 + 1] = tono(CARAS.puntos[o + 1]! * lg + sg + trama);
+          puntos[i * 4 + 2] = tono(CARAS.puntos[o + 2]! * lz + sz + trama);
+        }
+        continue;
+      }
       for (let x = x0 + desde, i = y * ancho + x; x <= x0 + hasta; x++, i++, cerca += dCerca) {
         if (cerca <= cercania[i]!) continue;
         cercania[i] = cerca;
@@ -86,29 +114,40 @@ export function crearLienzo(ancho: number, alto: number): Lienzo {
       const zoom = (alto / 2 / Math.tan((lente * Math.PI) / 360)) * Math.min(1, proporcion / (4 / 3));
       const punto = (eje: Punto, d: Punto) => eje[0] * d[0] + eje[1] * d[1] + eje[2] * d[2];
 
-      for (const { puntos: esquinas, color, dosLados } of caras) {
+      for (const { puntos: esquinas, color, dosLados, imagen, hacia } of caras) {
         const [p0, p1, p2] = esquinas;
         if (!p0 || !p1 || !p2) continue;
-        let normal = unitario(cruz(resta(p1, p0), resta(p2, p0)));
-        const deEspaldas = punto(normal, resta(ojo, p0)) <= 0;
+        const cruda = cruz(resta(p1, p0), resta(p2, p0));
+        const deEspaldas = punto(cruda, resta(ojo, p0)) <= 0;
         if (deEspaldas && !dosLados) continue;
-        if (deEspaldas) normal = [-normal[0], -normal[1], -normal[2]];
+        let normal = unitario(hacia ?? cruda);
+        if (deEspaldas && !hacia) normal = [-normal[0], -normal[1], -normal[2]];
 
         // A la vista de la cámara, y sin lo que queda detrás de ella.
         let vista = esquinas.map((p): Punto => {
           const d = resta(p, ojo);
           return [punto(derecha, d), punto(arriba, d), punto(frente, d)];
         });
-        if (vista.some((p) => p[2] < CERCA)) vista = cortarLoDeAtras(vista);
+        if (vista.some((p) => p[2] < CERCA)) {
+          if (imagen) continue;
+          vista = cortarLoDeAtras(vista);
+        }
         if (vista.length < 3) continue;
 
         const lejos = vista.reduce((total, p) => total + p[2], 0) / vista.length;
         const luz = 0.64 + 0.08 * normal[1] + 0.34 * Math.max(0, punto(normal, LUZ));
         const bruma = Math.min(0.75, Math.max(0, (lejos - BRUMA.desde) / (BRUMA.hasta - BRUMA.desde)));
-        const conLuz = color.map((c, i) => c * luz * (1 - bruma) + BRUMA.color[i]! * bruma) as unknown as Color;
+        const sumaBruma = BRUMA.color.map((c) => c * bruma) as unknown as Color;
+        const conLuz = color.map((c, i) => c * luz * (1 - bruma) + sumaBruma[i]!) as unknown as Color;
         const enPantalla = vista.map(
           ([x, y, z]): Punto => [(ancho - 1) / 2 + (x / z) * zoom, (alto - 1) / 2 - (y / z) * zoom, 1 / z],
         );
+        if (imagen) {
+          const [a, b, c] = enPantalla;
+          const luzDeCara = color.map((n) => (n / 255) * luz * (1 - bruma)) as unknown as Color;
+          triangulo(a!, b!, c!, conLuz, { esquinas: [imagen[0]!, imagen[1]!, imagen[2]!], luz: luzDeCara, suma: sumaBruma });
+          continue;
+        }
         for (let i = 2; i < enPantalla.length; i++) triangulo(enPantalla[0]!, enPantalla[i - 1]!, enPantalla[i]!, conLuz);
       }
     },

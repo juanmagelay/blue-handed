@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { GOLPE, TURNOS } from "../src/cinematica/accidente";
+import { CARAS, gestoDeCara, type Animo } from "../src/cinematica/cabezas";
+import datos from "../src/cinematica/cabezas.json";
 import { crearLienzo } from "../src/cinematica/dibujo";
 import { caja, mover, plano, recortar, rectangulo } from "../src/cinematica/formas";
 import { camaraEn, carasEn, DESDE_SOFI, DURACION, momentoQuieto, planoEn, PLANOS, REPETICION, RUIDOS } from "../src/cinematica/planos";
 import { cinematica } from "../src/textos";
 
-// Cuántos puntos azules se ven en un momento. Lo único de color es la pintura.
+// Cuántos puntos azules se ven en un momento. Lo único azul es la pintura.
 function azulEn(t: number, vista: (typeof PLANOS)[number] | typeof DESDE_SOFI = planoEn(t), ancho = 214, alto = 120) {
   const lienzo = crearLienzo(ancho, alto);
   lienzo.dibujar(carasEn(t, vista), "id" in vista ? camaraEn(t, vista) : vista.camara);
@@ -82,6 +84,43 @@ describe("la cinemática", () => {
 
   it("el lector de pantalla no cuenta quién fue", () => {
     expect(Object.values(cinematica.planos).join(" ")).not.toMatch(/codo|volc[oó]|tir[oó]/i);
+  });
+});
+
+describe("las cabezas", () => {
+  const animos: Animo[] = [-1, 0, 0.6, 1].flatMap((cejas) => [0, 0.3, 0.6, 1].flatMap((boca) => [-1, 0, 1].map((sonrisa) => ({ cejas, boca, sonrisa }))));
+
+  it("cada ánimo tiene su cara", () => {
+    expect(gestoDeCara({})).toBe("sereno");
+    expect(gestoDeCara({ sonrisa: 1 })).toBe("sonrie");
+    expect(gestoDeCara({ boca: 0.8 })).toBe("habla");
+    expect(gestoDeCara({ cejas: 1, sonrisa: -1 })).toBe("enojo");
+    expect(gestoDeCara({ cejas: 1, boca: 0.9 })).toBe("enojo_grita");
+    expect(gestoDeCara({ cejas: -0.8, boca: 0.6 })).toBe("susto");
+    expect(gestoDeCara({ cejas: -1, boca: 0.9, llanto: 1 })).toBe("llora_grita");
+  });
+
+  it("Bruno y Juli tienen dibujadas todas las caras que pueden poner", () => {
+    for (const animo of animos) {
+      expect(datos.cabezas.juli.gestos).toContain(gestoDeCara(animo));
+      expect(datos.cabezas.bruno.gestos).toContain(gestoDeCara(animo));
+      expect(datos.cabezas.bruno.gestos).toContain(gestoDeCara({ ...animo, llanto: 1 }));
+    }
+  });
+
+  it("no tienen nada del azul de la pintura", () => {
+    let azules = 0;
+    for (let i = 0; i < CARAS.puntos.length; i += 3) if (CARAS.puntos[i + 2]! > CARAS.puntos[i]! + 40) azules += 1;
+    expect(azules).toBe(0);
+  });
+
+  it("los triángulos caen adentro de la imagen", () => {
+    for (const { puntos, uv, cara, oreja, pelo, gestos } of Object.values(datos.cabezas)) {
+      expect(puntos.length / 3).toBe(uv.length / 2);
+      expect(Math.max(...cara, ...oreja, ...pelo)).toBeLessThan(puntos.length / 3);
+      expect(gestos.length * 64).toBeLessThanOrEqual(CARAS.ancho);
+      expect(Math.max(...uv.filter((_, i) => i % 2))).toBeLessThanOrEqual(CARAS.alto);
+    }
   });
 });
 

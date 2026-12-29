@@ -47,8 +47,8 @@
   height: calc(var(--alto) * var(--punto));
 }
 
-/* Lo que está sobre el escritorio, la cara y las manos de Norma, la silueta de Bruno y los que entran
-   se dibujan aparte, porque cambian. Van en el mismo punto del fondo. */
+/* Lo que está sobre el escritorio, la cara y las manos de Norma, la silueta de Bruno, los que entran y
+   Bruno en el pasillo se dibujan aparte, porque cambian. Van en el mismo punto del fondo. */
 .cuaderno,
 .silueta,
 .norma span,
@@ -145,7 +145,7 @@
   opacity: 0;
 }
 
-.escena:not([data-mira="puerta"]) .capa {
+.escena[data-lugar="despacho"]:not([data-mira="puerta"]) .capa {
   opacity: 0;
 }
 
@@ -236,7 +236,7 @@
   }
 
   .capa.llega {
-    animation: pasar calc(var(--cuadros) * 0.1s) steps(var(--cuadros), jump-none) var(--demora) both;
+    animation: pasar calc(var(--cuadros) * 0.1s) steps(var(--cuadros), jump-none) var(--demora, 0.5s) both;
   }
 }
 
@@ -355,10 +355,10 @@
 }
 
 .silueta {
-  --x: 426;
-  --y: 87;
-  --w: 68;
-  --h: 120;
+  --x: 423;
+  --y: 88;
+  --w: 79;
+  --h: 119;
   background-image: url("./fondos/bruno-silueta-ancho.png");
 }
 
@@ -380,6 +380,24 @@
 
 .escena[data-lugar="despacho"][data-mira="puerta"]::before {
   background-image: url("./fondos/entrada-ancho.png");
+}
+
+.capa[data-tira="pasillo-duda"] {
+  --x: 178;
+  --y: 159;
+  --w: 116;
+  --h: 201;
+  --cuadros: 26;
+  background-image: url("./fondos/pasillo-duda-ancho.png");
+}
+
+.capa[data-tira="pasillo-acusa"] {
+  --x: 140;
+  --y: 159;
+  --w: 180;
+  --h: 201;
+  --cuadros: 26;
+  background-image: url("./fondos/pasillo-acusa-ancho.png");
 }
 
 .capa[data-tira="puerta-abre"] {
@@ -454,6 +472,8 @@ main::after {
   opacity: 0;
   background-image:
     url("./fondos/pasillo-ancho.png"),
+    url("./fondos/pasillo-duda-ancho.png"),
+    url("./fondos/pasillo-acusa-ancho.png"),
     url("./fondos/despacho-ancho.png"),
     url("./fondos/norma-ojos-ancho.png"),
     url("./fondos/norma-boca-ancho.png"),
@@ -600,6 +620,24 @@ main::after {
     background-image: url("./fondos/entrada-alto.png");
   }
 
+  .capa[data-tira="pasillo-duda"] {
+    --x: 73;
+    --y: 243;
+    --w: 112;
+    --h: 271;
+    --cuadros: 26;
+    background-image: url("./fondos/pasillo-duda-alto.png");
+  }
+
+  .capa[data-tira="pasillo-acusa"] {
+    --x: 45;
+    --y: 243;
+    --w: 164;
+    --h: 271;
+    --cuadros: 26;
+    background-image: url("./fondos/pasillo-acusa-alto.png");
+  }
+
   .capa[data-tira="puerta-abre"] {
     --x: 29;
     --y: 0;
@@ -666,6 +704,8 @@ main::after {
   main::after {
     background-image:
       url("./fondos/pasillo-alto.png"),
+      url("./fondos/pasillo-duda-alto.png"),
+      url("./fondos/pasillo-acusa-alto.png"),
       url("./fondos/despacho-alto.png"),
       url("./fondos/norma-ojos-alto.png"),
       url("./fondos/norma-boca-alto.png"),

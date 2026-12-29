@@ -13,7 +13,7 @@ const ENTIENDE: [busca: RegExp, entendio: Partial<Clasificacion>, reaccion: stri
   [/no discut|no pele/i, { niegaDiscusion: true }, "Tengo entendido otra cosa."],
   [/arregl|amig|perd[oó]n/i, { pistas: ["pelea"] }, "Eso cambia un poco el asunto."],
   [/borde|levant/i, { pistas: ["huellas"] }, "Con cuidado, entonces."],
-  [/fren|salv|limpi/i, { pistas: ["manos"] }, "Un gesto rápido."],
+  [/fren|salv|limpi/i, { pistas: ["manos"] }, "Así que quisiste ayudar."],
   [/mi hoja|dos manos/i, { pistas: ["ocupada"] }, "Las dos manos ocupadas. Bien."],
   [/no (?:lo |la )?vi|nadie|no s[eé] qui[eé]n/i, { sobreBruno: "lo_cuida" }, "Al menos es honesto."],
   [/bruno|fue [eé]l/i, { sobreBruno: "lo_culpa" }, "Decirlo no alcanza."],

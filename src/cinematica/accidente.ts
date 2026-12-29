@@ -208,10 +208,10 @@ function lapiz(t: number): Cara[] {
 // ---------- Quién es quién
 
 const ASPECTO = {
-  juli: { pelo: "corto", tonoPelo: [52, 42, 44], piel: [170, 112, 68] },
-  bruno: { pelo: "puntas", tonoPelo: [46, 38, 40], piel: [202, 136, 86] },
-  sofi: { pelo: "colita", tonoPelo: [190, 98, 46], piel: [240, 184, 140] },
-  carla: { pelo: "maestra", tonoPelo: [136, 50, 40], piel: [206, 144, 100], parada: true },
+  juli: { cabeza: "juli", piel: [178, 116, 74] },
+  bruno: { cabeza: "bruno", piel: [198, 134, 92] },
+  sofi: { cabeza: "sofi", piel: [236, 184, 146] },
+  carla: { cabeza: "carla", piel: [208, 150, 112], parada: true },
 } satisfies Record<string, Aspecto>;
 
 // Discuten por turnos, los dos igual: habla uno, habla el otro y después los dos a la vez.
@@ -325,12 +325,16 @@ function poseDeBruno(t: number, hoja: Matriz): Pose {
 }
 
 // Los demás están en lo suyo, se dan vuelta por la pelea y después vuelven a su hoja.
-const comun = (tonoPelo: Color, piel: Color): Aspecto => ({ pelo: "comun", tonoPelo, piel });
+const comun = (cabeza: Aspecto["cabeza"], piel: Color, tintePiel: Color, tintePelo: Color): Aspecto => ({
+  cabeza,
+  piel,
+  tinte: { piel: tintePiel, pelo: tintePelo },
+});
 const COMPANEROS: readonly { donde: Punto; mira: number; seDaVuelta: number; vuelve: number | null; aspecto: Aspecto }[] = [
-  { donde: [-1.15, 0, 0.5], mira: -1.15, seDaVuelta: 6.0, vuelve: 12.5, aspecto: comun([104, 66, 40], [238, 190, 150]) },
-  { donde: [1.15, 0, 0.5], mira: 1.15, seDaVuelta: 6.5, vuelve: 12.9, aspecto: comun([58, 46, 42], [216, 156, 108]) },
-  { donde: [-0.95, 0, 1.75], mira: -0.6, seDaVuelta: 7.0, vuelve: 13.1, aspecto: comun([204, 158, 84], [244, 200, 164]) },
-  { donde: [1.0, 0, 1.75], mira: 0.6, seDaVuelta: 7.4, vuelve: 12.7, aspecto: comun([50, 40, 38], [178, 120, 76]) },
+  { donde: [-1.15, 0, 0.5], mira: -1.15, seDaVuelta: 6.0, vuelve: 12.5, aspecto: comun("carla", [222, 170, 128], [272, 280, 286], [255, 300, 240]) },
+  { donde: [1.15, 0, 0.5], mira: 1.15, seDaVuelta: 6.5, vuelve: 12.9, aspecto: comun("comun", [226, 166, 122], [290, 306, 326], [560, 420, 300]) },
+  { donde: [-0.95, 0, 1.75], mira: -0.6, seDaVuelta: 7.0, vuelve: 13.1, aspecto: comun("sofi", [240, 190, 152], [255, 258, 262], [380, 420, 420]) },
+  { donde: [1.0, 0, 1.75], mira: 0.6, seDaVuelta: 7.4, vuelve: 12.7, aspecto: comun("comun", [186, 124, 82], [235, 230, 224], [255, 240, 225]) },
   // Sofi es la única que sigue mirando.
   { donde: [0.03, 0, 1.35], mira: 0, seDaVuelta: 6.3, vuelve: null, aspecto: ASPECTO.sofi },
 ];

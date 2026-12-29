@@ -10,12 +10,12 @@ export const pasillo: Record<Actitud, string> = {
 };
 
 export const entrada =
-  "Entrás al despacho. Sobre el escritorio hay dos libretas de comunicaciones, cerradas: la tuya, con tu nombre, y la de Bruno. Al lado, una lapicera tapada.";
+  "Entrás a dirección y la directora tiene los cuadernos de comunicados y una lapicera en la mano.";
 
 export const apertura: readonly string[] = [
   "Es la primera vez que te veo acá, Juli. La seño los trajo directo del aula, así que nadie habló con nadie.",
   "Bruno está del otro lado de la puerta. Al que me cuente quién fue, lo mando al recreo.",
-  "En esas libretas les escribo a los padres solo cuando hace falta. ¿Qué pasó?",
+  "Espero que puedas explicarme lo que pasó, sino voy a citar a tus padres.",
 ];
 
 export const silueta: Record<Actitud, string> = {
@@ -31,7 +31,7 @@ export const siluetaDespues: Record<Actitud, string> = {
 export const preguntas: Record<Tema, string> = {
   manos: "¿Y por qué tenés las manos azules?",
   huellas: "¿Qué hiciste con la hoja de Bruno?",
-  pelea: "¿Cómo venían ustedes dos antes de esto?",
+  pelea: "¿Cómo se llevaban ustedes dos antes de esto?",
   ultimo: "¿Qué fue lo último que viste?",
 };
 

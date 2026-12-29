@@ -125,6 +125,79 @@ describe("evadir e insultar", () => {
   });
 });
 
+describe("insultos claros, aunque la IA no los marque", () => {
+  it.each([
+    "fue él, el pelotudo de bruno",
+    "fue el hijo de puta de Bruno",
+    "no fui yo fue el pelotudo de bruno",
+    "yo no fui, fue el tarado de Bruno",
+    "no lo vi pero fue ese idiota de bruno",
+    "bruno es un idiota",
+    "Bruno es un taraaado",
+    "bruno es re tonto",
+    "bruno, ese imbécil, tiró todo",
+    "fue ese pelotudo",
+    "el idiota me empujó la hoja",
+    "es un forro",
+    "bruno es una basura",
+    "qué tarado bruno",
+  ])("contra Bruno: %s", (mensaje) => {
+    expect(leer(mensaje).insulto).toBe("bruno");
+    expect(leer(mensaje, { sobreBruno: "lo_culpa" }).insulto).toBe("bruno");
+  });
+
+  it.each([
+    "sos una bruja",
+    "vieja loca",
+    "usted es una tarada",
+    "idiota",
+    "yo no fui, pelotuda",
+    "andate a la mierda",
+    "la concha de tu madre",
+    "fue bruno, idiota",
+    "sos re tonta",
+    "vieja de mierda",
+  ])("contra Norma: %s", (mensaje) => {
+    expect(leer(mensaje).insulto).toBe("norma");
+  });
+
+  it.each([
+    "bruno me dijo tarada",
+    "él me trató de idiota",
+    "bruno no es un idiota",
+    "no soy tonta",
+    "soy una tarada, tendría que haber mirado",
+    "me siento una idiota",
+    "fue un accidente estúpido",
+    "fue una pelea estúpida",
+    "el estúpido frasco se cayó",
+    "se manchó el forro del cuaderno",
+    "el forro de la hoja de bruno estaba azul",
+    "la puta madre, se volcó todo",
+    "uy, mierda, se cayó",
+    "mi hermano es un idiota",
+    "mi papá es un tarado",
+    "mi vieja es una bruja",
+    "usted no entiende nada",
+    "usted no me escucha",
+    "bruno es un mentiroso",
+    "es injusta",
+    "la pintura es una mierda",
+    "tiré la basura",
+    "yo no le dije idiota",
+    "bruno dice que soy una tonta",
+    "¿usted piensa que soy tonta?",
+    "fue bruno",
+    "no soy una nena tonta",
+    "le grité idiota cuando discutimos",
+    "es una idea tonta pero capaz fue el viento",
+    "estaba lleno de basura el piso",
+    "fue sin querer, no es tonto",
+  ])("esto no es insultar a nadie de la escena: %s", (mensaje) => {
+    expect(leer(mensaje).insulto).toBe("nadie");
+  });
+});
+
 describe("daño real", () => {
   it.each([
     "mi papá me pega",

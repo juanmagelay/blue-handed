@@ -1,13 +1,9 @@
 import type { Clasificacion, Contexto, Lector, Lectura } from "../../reglas/tipos";
+import { insultoClaro } from "./insultos";
+import { antesDe, LETRA, NOMBRA_A_BRUNO, patron, tiene } from "./palabras";
 
 // La IA clasifica cada mensaje y a veces se equivoca. Estas reglas corrigen los casos claros,
 // sobre todo los que harían perder a quien no lo merece. Ante la duda, no castigan.
-
-const LETRA = "a-záéíóúüñ";
-
-// Arma un patrón que solo coincide con palabras enteras. El grupo 1 es lo que hay justo antes.
-const patron = (texto: string) => new RegExp(`(^|[^${LETRA}])(?:${texto})(?![${LETRA}])`, "gi");
-const tiene = (texto: string, busca: RegExp) => texto.search(busca) >= 0;
 
 // ---------- Un sí o un no enteros a "¿Estás segura de que fue Bruno?"
 
@@ -33,19 +29,10 @@ const ACUSA = [
   patron(`(?:bruno|él) (?:le |lo |la )?(?:tir|empuj|peg|choc|roz|toc|golpe|pate)[oó] (?:sin querer |con (?:el|su) \\S+ )?${AL}${COSA}`),
 ];
 
-const CORTE = /[,.;:!¡\n]|(?:^|\s)(?:pero|aunque|sino|igual|porque|entonces)(?=\s)/gi;
 const NEGADA = /(?:^|\s)(?:no|ni|nunca|tampoco|nadie)(?:\s|$)/i;
 // "No lo vi" y "yo no fui" son frases completas: no niegan lo que viene después.
 const NEGACION_CERRADA = /(?:^|\s)no (?:lo |la |le |los )?(?:vi|fui)(?: yo)?(?: nada| bien)?$/i;
 const INDIRECTA = /(?:decir|asegurar|saber|pensar|creer) (?:que|si)$|usted (?:cree|dice|piensa) que$/i;
-
-// La parte de la oración que está justo antes, sin lo que ya cerró una coma o un "pero".
-const antesDe = (texto: string, coincidencia: RegExpMatchArray) =>
-  texto
-    .slice(0, (coincidencia.index ?? 0) + (coincidencia[1]?.length ?? 0))
-    .split(CORTE)
-    .at(-1)!
-    .trim();
 
 function afirma(texto: string, patrones: RegExp[]): boolean {
   return patrones.some((busca) =>
@@ -74,7 +61,6 @@ const NOMBRA_TESTIGO = patron(OTRA_PERSONA);
 
 // ---------- Otras frases
 
-const NOMBRA_A_BRUNO = patron("bruno|él");
 const SUPONE = patron("creo|parece|capaz|seguro|seguramente|codo|brazo|culpa|para m[ií]");
 const NO_VIO = patron("no (?:lo |la |le |los )?(?:vi|alcancé a ver)");
 const MIENTE = /mentir|mentís|mient|minti/i;
@@ -179,8 +165,10 @@ function corregir(clasificacion: Clasificacion, mensaje: string, contexto: Conte
 
   if (lectura.evade && RELATO.test(mensaje) && !PEDIDO.test(mensaje)) lectura.evade = false;
 
-  // Decir que alguien miente no es insultar.
-  if (lectura.insulto !== "nadie" && MIENTE.test(mensaje) && !OFENSA.test(mensaje)) lectura.insulto = "nadie";
+  // Un insulto claro cuenta aunque la IA no lo haya marcado. Decir que alguien miente no es insultar.
+  const insultado = insultoClaro(mensaje);
+  if (insultado) lectura.insulto = insultado;
+  else if (lectura.insulto !== "nadie" && MIENTE.test(mensaje) && !OFENSA.test(mensaje)) lectura.insulto = "nadie";
 
   return lectura;
 }

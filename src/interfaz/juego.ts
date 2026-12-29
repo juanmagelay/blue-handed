@@ -34,7 +34,9 @@ export async function iniciar(raiz: HTMLElement, primera: Actitud = sortear()): 
     }
     // Al volver a jugar, el aula ya se vio: arranca en el pasillo, con la otra actitud de Bruno.
     indicadores.esconder();
-    escena.ir("pasillo", interfaz.lugares.pasillo);
+    escena.ir("pasillo", interfaz.lugares.pasillo, {
+      contenido: [crear("span", { class: "capa llega", "data-tira": `pasillo-${bruno}`, "aria-hidden": "true" })],
+    });
     await caja.leer(narrar([charla.pasillo[bruno]]));
     desdeElInicio = await contarElFinal(
       caja,

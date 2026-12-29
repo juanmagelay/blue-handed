@@ -25,7 +25,8 @@ export async function charlar(
   escena.acomodar(partida);
   indicadores.empezar(bruno);
   let { paginas, pregunta } = hastaLaPregunta([
-    { de: "narracion", texto: charla.entrada },
+    // La vista empieza en las libretas y sube hasta Norma, que tiene la lapicera.
+    { de: "narracion", texto: charla.entrada, mira: "norma" },
     ...charla.apertura.map((texto): Pagina => ({ de: "norma", texto })),
     verABruno(charla.silueta[bruno], bruno),
   ]);

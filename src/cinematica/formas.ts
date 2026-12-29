@@ -9,6 +9,10 @@ export interface Cara {
   color: Color;
   // Las de un cuerpo cerrado se ven solo de afuera. Un papel se ve de los dos lados.
   dosLados?: boolean;
+  // Si lleva un dibujo: qué punto de la imagen va en cada esquina. El color entonces lo tiñe.
+  imagen?: readonly (readonly [x: number, y: number])[];
+  // Hacia dónde mira para la luz, si no es para donde mira la cara.
+  hacia?: Punto;
 }
 
 // Tres filas de cuatro números: giro y posición.
