@@ -82,8 +82,8 @@ export function contarFinal(final: Final): { titulo: string; parrafos: Parrafo[]
         brunoAcusa("¡Fue ella! ¡Me arruinó todo el trabajo!"),
         mientras("sofi_y_la_seno", "Detrás llega Sofi con la seño."),
         REPETICION,
-        // Después de tres "no sé", no es un ejemplo para nadie.
-        ...(final.sinSaber ? [NO_SE_Y_NO_SE] : EJEMPLO),
+        // Si no explicó nada, no es un ejemplo para nadie.
+        ...(final.sinExplicar === "no_se" ? [NO_SE_Y_NO_SE] : final.sinExplicar ? [DEVUELVE] : EJEMPLO),
       );
     case "B1":
       return contar(

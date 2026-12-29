@@ -27,12 +27,16 @@ describe("textos en español", () => {
     }
   });
 
-  it("si Juli solo dijo no sé, nadie la pone de ejemplo", () => {
+  it("si Juli no explicó nada, nadie la pone de ejemplo", () => {
     expect(contado({ id: "A2", bruno: "acusa" })).toContain("Es un ejemplo para todos.");
-    const corto = contarFinal(final({ id: "A2", bruno: "acusa", sinSaber: true }));
+    const corto = contarFinal(final({ id: "A2", bruno: "acusa", sinExplicar: "no_se" }));
     expect(corto.titulo).toBe("Ganaste");
     expect(corto.parrafos.at(-1)).toMatchObject({ de: "norma", texto: "No sé, no sé, y más no sé. Acá están sus libretas." });
-    expect(corto.parrafos.map(({ texto }) => texto).join(" ")).not.toMatch(/ejemplo|aula|aplauden/);
+    const otro = contarFinal(final({ id: "A2", bruno: "acusa", sinExplicar: "otra_cosa" }));
+    expect(otro.parrafos.at(-1)!.texto).toBe("Norma les devuelve las dos libretas, cerradas.");
+    for (const { parrafos } of [corto, otro]) {
+      expect(parrafos.map(({ texto }) => texto).join(" ")).not.toMatch(/ejemplo|aula|aplauden/);
+    }
   });
 
   it("el final C cambia según la actitud de Bruno", () => {

@@ -18,7 +18,6 @@ const instrucciones: Instrucciones = {
     confirmar: "Confirmá.",
     ultima_oportunidad: "Oportunidad.",
     entonces_quien: "Entonces.",
-    paciencia: "Paciencia.",
     ultima_pregunta: "Timbre.",
     no_coincide: "No coincide.",
   },

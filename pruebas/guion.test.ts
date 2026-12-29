@@ -276,11 +276,11 @@ describe("tensión del despacho", () => {
     let tension: ReturnType<typeof tensionDe> = 0;
     const recorrido = [];
     while (partida.oportunidad === "sin_usar") {
-      partida = jugar(partida, { ...LECTURA_VACIA, evade: true }).partida;
+      partida = jugar(partida, { ...LECTURA_VACIA, niegaDiscusion: true }).partida;
       tension = tensionDe(partida, tension);
       recorrido.push(tension);
     }
-    expect(recorrido).toEqual([1, 2, 2, 3]);
+    expect(recorrido).toEqual([2, 3]);
   });
 
   it("acusar a Bruno no oscurece: sería una pista", () => {
@@ -425,6 +425,20 @@ describe("páginas", () => {
     };
     for (const bruno of ["duda", "acusa"] as const) seguir(empezar(bruno), null);
     expect(turnos).toBeGreaterThan(1000);
+  });
+
+  it("si después suena el timbre, lo que pregunte la IA no se dice", () => {
+    const evade = { ...LECTURA_VACIA, evade: true };
+    const { sucesos } = jugar(jugar(empezar("duda"), evade).partida, evade);
+    const dichas = (reaccion: string) => contar(sucesos, "duda", reaccion, false).filter(({ de }) => de === "norma");
+    expect(dichas("Eso no me dice nada. ¿Qué hiciste con la hoja?").map(({ texto }) => texto)).toEqual([
+      "Eso no me dice nada.",
+      charla.frasesDeNorma.ultima_pregunta,
+    ]);
+    // Si solo preguntó, la silueta de Bruno se mueve con la última pregunta.
+    expect(dichas("Entonces, ¿qué hiciste con la hoja?")).toEqual([
+      expect.objectContaining({ texto: charla.frasesDeNorma.ultima_pregunta, silueta: "duda" }),
+    ]);
   });
 
   it("si un mensaje no llega, la pregunta queda a la vista y Norma no la dice otra vez", () => {

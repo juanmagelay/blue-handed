@@ -4,6 +4,7 @@ import type { Actitud, Lectura, Partida, Suceso } from "../src/reglas/tipos";
 import type { TurnoPasado } from "../src/red/tipos";
 import { charla, sugeridas } from "../src/textos";
 import type { Recuerdo } from "./instrucciones";
+import { sinPreguntas } from "../src/voz/oraciones";
 import { abrirSello } from "./sello";
 
 // Lo que guarda el sello de un mensaje escrito.
@@ -22,7 +23,8 @@ function loQueDijo(sucesos: readonly Suceso[], reaccion: string, conPregunta: bo
     .flatMap((suceso) => {
       if (suceso.tipo === "norma") return [charla.frasesDeNorma[suceso.frase]];
       if (suceso.tipo !== "reaccion") return [];
-      return conPregunta && suceso.pregunta ? [reaccion, charla.preguntas[suceso.pregunta]] : [reaccion];
+      if (conPregunta) return suceso.pregunta ? [reaccion, charla.preguntas[suceso.pregunta]] : [reaccion];
+      return [suceso.pregunta ? reaccion : sinPreguntas(reaccion)];
     })
     .filter(Boolean)
     .join(" ");

@@ -46,12 +46,15 @@ export interface Contexto {
   confirmando: boolean;
   // Juli dijo "fui yo" y Norma no le creyó.
   trasCulparse: boolean;
+  // Norma le acaba de preguntar si está segura de que no hizo nada.
+  seguroQueNo: boolean;
 }
 
 // Lo que un idioma tiene que saber hacer para que el juego lea los mensajes.
 export interface Lector {
   esRiesgo(mensaje: string): boolean;
-  noSabe(mensaje: string): boolean;
+  // Si es seguro que no explica nada, sin preguntarle a la IA.
+  noExplica(mensaje: string, contexto: Contexto): boolean;
   corregir(clasificacion: Clasificacion, mensaje: string, contexto: Contexto): Lectura;
 }
 
@@ -82,8 +85,8 @@ export interface Final {
   id: IdFinal;
   bruno: Actitud;
   testigo: boolean;
-  // Juli dijo "no sé" hasta que se terminó la charla, y Sofi lo aclaró por ella.
-  sinSaber?: true;
+  // Juli no explicó nada hasta que se terminó la charla, y Sofi lo aclaró por ella.
+  sinExplicar?: "no_se" | "otra_cosa";
   // Sin nota, la libreta queda cerrada.
   libretas: { juli: NotaJuli | null; bruno: NotaBruno | null };
 }
@@ -98,7 +101,8 @@ export interface Partida {
   limite: number;
   // Evasivas seguidas.
   vacios: number;
-  // Cuántas veces seguidas dijo "no sé".
+  // Cuántas respuestas seguidas no explican nada, y cuántas de esas son "no sé".
+  sinExplicar: number;
   sinSaber: number;
   vistas: Hecho[];
   preguntados: Tema[];

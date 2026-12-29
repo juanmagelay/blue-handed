@@ -1,4 +1,4 @@
-import { porTerminarSinSaber, temasPendientes } from "../src/reglas/partida";
+import { contextoDe, porAdelantarse, temasPendientes } from "../src/reglas/partida";
 import type { Lectura, Partida, Tema } from "../src/reglas/tipos";
 import { lector } from "../src/textos";
 import type { Mensaje } from "./ia";
@@ -9,7 +9,6 @@ type Escena =
   | "confirmar"
   | "ultima_oportunidad"
   | "entonces_quien"
-  | "paciencia"
   | "ultima_pregunta"
   | "no_coincide";
 
@@ -37,7 +36,7 @@ export interface Recuerdo {
 export const temasPara = (partida: Partida, mensaje: string): Tema[] =>
   partida.fase === "charla" &&
   partida.respuestas < partida.limite - 1 &&
-  !(porTerminarSinSaber(partida) && lector.noSabe(mensaje))
+  !(porAdelantarse(partida) && lector.noExplica(mensaje, contextoDe(partida)))
     ? temasPendientes(partida)
     : [];
 
@@ -46,7 +45,7 @@ export function escenaDe(partida: Partida): Escena | null {
   if (partida.fase === "ultima") return partida.seCulpo ? "no_coincide" : "ultima_pregunta";
   if (partida.oportunidad === "abierta") return "ultima_oportunidad";
   if (partida.tema === "inicio") return partida.respuestas === 0 ? "apertura" : "entonces_quien";
-  return partida.vacios >= 2 ? "paciencia" : null;
+  return null;
 }
 
 function situacion(partida: Partida, mensaje: string, textos: Instrucciones): string {

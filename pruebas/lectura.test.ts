@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 import { LECTURA_VACIA, type Clasificacion, type Contexto } from "../src/reglas/tipos";
 import { lector } from "../src/textos/es/lectura";
 
-const CHARLA: Contexto = { confirmando: false, trasCulparse: false };
-const CONFIRMA: Contexto = { confirmando: true, trasCulparse: false };
-const TRAS_CULPARSE: Contexto = { confirmando: false, trasCulparse: true };
+const CHARLA: Contexto = { confirmando: false, trasCulparse: false, seguroQueNo: false };
+const CONFIRMA: Contexto = { confirmando: true, trasCulparse: false, seguroQueNo: false };
+const TRAS_CULPARSE: Contexto = { confirmando: false, trasCulparse: true, seguroQueNo: false };
+const SEGURO: Contexto = { confirmando: false, trasCulparse: false, seguroQueNo: true };
 
 
 const leer = (mensaje: string, ia: Partial<Clasificacion> = {}, contexto = CHARLA) =>
@@ -262,5 +263,31 @@ describe("no sé", () => {
 
   it("no lo vi sigue siendo contestar", () => {
     expect(leer("no sé, no lo vi", { sobreBruno: "lo_cuida" })).toMatchObject({ sobreBruno: "lo_cuida", evade: false });
+  });
+});
+
+describe("yo no fui", () => {
+  const NIEGAN = [
+    "yo no fui", "Yo no fui.", "no fui yo", "no, yo no fui", "yo no hice nada", "te lo juro", "no, te lo juro",
+    "yo no fui, te lo juro por mi perro", "ya le dije que yo no fui", "no fue mi culpa", "yo no fui directora",
+  ];
+
+  it.each(NIEGAN)("no explica nada, aunque la IA entienda otra cosa: %s", (mensaje) => {
+    for (const ia of [{ evade: true }, {}, { seCulpa: true }, { sobreBruno: "lo_cuida" as const }]) {
+      expect(leer(mensaje, ia)).toMatchObject({ evade: true, noSabe: false, seCulpa: false, sobreBruno: "nada" });
+      // Salvo que sea justo lo que le preguntaron.
+      expect(leer(mensaje, ia, SEGURO)).toMatchObject({ evade: false, seCulpa: false, sobreBruno: "nada" });
+    }
+  });
+
+  it.each(["sí", "no", "segura", "claro que no"])("a ¿Seguro que no hiciste nada? también se contesta con: %s", (mensaje) => {
+    expect(leer(mensaje, { evade: true }, SEGURO).evade).toBe(false);
+  });
+
+  it("si explica algo más, no se pierde", () => {
+    const bordes = "yo no fui, te lo juro, la levanté por los bordes";
+    expect(leer(bordes, { pistas: ["huellas"] })).toMatchObject({ pistas: ["huellas"], evade: false });
+    expect(leer("no, no lo vi", { sobreBruno: "lo_cuida" }, SEGURO).sobreBruno).toBe("lo_cuida");
+    expect(leer("no fui yo, fue bruno").sobreBruno).toBe("lo_culpa");
   });
 });

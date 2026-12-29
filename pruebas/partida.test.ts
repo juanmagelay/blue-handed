@@ -29,7 +29,7 @@ describe("puntos", () => {
 
   it("evadir cuesta cada vez más, y contestar corta la racha", () => {
     expect(correr("duda", EVADE, EVADE).partida.confianza).toBe(-50);
-    expect(correr("duda", EVADE, EVADE, CONTESTA, EVADE).partida.confianza).toBe(-60);
+    expect(correr("duda", EVADE, CONTESTA, EVADE).partida.confianza).toBe(-40);
   });
 
   it("las mentiras restan cada vez que se dicen", () => {
@@ -60,7 +60,7 @@ describe("charla", () => {
   it("la lapicera se destapa en -50 y se tapa en 0", () => {
     const { sucesos } = correr("duda", EVADE, EVADE);
     expect(sucesos).toContainEqual({ tipo: "escena", escena: "destapa" });
-    const despues = correr("duda", EVADE, EVADE, { pistas: ["ocupada", "manos"] });
+    const despues = correr("duda", NIEGA, { pistas: ["ocupada", "huellas"] });
     expect(despues.sucesos).toContainEqual({ tipo: "escena", escena: "tapa" });
   });
 
@@ -78,7 +78,7 @@ describe("charla", () => {
 });
 
 describe("última oportunidad", () => {
-  const AL_LIMITE = [EVADE, EVADE, EVADE, EVADE];
+  const AL_LIMITE = [NIEGA, NIEGA];
 
   it("llega una sola vez, antes de perder", () => {
     const { partida, sucesos } = correr("duda", ...AL_LIMITE);
@@ -88,20 +88,21 @@ describe("última oportunidad", () => {
   });
 
   it("si contesta, hay dos preguntas más antes del timbre", () => {
-    expect(correr("duda", ...AL_LIMITE, CONTESTA, CONTESTA).partida.fase).toBe("charla");
-    expect(correr("duda", ...AL_LIMITE, CONTESTA, CONTESTA, CONTESTA).partida.fase).toBe("ultima");
+    const tarde = [CONTESTA, CONTESTA, CONTESTA, ...AL_LIMITE];
+    expect(correr("duda", ...tarde, CONTESTA, CONTESTA).partida.fase).toBe("charla");
+    expect(correr("duda", ...tarde, CONTESTA, CONTESTA, CONTESTA).partida.fase).toBe("ultima");
   });
 
   it("fui yo no es no explicar: Norma vuelve a preguntar", () => {
-    for (const antes of [3, 4]) {
-      const { partida, sucesos } = correr("duda", ...AL_LIMITE.slice(0, antes), FUI_YO);
+    for (const antes of [[NIEGA, FUI_YO], AL_LIMITE]) {
+      const { partida, sucesos } = correr("duda", ...antes, FUI_YO);
       expect(partida.fase).toBe("charla");
       expect(sucesos).toContainEqual({ tipo: "norma", frase: "entonces_quien" });
     }
   });
 
   it("repetir fui yo no alarga la charla para siempre", () => {
-    const { partida } = correr("duda", ...AL_LIMITE, ...Array<Partial<Lectura>>(5).fill(FUI_YO));
+    const { partida } = correr("duda", ...AL_LIMITE, ...Array<Partial<Lectura>>(6).fill(FUI_YO));
     expect(partida.final?.id).toBe("C");
   });
 
@@ -110,16 +111,16 @@ describe("última oportunidad", () => {
   });
 });
 
-describe("no sé, varias veces seguidas", () => {
-  it("resta siempre, también cuando le preguntan cómo se cayó el acrílico", () => {
+describe("tres respuestas seguidas sin explicar nada", () => {
+  it("no sé resta siempre, también cuando le preguntan cómo se cayó el acrílico", () => {
     const antes = correr("duda", CONTESTA, CONTESTA, CONTESTA, CONTESTA).partida;
     expect(antes.tema).toBe("frasco");
     expect(jugar(antes, { ...LECTURA_VACIA, ...NO_SE }).partida.confianza).toBe(antes.confianza - 10);
   });
 
-  it("con el segundo suena el timbre y Norma hace la última pregunta", () => {
-    expect(correr("duda", NO_SE).partida.fase).toBe("charla");
-    const { partida, sucesos } = correr("duda", NO_SE, NO_SE);
+  it.each([[NO_SE, NO_SE], [EVADE, EVADE], [EVADE, NO_SE]])("con la segunda suena el timbre y Norma hace la última pregunta", (una, otra) => {
+    expect(correr("duda", una).partida.fase).toBe("charla");
+    const { partida, sucesos } = correr("duda", una, otra);
     expect([partida.fase, partida.confianza]).toEqual(["ultima", -50]);
     expect(sucesos).toContainEqual({ tipo: "reaccion", pregunta: null });
     expect(sucesos.slice(-2)).toEqual([
@@ -128,38 +129,43 @@ describe("no sé, varias veces seguidas", () => {
     ]);
   });
 
-  it("con el tercero, si Bruno la acusa, entra Sofi, aclara y Norma le vuelve a creer", () => {
-    const { partida, sucesos } = correr("acusa", NO_SE, NO_SE, NO_SE);
+  it.each([
+    ["no_se", [NO_SE, NO_SE, NO_SE]],
+    ["otra_cosa", [EVADE, EVADE, EVADE]],
+    ["otra_cosa", [NO_SE, EVADE, NO_SE]],
+  ] as const)("con la tercera, si Bruno la acusa, entra Sofi, aclara y Norma le vuelve a creer (%s)", (sinExplicar, dichas) => {
+    const { partida, sucesos } = correr("acusa", ...dichas);
     expect(sucesos).toContainEqual({ tipo: "norma", frase: "que_pase_bruno" });
-    expect(partida).toMatchObject({ confianza: 100, final: { id: "A2", sinSaber: true, libretas: { juli: null, bruno: null } } });
+    expect(partida).toMatchObject({ confianza: 100, final: { id: "A2", sinExplicar, libretas: { juli: null, bruno: null } } });
     // Con dos, o con una explicación en el medio, es el final de siempre.
-    expect(correr("acusa", NO_SE, NO_SE, NO_VIO).partida.final).not.toHaveProperty("sinSaber");
+    expect(correr("acusa", NO_SE, NO_SE, NO_VIO).partida.final).not.toHaveProperty("sinExplicar");
   });
 
-  it("con el tercero, si Bruno tampoco sabe, nadie lo aclara y citan a los padres", () => {
-    const { partida, sucesos } = correr("duda", NO_SE, NO_SE, NO_SE);
+  it.each([NO_SE, EVADE])("con la tercera, si Bruno no sabe, nadie lo aclara y citan a los padres", (dicha) => {
+    const { partida, sucesos } = correr("duda", dicha, dicha, dicha);
     expect(sucesos).toContainEqual({ tipo: "norma", frase: "se_termino" });
     expect(partida).toMatchObject({ confianza: -100, final: { id: "no_explica", libretas: { juli: "no_explico" } } });
     // Aunque antes haya explicado mucho.
-    expect(correr("duda", { pistas: ["ocupada", "manos"] }, NO_SE, NO_SE, NO_SE).partida.final?.id).toBe("no_explica");
+    expect(correr("duda", { pistas: ["ocupada", "manos"] }, dicha, dicha, dicha).partida.final?.id).toBe("no_explica");
   });
 
-  it("decir otra cosa corta la cuenta", () => {
-    expect(correr("duda", NO_SE, EVADE, NO_SE).partida).toMatchObject({ fase: "charla", sinSaber: 1 });
+  it("contestar corta la cuenta", () => {
+    expect(correr("duda", EVADE, CONTESTA, EVADE).partida).toMatchObject({ fase: "charla", sinExplicar: 1 });
     expect(correr("duda", NO_SE, CONTESTA, NO_SE, NO_SE, NO_VIO).partida.final?.id).toBe("A1");
     expect(correr("duda", ...HASTA_EL_TIMBRE, NO_SE).partida.final?.id).toBe("A1");
   });
 
   it("el segundo pasa a la última pregunta aunque la confianza llegue al límite", () => {
     // El primero abre la última oportunidad. El segundo la gasta, pero no termina la charla.
-    const abierta = correr("duda", EVADE, EVADE, EVADE, NO_SE);
+    const antes = [NIEGA, FUI_YO, FUI_YO, NO_SE];
+    const abierta = correr("duda", ...antes);
     expect(abierta.sucesos.at(-1)).toEqual({ tipo: "norma", frase: "ultima_oportunidad" });
-    const { partida, sucesos } = correr("duda", EVADE, EVADE, EVADE, NO_SE, NO_SE);
+    const { partida, sucesos } = correr("duda", ...antes, NO_SE);
     expect(partida).toMatchObject({ fase: "ultima", confianza: -90, oportunidad: "usada" });
     expect(sucesos).toContainEqual({ tipo: "escena", escena: "saca_mano" });
     // O llega al límite justo con el segundo.
     expect(correr("duda", NIEGA, NO_SE, NO_SE, NO_VIO).partida.final?.id).toBe("A1");
-    expect(correr("duda", NIEGA, EVADE, NO_SE, NO_SE).partida).toMatchObject({ fase: "ultima", confianza: -90 });
+    expect(correr("duda", NIEGA, FUI_YO, EVADE, EVADE).partida).toMatchObject({ fase: "ultima", confianza: -90 });
   });
 
   it("si le preguntan si está segura, es echarse atrás, y resta igual", () => {
@@ -246,7 +252,8 @@ describe("solo con respuestas sugeridas", () => {
 
   it("se llega a todos los finales y ninguna partida queda trabada", () => {
     expect(recorrer("duda").finales).toEqual(["A1", "B1", "C", "no_explica"]);
-    expect(recorrer("acusa").finales).toEqual(["A2", "B2", "C", "no_explica"]);
+    // Si Bruno acusa, no explicar nada también termina en A2: lo aclara Sofi.
+    expect(recorrer("acusa").finales).toEqual(["A2", "B2", "C"]);
   });
 
   it("las 22 respuestas aparecen en alguna partida", () => {

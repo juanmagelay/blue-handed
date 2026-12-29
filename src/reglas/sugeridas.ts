@@ -1,3 +1,4 @@
+import { ADELANTA } from "./partida";
 import { LECTURA_VACIA, type Lectura, type Partida, type Tema } from "./tipos";
 
 // Respuestas escritas a mano: funcionan al instante y sin IA.
@@ -29,7 +30,7 @@ const SIGNIFICADO = {
 
 export type IdSugerida = keyof typeof SIGNIFICADO;
 
-type Momento = Tema | "inicio" | "confirmar" | "ultima" | "ultima_tras_culparse";
+type Momento = Tema | "inicio" | "confirmar" | "ultima" | "ultima_sin_explicar" | "ultima_tras_culparse";
 
 const OPCIONES: Record<Momento, readonly IdSugerida[]> = {
   inicio: ["inicio_yo_no_fui", "inicio_manos_en_mi_hoja", "inicio_fue_bruno"],
@@ -39,6 +40,8 @@ const OPCIONES: Record<Momento, readonly IdSugerida[]> = {
   frasco: ["frasco_ya_dije_todo", "frasco_seguro_fue_el", "frasco_no_vi"],
   confirmar: ["confirmar_si", "confirmar_no", "confirmar_me_lo_contaron"],
   ultima: ["ultima_fue_bruno", "ultima_fui_yo", "ultima_no_vi_quien"],
+  // Quien no explicó nada puede seguir así hasta el final.
+  ultima_sin_explicar: ["ultima_fue_bruno", "inicio_yo_no_fui", "ultima_no_vi_quien"],
   // Si ya se echó la culpa una vez, insistir suena distinto.
   ultima_tras_culparse: ["ultima_fue_bruno", "ultima_fui_yo_escribalo", "ultima_no_vi_quien"],
 };
@@ -46,7 +49,10 @@ const OPCIONES: Record<Momento, readonly IdSugerida[]> = {
 export function sugeridas(partida: Partida): readonly IdSugerida[] {
   if (partida.fase === "fin") return [];
   if (partida.confirmando) return OPCIONES.confirmar;
-  if (partida.fase === "ultima") return partida.seCulpo ? OPCIONES.ultima_tras_culparse : OPCIONES.ultima;
+  if (partida.fase === "ultima") {
+    if (partida.seCulpo) return OPCIONES.ultima_tras_culparse;
+    return partida.sinExplicar >= ADELANTA ? OPCIONES.ultima_sin_explicar : OPCIONES.ultima;
+  }
   return OPCIONES[partida.tema];
 }
 

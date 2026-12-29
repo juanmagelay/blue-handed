@@ -4,7 +4,7 @@ import { limitar, MAXIMO, MINIMO } from "../reglas/puntos";
 import type { Actitud, Escena, Final, Partida, Suceso, Turno } from "../reglas/tipos";
 import { RECREO, SILENCIO, type Fundido } from "../sonido/mezclas";
 import { charla, interfaz } from "../textos";
-import { oraciones } from "../voz/oraciones";
+import { oraciones, sinPreguntas } from "../voz/oraciones";
 
 export type Tono = "positivo" | "negativo" | "neutro";
 
@@ -176,6 +176,7 @@ export function reaccionDe(antes: Partida, { partida, sucesos }: Turno): Reaccio
 
 // Pasa lo que decidieron las reglas a lo que se lee, en el mismo orden.
 // La IA ya incluye la pregunta en su respuesta. A las sugeridas se la agrega el juego.
+// Si lo que sigue es el timbre, esa pregunta sobra: la que hay que contestar es la última.
 export function contar(
   sucesos: readonly Suceso[],
   bruno: Actitud,
@@ -184,15 +185,22 @@ export function contar(
 ): Pagina[] {
   const termina = sucesos.some(({ tipo }) => tipo === "final");
   const insiste = sucesos.some((suceso) => suceso.tipo === "escena" && suceso.escena === "silueta");
+  let callada = false;
+  const dice = (texto: string): Pagina =>
+    insiste ? conBrunoAtras(texto, bruno, charla.siluetaDespues[bruno]) : { de: "norma", texto };
   return sucesos.flatMap((suceso): Pagina[] => {
     switch (suceso.tipo) {
       case "reaccion": {
         const pregunta = conPregunta && suceso.pregunta ? charla.preguntas[suceso.pregunta] : "";
-        const texto = [reaccion, pregunta].filter(Boolean).join(" ");
-        return [insiste ? conBrunoAtras(texto, bruno, charla.siluetaDespues[bruno]) : { de: "norma", texto }];
+        const reacciona = suceso.pregunta || conPregunta ? reaccion : sinPreguntas(reaccion);
+        const texto = [reacciona, pregunta].filter(Boolean).join(" ");
+        callada = !texto;
+        return callada ? [] : [dice(texto)];
       }
       case "norma":
         // Con lo último que dice, se deja de oír el recreo.
+        // Si solo había preguntado, Bruno se mueve recién acá.
+        if (callada) return [dice(charla.frasesDeNorma[suceso.frase])];
         return [{ de: "norma", texto: charla.frasesDeNorma[suceso.frase], ...(termina && { fondo: SILENCIO }) }];
       case "escena":
         // Va con lo que dice Norma.
