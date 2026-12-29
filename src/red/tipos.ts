@@ -11,10 +11,14 @@ export const MAX_TURNOS = 14;
 // Un turno que ya pasó: una respuesta sugerida, o un mensaje que el servidor leyó y firmó.
 export type TurnoPasado = { sugerida: IdSugerida } | { sello: string };
 
-// El navegador no manda instrucciones ni lo que dijo Norma: solo qué turnos hubo y el mensaje nuevo.
-export interface PedidoANorma {
+// En qué punto está la partida. Alcanza para que el servidor la rehaga.
+export interface PartidaJugada {
   bruno: Actitud;
   turnos: TurnoPasado[];
+}
+
+// El navegador no manda instrucciones ni lo que dijo Norma: solo qué turnos hubo y el mensaje nuevo.
+export interface PedidoANorma extends PartidaJugada {
   mensaje: string;
 }
 
@@ -31,7 +35,37 @@ export type FallaDeNorma =
   | "limite"
   // No queda cupo por hoy, o el juego se publicó sin IA.
   | "sin_ia"
+  // Se usó lo que se puede gastar por hora.
+  | "pausa"
   // No hay conexión, o algo falló del otro lado.
   | "falla"
   // El pedido no tiene sentido.
   | "pedido";
+
+// ---------- Contestar hablando
+
+export const RUTA_DE_VOZ = "/api/voz";
+export const SEGUNDOS_DE_VOZ = 12;
+// Lo más que puede pesar un audio, en bytes. Uno de 12 segundos anda por los 50.000.
+export const PESO_DE_VOZ = 80_000;
+
+// Si el servidor puede pasar una voz a texto.
+export interface HayVoz {
+  hay: boolean;
+}
+
+export interface PedidoDeVoz extends PartidaJugada {
+  // En base64.
+  audio: string;
+}
+
+export interface RespuestaDeVoz {
+  texto: string;
+  // Si dijo más de lo que entra en un mensaje.
+  cortado: boolean;
+}
+
+export type FallaDeVoz =
+  | FallaDeNorma
+  // Se usó lo que se puede gastar por día en pasar voces a texto. Escribir se puede.
+  | "voz_agotada";

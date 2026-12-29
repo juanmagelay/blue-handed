@@ -15,6 +15,7 @@ export interface TurnoDeNorma {
 }
 
 // Devuelve el texto del modelo tal como vino. Quien la llama lo valida.
-export type IA = (turno: TurnoDeNorma) => Promise<string>;
+// Avisa cuántos neurons gastó. Si no avisa, se cuenta lo que se había apartado.
+export type IA = (turno: TurnoDeNorma, gastar: (neurons: number | null) => void) => Promise<string>;
 
 export class SinCupo extends Error {}

@@ -27,7 +27,13 @@
   /* Se reserva lugar para el diálogo más largo y para el chat, y las cajas usan solo lo que necesitan. */
   --renglones: 3;
   --alto-chat: 120px;
-  --alto-charla: calc((var(--renglones) + 1) * 1.25 * var(--letra) + 30px + var(--alto-chat));
+  /* Lo que suman los avisos del micrófono, si se puede hablar. */
+  --alto-avisos: 0px;
+  --alto-charla: calc((var(--renglones) + 1) * 1.25 * var(--letra) + 30px + var(--alto-chat) + var(--alto-avisos));
+}
+
+:root:has(.con-voz) {
+  --alto-avisos: calc(1.25rem + 8px);
 }
 
 * {
@@ -621,7 +627,7 @@ main > * {
 /* Siempre abajo, aunque arriba no haya diálogo. */
 .respuestas {
   grid-row: 2;
-  min-height: var(--alto-chat);
+  min-height: calc(var(--alto-chat) + var(--alto-avisos));
   padding-top: 8px;
 }
 
@@ -633,7 +639,7 @@ main > * {
   background: #f7ead0 padding-box;
 }
 
-.en-espera :is(.sugerencia:not(.elegida), .escribir) {
+.en-espera :is(.sugerencia:not(.elegida), .escribir, .estado) {
   opacity: 0.55;
 }
 
@@ -651,7 +657,8 @@ main > * {
 
 .sugerencia,
 .principal,
-.enviar {
+.enviar,
+.microfono {
   border: 2px solid var(--tinta);
   background: var(--dorado-claro);
 }
@@ -663,9 +670,38 @@ main > * {
   font-size: 1rem;
 }
 
+/* El campo, enviar y el micrófono van siempre en el mismo renglón. Lo único que se achica es el campo. */
 .escribir {
+  position: relative;
   display: flex;
   gap: 8px;
+}
+
+/* La voz, mientras se habla. Tapa justo el campo: a la derecha quedan los dos botones y sus espacios. */
+.onda {
+  position: absolute;
+  inset: 0 120px 0 0;
+  display: flex;
+  align-items: center;
+  padding: 4px 8px;
+  border: 2px solid var(--azul);
+  background: #fff;
+}
+
+.onda i {
+  flex: 1;
+  min-width: 0;
+  height: 2px;
+  margin-right: 1px;
+  background: #6b6357;
+}
+
+.onda .dicha {
+  background: var(--azul);
+}
+
+.onda.quieta {
+  opacity: 0.55;
 }
 
 .escribir input {
@@ -684,9 +720,52 @@ main > * {
   opacity: 1;
 }
 
-.enviar {
+.escribir input:placeholder-shown {
+  text-overflow: ellipsis;
+}
+
+.enviar,
+.microfono {
   flex: 0 0 52px;
+  min-height: 44px;
   background: url("./dibujos/enviar.svg") center / 28px 26px no-repeat var(--dorado);
+}
+
+.microfono {
+  background-image: url("./dibujos/microfono.svg");
+}
+
+.microfono[data-dibujo="escuchando"] {
+  background-image: url("./dibujos/microfono-parar.svg");
+}
+
+.microfono[data-dibujo="pasando"] {
+  background-image: url("./dibujos/microfono-puntos.svg");
+  background-size: 26px 26px;
+}
+
+.microfono[data-dibujo="no_se_pudo"] {
+  background-image: url("./dibujos/microfono-tachado.svg");
+}
+
+/* Mientras escucha o pasa la voz a texto, no se puede escribir ni enviar. */
+.respuestas:not(.en-espera) .escribir :is(input:read-only, .enviar:disabled) {
+  opacity: 0.55;
+}
+
+/* Todos los avisos ocupan el mismo lugar y se ve uno solo: el alto es siempre el del más largo y nada se mueve. */
+.estado {
+  display: grid;
+  font-size: 1rem;
+}
+
+.estado span {
+  grid-area: 1 / 1;
+  visibility: hidden;
+}
+
+.estado .visible {
+  visibility: visible;
 }
 
 /* Un botón sin caja alrededor. */
@@ -701,9 +780,36 @@ main > * {
   background: var(--dorado);
 }
 
+/* Quién hizo el juego, debajo de "Empezar". */
+.firma {
+  justify-self: center;
+  font-size: 1rem;
+  text-align: center;
+}
+
+/* Se lee chico, pero con el dedo se puede tocar un poco más arriba y más abajo. */
+.firma a {
+  position: relative;
+  display: inline-block;
+  padding: 4px 0;
+  color: inherit;
+  cursor: url("./dibujos/puntero.png") 38 9, pointer;
+}
+
+.firma a::after {
+  content: "";
+  position: absolute;
+  inset: -8px -4px;
+}
+
 @media (hover: hover) {
+  .firma a:hover {
+    background: var(--papel);
+  }
+
   .sugerencia:hover,
   .enviar:hover,
+  .microfono:hover,
   .principal:hover {
     background-color: var(--papel);
   }
@@ -712,7 +818,9 @@ main > * {
 /* El azul marca dónde estás. */
 .sugerencia:focus-visible,
 .enviar:focus-visible,
-.principal:focus-visible {
+.microfono:focus-visible,
+.principal:focus-visible,
+.firma a:focus-visible {
   outline: 3px solid var(--azul);
 }
 
@@ -804,9 +912,9 @@ main > * {
     padding-inline: 10px;
   }
 
-  /* Que entre completo. */
-  .escribir input::placeholder {
-    font-size: min(1em, 4.4vw);
+  /* En los más angostos, el aviso más largo ocupa dos renglones. */
+  :root:has(.con-voz) {
+    --alto-avisos: calc(2.5rem + 8px);
   }
 
   .con-notas ul {
@@ -851,8 +959,17 @@ main > * {
     --alto-chat: 138px;
   }
 
+  :root:has(.con-voz) {
+    --alto-avisos: calc(1.875rem + 8px);
+  }
+
   .sugerencia {
     min-height: 38px;
+    font-size: 1.5rem;
+  }
+
+  .estado,
+  .firma {
     font-size: 1.5rem;
   }
 
@@ -881,6 +998,7 @@ main > * {
 /* En alto contraste, el navegador borra los colores de fondo: acá son el dibujo. */
 @media (forced-colors: active) {
   .barra,
+  .onda,
   .seguir::before {
     forced-color-adjust: none;
   }

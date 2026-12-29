@@ -13,6 +13,8 @@ let escenario: GainNode | null = null;
 // Lo que maneja el botón del parlante.
 let salida: GainNode | null = null;
 let callado = false;
+// Mientras el micrófono está abierto.
+let grabando = false;
 let detenido = false;
 const esperan: (() => void)[] = [];
 
@@ -21,7 +23,7 @@ export const alDespertar = (hacer: () => void) => void esperan.push(hacer);
 
 export const losParlantes = () => parlantes;
 // Si se quiere oír algo. El aparato puede tardar un instante, por ejemplo al volver de otra pestaña.
-export const sePuedeOir = () => parlantes !== null && !callado && !detenido;
+export const sePuedeOir = () => parlantes !== null && !callado && !grabando && !detenido;
 // Si lo que suene ahora se va a oír.
 export const seOye = () => sePuedeOir() && parlantes?.contexto.state === "running";
 export const estaDetenido = () => detenido;
@@ -42,11 +44,12 @@ const llevar = ({ gain }: GainNode, volumen: number, contexto: AudioContext) =>
 
 // En un iPhone en silencio, lo que suena en una página no se oye salvo que avise que es lo principal, como un video.
 // Eso pausa la música de otra app, así que con el parlante apagado se avisa que no hace falta.
+// Con cualquiera de esos dos avisos el teléfono corta el micrófono, así que mientras se graba va otro.
 // Los navegadores que no lo tienen siguen como siempre.
 function avisarAlTelefono(): void {
   try {
     const { audioSession } = navigator as Navigator & { audioSession?: { type: string } };
-    if (audioSession) audioSession.type = callado ? "ambient" : "playback";
+    if (audioSession) audioSession.type = grabando ? "play-and-record" : callado ? "ambient" : "playback";
   } catch {
     // Suena igual, salvo en silencio.
   }
@@ -62,7 +65,7 @@ export function despertar(): void {
     } catch {
       return;
     }
-    salida = new GainNode(contexto, { gain: callado ? 0 : 1 });
+    salida = new GainNode(contexto, { gain: callado || grabando ? 0 : 1 });
     salida.connect(contexto.destination);
     escenario = new GainNode(contexto, { gain: detenido ? 0 : 1 });
     escenario.connect(salida);
@@ -76,12 +79,54 @@ export function despertar(): void {
   if (!document.hidden && parlantes.contexto.state !== "running") void parlantes.contexto.resume().catch(() => {});
 }
 
+const acomodarLaSalida = () =>
+  void sinFrenar(() => {
+    if (salida && parlantes) llevar(salida, callado || grabando ? 0 : 1, parlantes.contexto);
+  });
+
 export function callar(si: boolean): void {
   callado = si;
-  sinFrenar(() => {
-    if (!salida || !parlantes) return;
-    avisarAlTelefono();
-    llevar(salida, si ? 0 : 1, parlantes.contexto);
+  if (parlantes) avisarAlTelefono();
+  acomodarLaSalida();
+}
+
+// Mientras se graba no se oye nada, para que el micrófono no lo tome. Todo sigue andando en silencio y al terminar
+// vuelve a oírse, salvo que el parlante esté apagado. Hay que llamarla antes de pedir el micrófono y después de soltarlo.
+export function callarParaGrabar(si: boolean): void {
+  if (grabando === si) return;
+  grabando = si;
+  avisarAlTelefono();
+  acomodarLaSalida();
+}
+
+export interface Medidor {
+  // De 0 a 1, o nada si ahora no se puede medir.
+  volumen(): number | null;
+  dejar(): void;
+}
+
+// En decibeles: por debajo del primero es el ruido de un cuarto callado, y el segundo es hablar fuerte y cerca.
+const CALLADO = -55;
+const FUERTE = -18;
+
+// Mide qué tan fuerte llega una voz al micrófono. Solo mira: no guarda nada, y no va a los parlantes.
+export function medirVolumen(flujo: MediaStream): Medidor | null {
+  if (!parlantes) return null;
+  const { contexto } = parlantes;
+  return sinFrenar(() => {
+    const llega = new MediaStreamAudioSourceNode(contexto, { mediaStream: flujo });
+    const mira = new AnalyserNode(contexto, { fftSize: 1024 });
+    llega.connect(mira);
+    const onda = new Float32Array(mira.fftSize);
+    return {
+      volumen() {
+        if (contexto.state !== "running") return null;
+        mira.getFloatTimeDomainData(onda);
+        const fuerza = Math.sqrt(onda.reduce((suma, punto) => suma + punto * punto, 0) / onda.length);
+        return Math.min(1, Math.max(0, (20 * Math.log10(fuerza || 1e-9) - CALLADO) / (FUERTE - CALLADO)));
+      },
+      dejar: () => llega.disconnect(),
+    };
   });
 }
 

@@ -1,6 +1,6 @@
 import type { IdSugerida } from "../reglas/sugeridas";
-import { LARGO_MENSAJE } from "../red/tipos";
 import { interfaz, sugeridas } from "../textos";
+import { crearCampo, type Oir, type SinIa } from "./campo";
 import { boton, crear } from "./crear";
 import type { Escena } from "./escena";
 import { partir, porPartes, RELOJ, type Pagina } from "./guion";
@@ -8,13 +8,16 @@ import { crearLocucion, prepararVoz, puedeDecir, type Locucion } from "./locucio
 import { sinMovimiento } from "./proyector";
 import { crearSonido } from "./sonido";
 
-export type Eleccion = { sugerida: IdSugerida } | { mensaje: string };
+// Si se terminó el cupo mientras hablaba, no llegó a contestar.
+export type Eleccion = { sugerida: IdSugerida } | { mensaje: string } | { sinIa: SinIa };
 
 export interface OpcionesDePregunta {
   sugeridas: readonly IdSugerida[];
   // Si se puede escribir, y lo que ya estaba escrito si hubo que repetir.
   escribir: boolean;
   borrador: string;
+  // Pasa la voz a texto. Con nada, no hay micrófono.
+  oir: Oir | null;
 }
 
 export interface Caja {
@@ -24,8 +27,8 @@ export interface Caja {
   leer(paginas: readonly Pagina[]): Promise<void>;
   // Muestra la pregunta y, cuando Norma termina de decirla, el chat para contestar.
   preguntar(pregunta: Pagina, opciones: OpcionesDePregunta): Promise<Eleccion>;
-  // Muestra un solo botón, con un texto arriba si hace falta.
-  ofrecer(textos: { linea?: string; aviso?: string; boton: string }): Promise<void>;
+  // Muestra un solo botón, con un texto arriba y algo debajo si hace falta.
+  ofrecer(textos: { linea?: string; aviso?: string; boton: string; debajo?: HTMLElement }): Promise<void>;
   // Muestra un texto mientras se espera a la IA.
   esperar(texto: string): void;
   // No deja nada para leer ni para tocar.
@@ -148,10 +151,11 @@ export function crearCaja(escena: Pick<Escena, "seguir" | "hablar">): Caja {
     elemento,
     leer: (paginas) => leer(paginas),
 
-    async preguntar(pregunta, { sugeridas: ids, escribir, borrador }) {
+    async preguntar(pregunta, { sugeridas: ids, escribir, borrador, oir }) {
       await leer([pregunta], true);
       return new Promise((listo) => {
         const alElegir = () => {
+          campo?.dejarDeOir();
           cortarLaVoz();
           sonido.sonar("elige");
         };
@@ -168,12 +172,13 @@ export function crearCaja(escena: Pick<Escena, "seguir" | "hablar">): Caja {
           alElegir();
           listo({ mensaje });
         };
-        const campo = escribir ? crearCampo(borrador, enviar) : null;
+        // Si Norma sigue hablando, se calla: el micrófono la tomaría.
+        const campo = escribir ? crearCampo(borrador, oir, { enviar, hablar: cortarLaVoz, sinIa: (sinIa) => listo({ sinIa }) }) : null;
         const chat = crear(
           "div",
           { class: "caja chat", role: "group", "aria-label": interfaz.dialogo.respuestas, tabindex: "-1" },
           crear("div", { class: "sugerencias" }, ...sugerencias),
-          campo?.elemento ?? null,
+          ...(campo?.elementos ?? []),
         );
         moverConFlechas(chat, sugerencias, campo?.entrada ?? null);
         poner(chat);
@@ -184,7 +189,7 @@ export function crearCaja(escena: Pick<Escena, "seguir" | "hablar">): Caja {
       });
     },
 
-    ofrecer({ linea: texto, aviso, boton: nombre }) {
+    ofrecer({ linea: texto, aviso, boton: nombre, debajo = null }) {
       cortarLaVoz();
       linea.replaceChildren(...(texto ? [crear("p", {}, texto)] : []));
       dialogo.classList.toggle("vacio", !texto);
@@ -197,7 +202,7 @@ export function crearCaja(escena: Pick<Escena, "seguir" | "hablar">): Caja {
         // Sin nada que leer, el botón va solo.
         poner(
           aviso
-            ? crear("div", { class: "caja chat" }, crear("p", { class: "aviso" }, aviso), opcion)
+            ? crear("div", { class: "caja chat" }, crear("p", { class: "aviso" }, aviso), opcion, debajo)
             : crear("div", { class: "solo" }, opcion),
         );
       });
@@ -248,31 +253,6 @@ function medidor(charla: HTMLElement, dialogo: HTMLElement, linea: HTMLElement):
       return usados <= renglones;
     };
   };
-}
-
-function crearCampo(borrador: string, alEnviar: (mensaje: string) => void) {
-  const entrada = crear("input", {
-    type: "text",
-    name: "mensaje",
-    maxlength: String(LARGO_MENSAJE),
-    autocomplete: "off",
-    enterkeyhint: "send",
-    placeholder: interfaz.dialogo.escribir,
-    "aria-label": interfaz.dialogo.escribir,
-  });
-  entrada.value = borrador;
-  const elemento = crear(
-    "form",
-    { class: "escribir" },
-    entrada,
-    crear("button", { type: "submit", class: "enviar", "aria-label": interfaz.dialogo.enviar }),
-  );
-  elemento.addEventListener("submit", (evento) => {
-    evento.preventDefault();
-    const mensaje = entrada.value.trim();
-    if (mensaje) alEnviar(mensaje);
-  });
-  return { elemento, entrada };
 }
 
 // Las flechas recorren las sugerencias. En el campo, izquierda y derecha mueven el cursor del texto.

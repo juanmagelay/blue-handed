@@ -9,7 +9,8 @@ const SERVIDOR = "servidor";
 // Le da al servidor las instrucciones de Norma, que no están en este repositorio.
 // CARPETA_DE_NORMA, en el archivo .env, dice dónde buscarlas. Sin eso, el juego anda igual
 // con las respuestas sugeridas.
-function norma(carpeta: string | undefined): Plugin {
+// OIDO_DE_PRUEBA es la dirección que pasa la voz a texto mientras se desarrolla.
+function norma(carpeta: string | undefined, oidoRemoto: string | null): Plugin {
   const id = "virtual:norma";
   // Cambia cada vez que se arma el juego. Solo firma turnos, no protege datos de nadie.
   const clave = randomBytes(32).toString("hex");
@@ -28,16 +29,21 @@ function norma(carpeta: string | undefined): Plugin {
       } else {
         this.warn("Falta CARPETA_DE_NORMA: Norma no tiene instrucciones.");
       }
-      return `export const instrucciones = ${JSON.stringify(instrucciones)};\nexport const clave = "${clave}";`;
+      return `export const instrucciones = ${JSON.stringify(instrucciones)};\nexport const clave = "${clave}";\nexport const oidoRemoto = ${JSON.stringify(oidoRemoto)};`;
     },
   };
 }
 
-export default defineConfig(({ mode }) => ({
+export default defineConfig(({ mode, command }) => ({
   plugins: [
-    norma(loadEnv(mode, process.cwd(), "CARPETA_").CARPETA_DE_NORMA),
+    norma(
+      loadEnv(mode, process.cwd(), "CARPETA_").CARPETA_DE_NORMA,
+      command === "serve" ? (loadEnv(mode, process.cwd(), "OIDO_").OIDO_DE_PRUEBA ?? null) : null,
+    ),
     cloudflare({ viteEnvironment: { name: SERVIDOR } }),
   ],
+  // La única página es la del juego. Sin esto, al arrancar revisa cualquier otra que haya en la carpeta.
+  optimizeDeps: { entries: "index.html" },
   server: {
     // Mientras se desarrolla, el navegador solo puede pedir estas carpetas.
     fs: { allow: ["src", "public", "node_modules"] },

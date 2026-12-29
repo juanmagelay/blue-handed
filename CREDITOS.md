@@ -20,6 +20,7 @@
 | El murmullo del aula y del pasillo, en `src/sonido/grabaciones/aula.mp3` | sbyandiji | freesound.org/s/217491, "Kids chatter Primary School Birmingham UK" | CC0 1.0 | Un recorte de 26 segundos. El juego le saca agudos y une el final con el principio |
 | El recreo, en `src/sonido/grabaciones/recreo.mp3` | fthgurdy | freesound.org/s/495805, "Children in school on break" | CC0 1.0 | Un recorte de 26 segundos. El juego le saca agudos, como si estuviera detrás de una puerta, y une el final con el principio |
 | `src/interfaz/fondos/`, los cuadernos, la mano de Norma, las manos de Juli y la lapicera | Hechos para este juego | Propios | Propia | La tapa se inspira en los cuadernos de comunicaciones de las escuelas argentinas. No usa imágenes ni marcas de ninguno |
+| Whisper large-v3-turbo, el modelo que pasa a texto lo que se contesta hablando | OpenAI | huggingface.co/openai/whisper-large-v3-turbo | **No es CC0.** MIT: permite usarlo y cambiarlo, y pide conservar el aviso de autoría en las copias | Ninguno. Corre en Cloudflare y no está en este repositorio |
 
 CC0 no obliga a dar crédito. Se da igual.
 

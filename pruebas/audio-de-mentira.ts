@@ -68,6 +68,9 @@ class Perilla {
   }
 }
 
+// Lo que llega al micrófono, de 0 a 1 como en una onda, y cuántos lo están midiendo.
+export const enElMicrofono = { fuerza: 0, midiendo: 0 };
+
 export const reloj = { ahora: 0, anda: false, contextos: 0 };
 export let fuentes: Fuente[] = [];
 const parlantes = {};
@@ -93,6 +96,22 @@ class Nodo {
     if (this.sale === parlantes) return this.gain.en(t);
     return this.sale instanceof Nodo ? this.gain.en(t) * this.sale.llega(t) : 0;
   }
+}
+
+class Llegada extends Nodo {
+  constructor(_: unknown, { mediaStream }: { mediaStream: unknown }) {
+    super(_);
+    if (!mediaStream) throw new TypeError("Falta el micrófono.");
+    enElMicrofono.midiendo++;
+  }
+  disconnect() {
+    enElMicrofono.midiendo--;
+  }
+}
+
+class Mirador extends Nodo {
+  fftSize = 1024;
+  getFloatTimeDomainData = (onda: Float32Array) => void onda.fill(enElMicrofono.fuerza);
 }
 
 export class Fuente extends Nodo {
@@ -170,6 +189,8 @@ export function instalar(): void {
     OscillatorNode: Fuente,
     AudioBufferSourceNode: Fuente,
     AudioBuffer: Lista,
+    MediaStreamAudioSourceNode: Llegada,
+    AnalyserNode: Mirador,
     // Lee una grabación: el archivo de mentira dice cuántos segundos dura.
     OfflineAudioContext: class {
       decodeAudioData = async (archivo: ArrayBuffer) => new Lista({ length: archivo.byteLength * 100, sampleRate: 100 });

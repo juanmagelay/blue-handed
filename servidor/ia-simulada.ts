@@ -23,7 +23,8 @@ const ENTIENDE: [busca: RegExp, entendio: Partial<Clasificacion>, reaccion: stri
   [/^no\b|no s[eé]|baño|lavar|me quiero ir|yo no/i, { evade: true }, "Eso no contesta mi pregunta."],
 ];
 
-export const iaSimulada: IA = async ({ mensaje, temas }) => {
+export const iaSimulada: IA = async ({ mensaje, temas }, gastar) => {
+  gastar(0);
   // Para probar a mano qué pasa cuando algo falla.
   if (mensaje === "sin cupo") throw new SinCupo();
   if (mensaje === "ilegible") return "esto no es lo que se pidió";

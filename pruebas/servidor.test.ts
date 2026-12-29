@@ -9,6 +9,7 @@ import { empezar, jugar } from "../src/reglas/partida";
 import { lecturaSugerida, sugeridas } from "../src/reglas/sugeridas";
 import { LECTURA_VACIA } from "../src/reglas/tipos";
 import { LARGO_MENSAJE, MAX_TURNOS, type RespuestaDeNorma } from "../src/red/tipos";
+import { sinTope } from "./contador-de-mentira";
 
 const instrucciones: Instrucciones = {
   prompt: "Sos una directora de prueba.",
@@ -33,6 +34,7 @@ const entorno = (cambios: Partial<Entorno> = {}): Entorno => ({
   instrucciones,
   clave: "clave de prueba",
   permitir: async () => true,
+  contador: sinTope,
   ...cambios,
 });
 const pedido = (cuerpo: unknown, cambios: RequestInit = {}) =>

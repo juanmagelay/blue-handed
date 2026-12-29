@@ -3,6 +3,7 @@ import { lecturaSugerida, sugeridas as opcionesDe } from "../reglas/sugeridas";
 import { LECTURA_VACIA, type Actitud, type Lectura, type Partida } from "../reglas/tipos";
 import { hablarConNorma } from "../red/norma";
 import type { TurnoPasado } from "../red/tipos";
+import { pasarATexto } from "../red/voz";
 import { charla, interfaz, lector, sugeridas } from "../textos";
 import type { Caja } from "./caja";
 import type { Escena } from "./escena";
@@ -16,6 +17,8 @@ export async function charlar(
   escena: Escena,
   indicadores: Indicadores,
   bruno: Actitud,
+  // Si se puede contestar hablando. Se puede saber recién en el medio de la charla.
+  sePuedeHablar: () => boolean,
 ): Promise<Partida> {
   let partida = empezar(bruno);
   const turnos: TurnoPasado[] = [];
@@ -41,10 +44,22 @@ export async function charlar(
 
   for (;;) {
     await caja.leer(paginas);
-    const eleccion = await caja.preguntar(pregunta, { sugeridas: opcionesDe(partida), escribir, borrador });
+    const eleccion = await caja.preguntar(pregunta, {
+      sugeridas: opcionesDe(partida),
+      escribir,
+      borrador,
+      oir: sePuedeHablar() ? (audio, corte) => pasarATexto({ bruno, turnos }, audio, corte) : null,
+    });
     borrador = "";
     let lineas: Pagina[];
 
+    // El cupo es el mismo para hablar que para escribir.
+    if ("sinIa" in eleccion) {
+      escribir = false;
+      paginas = narrar([interfaz.fallas[eleccion.sinIa]]);
+      pregunta = yaPreguntado(pregunta);
+      continue;
+    }
     if ("sugerida" in eleccion) {
       const id = eleccion.sugerida;
       lineas = avanzar(lecturaSugerida(id), sugeridas[id].norma ?? "", true);
@@ -65,7 +80,7 @@ export async function charlar(
           pregunta = { de: "norma", texto: charla.noSeEntendio };
           continue;
         }
-        if (respuesta.falla === "sin_ia") escribir = false;
+        if (respuesta.falla === "sin_ia" || respuesta.falla === "pausa") escribir = false;
         paginas = narrar([interfaz.fallas[respuesta.falla]]);
         pregunta = yaPreguntado(pregunta);
         continue;

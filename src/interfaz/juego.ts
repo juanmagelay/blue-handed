@@ -1,3 +1,4 @@
+import { hayVoz } from "../red/voz";
 import type { Actitud } from "../reglas/tipos";
 import { charla, interfaz } from "../textos";
 import { despertar, pausar } from "./audio";
@@ -9,13 +10,21 @@ import { verCinematica } from "./cinematica";
 import { crear } from "./crear";
 import { crearEscena } from "./escena";
 import { contarElFinal } from "./final";
+import { crearFirma } from "./firma";
 import { enElPasillo, narrar } from "./guion";
 import { crearIndicadores } from "./indicadores";
+import { sePuedeGrabar } from "./microfono";
 import { prepararMuestras } from "./muestras";
 import { traerVoces } from "./voces";
 import { bajarLaVoz } from "./voz-de-norma";
 
 const sortear = (): Actitud => (Math.random() < 0.5 ? "duda" : "acusa");
+
+// El micrófono aparece solo si el navegador puede grabar y del otro lado hay quien escuche.
+// Mientras se desarrolla aparece siempre, para revisar cómo entra en un celular aunque ahí no grabe.
+export const sePuedeHablar = async (desarrollo = import.meta.env.DEV) => (desarrollo || sePuedeGrabar()) && (await hayVoz());
+// Lo que se espera esa respuesta antes de mostrar la primera pantalla, en milisegundos.
+const ESPERA = 800;
 
 // Lleva de un momento a otro. Nada se guarda: al recargar, empieza de cero.
 export async function iniciar(raiz: HTMLElement, primera: Actitud = sortear()): Promise<never> {
@@ -28,13 +37,21 @@ export async function iniciar(raiz: HTMLElement, primera: Actitud = sortear()): 
   for (const gesto of ["pointerdown", "pointerup", "keydown", "click"]) window.addEventListener(gesto, despertar, { capture: true });
   document.addEventListener("visibilitychange", () => pausar(document.hidden));
 
+  let hablar = false;
+  const averiguado = sePuedeHablar().then((si) => {
+    hablar = si;
+    // Los avisos de la voz ocupan un renglón más.
+    caja.elemento.classList.toggle("con-voz", si);
+  });
+
   let bruno = primera;
   let desdeElInicio = true;
   const jugarUna = async () => {
     if (desdeElInicio) {
-      const { titulo, bajada, aviso, empezar } = interfaz.inicio;
+      const { titulo, bajada, aviso, avisoConVoz, empezar } = interfaz.inicio;
       escena.ir("inicio", titulo, { visible: true, contenido: [crear("div", { class: "huellas" })] });
-      await caja.ofrecer({ linea: bajada, aviso, boton: empezar });
+      await Promise.race([averiguado, new Promise((listo) => setTimeout(listo, ESPERA))]);
+      await caja.ofrecer({ linea: bajada, aviso: hablar ? avisoConVoz : aviso, boton: empezar, debajo: crearFirma() });
       // Con el llanto termina la cinemática. Lo demás se baja mientras se la mira, y al final lo que más pesa.
       void traerVoces("llanto", "pasillo", "despacho").then(bajarLaVoz);
       caja.vaciar();
@@ -53,7 +70,7 @@ export async function iniciar(raiz: HTMLElement, primera: Actitud = sortear()): 
       caja,
       escena,
       indicadores,
-      await charlar(caja, escena, indicadores, bruno),
+      await charlar(caja, escena, indicadores, bruno, () => hablar),
     );
     bruno = bruno === "duda" ? "acusa" : "duda";
   };

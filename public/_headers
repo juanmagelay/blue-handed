@@ -1,0 +1,8 @@
+# Lo que el navegador le deja hacer a esta página. Lo lee Cloudflare al servir los archivos.
+# Todo sale de la misma dirección, así que nada puede mandar una voz o un mensaje a otro lado.
+# Nadie puede mostrar el juego adentro de otra página, para que no usen el permiso del micrófono con engaños.
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Permissions-Policy: microphone=(self), camera=(), geolocation=(), display-capture=(), payment=(), usb=()
+  Referrer-Policy: no-referrer
+  X-Content-Type-Options: nosniff
