@@ -1,0 +1,50 @@
+{
+  "norma": {
+    "voz": "female",
+    "velocidad": 0.87,
+    "tono": -5.2,
+    "entonacion": 0.85,
+    "talla": 0.94,
+    "temblor": 0
+  },
+  "juli": {
+    "voz": "female",
+    "velocidad": 1,
+    "tono": 3.6,
+    "entonacion": 1.2,
+    "talla": 1.15,
+    "temblor": 0.18
+  },
+  "sofi": {
+    "voz": "female",
+    "velocidad": 0.97,
+    "tono": 2.4,
+    "entonacion": 0.95,
+    "talla": 1.2,
+    "temblor": 0
+  },
+  "seno": {
+    "voz": "female",
+    "velocidad": 0.9,
+    "tono": -1.2,
+    "entonacion": 1.05,
+    "talla": 1,
+    "temblor": 0
+  },
+  "bruno": {
+    "voz": "male",
+    "velocidad": 0.92,
+    "tono": 12,
+    "entonacion": 1.15,
+    "talla": 1.34,
+    "temblor": 0.55
+  },
+  "bruno_grita": {
+    "voz": "male",
+    "velocidad": 0.98,
+    "tono": 12.8,
+    "entonacion": 1.3,
+    "talla": 1.34,
+    "temblor": 0.3
+  }
+}

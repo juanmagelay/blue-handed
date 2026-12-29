@@ -23,7 +23,9 @@ export function crearVidrio(): Vidrio {
         return;
       }
       elemento.setAttribute("data-gesto", gesto);
-      sonido.tocar(TOQUES[gesto].map((cuando) => ({ cuando, ruido: pose === "acusa" ? "vidrio" : "sollozo" })));
+      const [primero] = TOQUES[gesto];
+      // Golpea dos veces, o solloza una sola, más larga.
+      sonido.tocar(pose === "acusa" ? TOQUES[gesto].map((cuando) => ({ cuando, ruido: "vidrio" })) : [{ cuando: primero, ruido: "sollozo" }]);
     },
   };
 }

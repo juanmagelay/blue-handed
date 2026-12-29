@@ -12,13 +12,18 @@
 | `src/interfaz/fuentes/PixelOperator.ttf` | Jayvee Enaguas (HarvettFox96) | dafont.com/pixel-operator.font, versión del 4/10/2018 | CC0 1.0 | Ninguno |
 | `src/interfaz/fondos/aula-*.png`, `pasillo-ancho.png`, `pasillo-alto.png`, `despacho-*.png`, `entrada-*.png` y `puerta-abre-*.png` | Modelos 3D de geneshokai | itch.io, geneshokai.itch.io/after-school-classroom-psx | **No es CC0.** Licencia propia: permite usar imágenes hechas con los modelos en juegos gratis o pagos, y prohíbe redistribuir los modelos | Son imágenes ya dibujadas. Las piezas se reacomodaron para armar el pasillo, el despacho y la puerta abierta. La luz, el encuadre, la puerta, la hoja pintada y el frasco son propios |
 | `src/interfaz/dibujos/` | Hechos para este juego | Propios | Propia | No aplica |
-| Los sonidos, en `src/interfaz/sonido.ts` | Hechos para este juego | Propios | Propia | Se arman por código en el momento. No usan grabaciones |
+| Los sonidos, en `src/interfaz/sonido.ts` | Hechos para este juego | Propios | Propia | Se arman por código en el momento. No usan grabaciones, salvo el llanto de Bruno |
+| Las voces de los personajes: `src/voz/grabadas/rioplatense.voz` y el código adaptado de `src/voz/` | alpa-es, de Francisco Carlos Erra, basado en Alpa, de 77ethers, y en tiny-voca, de Muhammed Nazeem | huggingface.co/FranciscoCarlosErra/alpa-es, versión de2bf89 | **No es CC0.** Apache 2.0: permite usarla y cambiarla, y pide conservar la licencia y los créditos | Pasada a 8 bits y a TypeScript. Los cinco personajes salen de sus dos voces, con otro tono, otra velocidad y otro tamaño de garganta |
+| Los audios con las frases, en `src/voz/grabadas/pasillo.paq`, `despacho.paq` y `final.paq` | Hechos para este juego con esa voz, que aprendió de OpenSLR 61, de Google (Guevara-Rukoz y otros, LREC 2020) | openslr.org/61 | **No es CC0.** CC BY-SA 4.0, la misma de las grabaciones con las que aprendió: quien los use tiene que dar crédito y compartir con la misma licencia | Son voces artificiales. No incluyen ninguna de esas grabaciones ni imitan a una persona |
+| El llanto de Bruno, en `src/voz/grabadas/llanto.paq` y mezclado en `pasillo.paq` | rebeccagray | freesound.org/s/824914, "Child crying" | CC0 1.0 | Es una persona adulta que imita a un chico. Seis recortes de menos de un segundo, un poco más agudos |
 | La música y el timbre, en `src/sonido/` | Compuestos y hechos para este juego | Propios | Propia | Se arman por código al abrir la página. No usan grabaciones ni melodías ajenas |
 | El murmullo del aula y del pasillo, en `src/sonido/grabaciones/aula.mp3` | sbyandiji | freesound.org/s/217491, "Kids chatter Primary School Birmingham UK" | CC0 1.0 | Un recorte de 26 segundos. El juego le saca agudos y une el final con el principio |
 | El recreo, en `src/sonido/grabaciones/recreo.mp3` | fthgurdy | freesound.org/s/495805, "Children in school on break" | CC0 1.0 | Un recorte de 26 segundos. El juego le saca agudos, como si estuviera detrás de una puerta, y une el final con el principio |
 | `src/interfaz/fondos/`, los cuadernos, la mano de Norma, las manos de Juli y la lapicera | Hechos para este juego | Propios | Propia | La tapa se inspira en los cuadernos de comunicaciones de las escuelas argentinas. No usa imágenes ni marcas de ninguno |
 
 CC0 no obliga a dar crédito. Se da igual.
+
+Las licencias completas de las voces están en `public/voces/LICENCIAS.txt`, que también se publica con el juego. Si cambia lo que dice un personaje, los audios se preparan de nuevo con `npm run voces`.
 
 Los modelos 3D de geneshokai no están en este repositorio, porque su licencia no permite redistribuirlos. Quien quiera usarlos tiene que bajarlos de su página. Según su autor, los hizo con programas escritos con ayuda de IA.
 

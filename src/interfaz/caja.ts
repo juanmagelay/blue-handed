@@ -3,7 +3,9 @@ import { LARGO_MENSAJE } from "../red/tipos";
 import { interfaz, sugeridas } from "../textos";
 import { boton, crear } from "./crear";
 import type { Escena } from "./escena";
-import { letrasDichas, partir, porPartes, RELOJ, tiempoDeHabla, type Pagina } from "./guion";
+import { partir, porPartes, RELOJ, type Pagina } from "./guion";
+import { crearLocucion, prepararVoz, puedeDecir, type Locucion } from "./locucion";
+import { sinMovimiento } from "./proyector";
 import { crearSonido } from "./sonido";
 
 export type Eleccion = { sugerida: IdSugerida } | { mensaje: string };
@@ -30,11 +32,8 @@ export interface Caja {
   vaciar(): void;
 }
 
-// Cada cuánto se oye una sílaba mientras se escribe lo que dice alguien, en milisegundos.
-const SILABA = 130;
-
 // La escena acompaña cada página que se muestra.
-export function crearCaja(escena: Pick<Escena, "seguir" | "callar">): Caja {
+export function crearCaja(escena: Pick<Escena, "seguir" | "hablar">): Caja {
   const linea = crear("div", { class: "linea", "aria-live": "polite" });
   const pie = crear("div", { class: "pie" });
   const dialogo = crear(
@@ -51,6 +50,12 @@ export function crearCaja(escena: Pick<Escena, "seguir" | "callar">): Caja {
   let completar: (() => void) | null = null;
   let pasar: (() => void) | null = null;
   const sonido = crearSonido();
+  // Lo que está diciendo alguien. Dura lo que dure su texto, aunque ocupe varias páginas.
+  let locucion: Locucion | null = null;
+  const cortarLaVoz = () => {
+    locucion?.cortar();
+    locucion = null;
+  };
   dialogo.addEventListener("click", () => (completar ?? pasar)?.());
   // Dejar apretada una tecla no saltea la charla.
   dialogo.addEventListener("keydown", (evento) => {
@@ -60,11 +65,11 @@ export function crearCaja(escena: Pick<Escena, "seguir" | "callar">): Caja {
   const entra = medidor(elemento, dialogo, linea);
 
   // Escribe en el pizarrón. El texto siempre entra: lo que sobra va a otra página.
-  // Lo que dice alguien aparece de a poco, con su nombre arriba. Termina cuando está todo escrito.
+  // Lo que dice alguien aparece a la par de su voz, con su nombre arriba. Termina cuando está todo escrito.
   const decir = async (pagina: Pagina): Promise<void> => {
     const { de, texto, seVe } = pagina;
     escena.seguir(pagina);
-    if (de === "narracion") return linea.replaceChildren(crear("p", {}, texto));
+    if (de === "narracion" || !locucion) return linea.replaceChildren(crear("p", {}, texto));
     // El lector de pantalla recibe el texto entero, una sola vez. Lo que falta ya ocupa su lugar,
     // así la caja no cambia de tamaño y las palabras no saltan de renglón.
     const dicho = crear("span");
@@ -74,38 +79,32 @@ export function crearCaja(escena: Pick<Escena, "seguir" | "callar">): Caja {
       crear("p", {}, crear("span", { class: "solo-lector" }, texto), crear("span", { "aria-hidden": "true" }, dicho, falta)),
       ...(seVe ? [crear("p", { class: "solo-lector" }, seVe)] : []),
     );
-    const mostrar = (letras: number) => {
+    if (!sinMovimiento()) dialogo.classList.add("escribiendo");
+    const { escrita, completar: terminar } = locucion.decir(texto, (letras) => {
       dicho.textContent = texto.slice(0, letras);
       falta.textContent = texto.slice(letras);
-    };
-    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      dialogo.classList.add("escribiendo");
-      await new Promise<void>((listo) => {
-        completar = listo;
-        const desde = performance.now();
-        let silabas = 0;
-        const seguir = () => {
-          if (completar !== listo) return;
-          const pasaron = performance.now() - desde;
-          const letras = letrasDichas(texto, pasaron);
-          mostrar(letras);
-          // En los espacios y los signos se calla.
-          if (pasaron >= silabas * SILABA && /\p{L}/u.test(texto[letras - 1] ?? "")) {
-            silabas = Math.floor(pasaron / SILABA) + 1;
-            sonido.sonar(`voz_${de}`);
-          }
-          if (pasaron < tiempoDeHabla(texto)) requestAnimationFrame(seguir);
-          else listo();
-        };
-        seguir();
-      });
-      completar = null;
-      dialogo.classList.remove("escribiendo");
-    }
-    mostrar(texto.length);
-    escena.callar();
+    });
+    completar = terminar;
+    await escrita;
+    completar = null;
+    dialogo.classList.remove("escribiendo");
   };
 
+  // Juli dice en voz alta lo que se eligió. Si no tiene voz, se sigue de largo, y si la pasan, se calla.
+  const responder = async (texto: string, elegida: HTMLElement): Promise<void> => {
+    if (!puedeDecir("juli", texto)) return;
+    const seguir = crear("button", { type: "button", class: "seguir", "aria-label": interfaz.dialogo.seguir });
+    pie.replaceChildren(seguir);
+    seguir.focus({ preventScroll: true });
+    elegida.classList.add("elegida");
+    respuestas.classList.add("en-espera");
+    for (const control of respuestas.querySelectorAll("button, input")) control.setAttribute("disabled", "");
+    locucion = crearLocucion("juli", texto, sonido, () => {});
+    const { dicha } = locucion.decir(texto, () => {});
+    await Promise.race([dicha, new Promise<void>((listo) => (pasar = listo))]);
+    pasar = null;
+    cortarLaVoz();
+  };
   // Cambia lo que hay debajo. En pantallas chicas, tiene que quedar a la vista.
   const poner = (...contenido: HTMLElement[]) => {
     respuestas.classList.remove("en-espera");
@@ -120,8 +119,13 @@ export function crearCaja(escena: Pick<Escena, "seguir" | "callar">): Caja {
     const seguir = crear("button", { type: "button", class: "seguir", "aria-label": interfaz.dialogo.seguir });
     pie.replaceChildren(seguir);
     poner();
+    // Mientras se lee lo primero, se va preparando lo que sigue.
+    for (const { de, texto } of paginas) if (de !== "narracion") prepararVoz(de, texto);
     for (const pagina of paginas) {
-      const partes = porPartes(pagina, partir(pagina.texto, entra()));
+      cortarLaVoz();
+      const { de, texto } = pagina;
+      if (de !== "narracion") locucion = crearLocucion(de, texto, sonido, (boca) => escena.hablar(boca && de === "norma"));
+      const partes = porPartes(pagina, partir(texto, entra()));
       for (const [i, parte] of partes.entries()) {
         const escrito = decir(parte);
         // El foco se queda en el mismo botón: se puede leer todo con Enter.
@@ -143,12 +147,24 @@ export function crearCaja(escena: Pick<Escena, "seguir" | "callar">): Caja {
     async preguntar(pregunta, { sugeridas: ids, escribir, borrador }) {
       await leer([pregunta], true);
       return new Promise((listo) => {
-        const elegir = (eleccion: Eleccion) => {
+        const alElegir = () => {
+          cortarLaVoz();
           sonido.sonar("elige");
-          listo(eleccion);
         };
-        const sugerencias = ids.map((id) => boton(sugeridas[id].juli, "sugerencia", () => elegir({ sugerida: id })));
-        const campo = escribir ? crearCampo(borrador, (mensaje) => elegir({ mensaje })) : null;
+        const sugerencias = ids.map((id) => {
+          const { juli } = sugeridas[id];
+          const opcion = boton(juli, "sugerencia", () => {
+            alElegir();
+            void responder(juli, opcion).then(() => listo({ sugerida: id }));
+          });
+          return opcion;
+        });
+        // Lo que escribe quien juega no lo dice nadie.
+        const enviar = (mensaje: string) => {
+          alElegir();
+          listo({ mensaje });
+        };
+        const campo = escribir ? crearCampo(borrador, enviar) : null;
         const chat = crear(
           "div",
           { class: "caja chat", role: "group", "aria-label": interfaz.dialogo.respuestas, tabindex: "-1" },
@@ -165,6 +181,7 @@ export function crearCaja(escena: Pick<Escena, "seguir" | "callar">): Caja {
     },
 
     ofrecer({ linea: texto, aviso, boton: nombre }) {
+      cortarLaVoz();
       linea.replaceChildren(...(texto ? [crear("p", {}, texto)] : []));
       dialogo.classList.toggle("vacio", !texto);
       pie.replaceChildren();
@@ -183,6 +200,7 @@ export function crearCaja(escena: Pick<Escena, "seguir" | "callar">): Caja {
     },
 
     vaciar() {
+      cortarLaVoz();
       linea.replaceChildren();
       dialogo.classList.add("vacio");
       pie.replaceChildren();
@@ -190,6 +208,7 @@ export function crearCaja(escena: Pick<Escena, "seguir" | "callar">): Caja {
     },
 
     esperar(texto) {
+      cortarLaVoz();
       void decir({ de: "narracion", texto, mira: "norma", suena: RELOJ });
       pie.replaceChildren(crear("span", { class: "esperando", "aria-hidden": "true" }));
       // El chat queda donde estaba, pero no se puede usar.

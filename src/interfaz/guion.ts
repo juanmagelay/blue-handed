@@ -4,6 +4,7 @@ import { limitar, MAXIMO, MINIMO } from "../reglas/puntos";
 import type { Actitud, Escena, Final, Partida, Suceso, Turno } from "../reglas/tipos";
 import { RECREO, SILENCIO, type Fundido } from "../sonido/mezclas";
 import { charla, interfaz } from "../textos";
+import { oraciones } from "../voz/oraciones";
 
 export type Tono = "positivo" | "negativo" | "neutro";
 
@@ -62,15 +63,11 @@ export type Silueta = "quieto" | Actitud | "nadie";
 export type GestoDeBruno = "hace" | "insiste";
 
 // Cuándo toca el vidrio o solloza, en segundos. Va a la par de los cuadros que se ven, en ambiente.css.
-export const TOQUES: Record<GestoDeBruno, readonly number[]> = { hace: [2, 2.3], insiste: [1, 1.3] };
+export const TOQUES: Record<GestoDeBruno, readonly [number, number]> = { hace: [2, 2.3], insiste: [1, 1.3] };
 
-// Cuánto tarda alguien en decir algo, en milisegundos. Es lo que mueve la boca y lo que tarda en escribirse.
+// Sin voz, cuánto tarda alguien en decir algo, en milisegundos. Es lo que mueve la boca y lo que tarda en escribirse.
 // Quien lee va a su ritmo, así que nunca es largo.
 export const tiempoDeHabla = (texto: string) => Math.min(4000, texto.length * 30);
-
-// Hasta dónde llegó, para escribirlo de a poco.
-export const letrasDichas = (texto: string, pasaron: number) =>
-  Math.min(texto.length, Math.ceil((pasaron / tiempoDeHabla(texto)) * texto.length));
 
 // Lo que se lee en voz alta, como "Norma confía más" o "Bruno se aleja un poco".
 export function describir(quien: "norma" | "bruno", cambio: number): string {
@@ -221,10 +218,9 @@ export function contar(
 // Parte un texto en páginas que entren en la caja. Corta entre oraciones y, si una sola no entra,
 // en una coma o entre palabras.
 export function partir(texto: string, entra: (texto: string) => boolean): string[] {
-  const oraciones = texto.match(/.+?(?:[.!?]+[»)]*(?=\s|$)|$)/g)?.map((oracion) => oracion.trim()) ?? [];
   const paginas: string[] = [];
   let actual = "";
-  for (const oracion of oraciones) {
+  for (const oracion of oraciones(texto)) {
     const junto = actual ? `${actual} ${oracion}` : oracion;
     if (entra(junto)) {
       actual = junto;

@@ -1,6 +1,7 @@
 import type { Ruido, Suena } from "../cinematica/ruidos";
 import { estaDetenido, hacerLugar, losParlantes } from "./audio";
 import { muestra } from "./muestras";
+import { grabada } from "./voces";
 
 // Los ruidos sueltos se arman en el momento, sin archivos.
 
@@ -150,6 +151,26 @@ const reloj =
     nota(lugar, { de: tono, dura: 0.03, volumen: 0.05, brillo: 5000 });
   };
 
+function sollozar(l: Lugar): void {
+  nota(l, { de: 290, a: 430, dura: 0.17, volumen: 0.11, brillo: 900 });
+  soplo(l, { de: 1100, dura: 0.16, sube: 0.05, volumen: 0.07 });
+}
+
+// El llanto de Bruno es una grabación, que va cambiando para que no se repita. Si todavía no llegó, se arma con notas.
+function conGrabacion(claves: readonly string[], { volumen, brillo }: { volumen: number; brillo?: number }, siFalta: Receta): Receta {
+  let vuelta = 0;
+  return (lugar) => {
+    const voz = grabada(claves[vuelta++ % claves.length]!);
+    if (!voz) return siFalta(lugar);
+    const { contexto, hacia, cuando } = lugar;
+    const fuente = new AudioBufferSourceNode(contexto, { buffer: voz.lista });
+    (brillo ? fuente.connect(new BiquadFilterNode(contexto, { type: "lowpass", frequency: brillo })) : fuente)
+      .connect(new GainNode(contexto, { gain: volumen }))
+      .connect(hacia);
+    fuente.start(cuando);
+  };
+}
+
 const RECETAS: Record<Ruido, Receta> = {
   voz_juli: voz(330),
   voz_bruno: voz(250),
@@ -172,7 +193,10 @@ const RECETAS: Record<Ruido, Receta> = {
     nota(l, { onda: "sine", de: 130, a: 60, dura: 0.12, volumen: 0.28 });
     soplo(l, { de: 1400, dura: 0.08, volumen: 0.25 });
   },
-  grito: (l) => nota(l, { onda: "sawtooth", de: 420, a: 720, dura: 0.7, volumen: 0.09, brillo: 1800 }),
+  // Más bajo que el golpe: tiene que dar pena, no susto.
+  grito: conGrabacion(["grito"], { volumen: 0.4 }, (l) =>
+    nota(l, { onda: "sawtooth", de: 420, a: 720, dura: 0.7, volumen: 0.09, brillo: 1800 }),
+  ),
 
   puerta(l) {
     // El picaporte y después las bisagras.
@@ -189,11 +213,12 @@ const RECETAS: Record<Ruido, Receta> = {
     nota(l, { onda: "sine", de: 2700, a: 2450, dura: 0.05, volumen: 0.06, brillo: 6000 });
     soplo(l, { de: 4500, dura: 0.03, volumen: 0.22 });
   },
+  llora: conGrabacion(["llora_1", "llora_4", "llora_2", "llora_3"], { volumen: 0.3 }, sollozar),
   // Entrecortado y apagado, porque está del otro lado.
-  sollozo(l) {
-    nota(l, { de: 290, a: 430, dura: 0.17, volumen: 0.11, brillo: 900 });
-    soplo(l, { de: 1100, dura: 0.16, sube: 0.05, volumen: 0.07 });
-  },
+  sollozo: conGrabacion(["llora_3", "llora_1"], { volumen: 0.35, brillo: 900 }, (l) => {
+    sollozar(l);
+    sollozar({ ...l, cuando: l.cuando + 0.3 });
+  }),
   destapa(l) {
     soplo(l, { tipo: "bandpass", de: 3400, dura: 0.03, volumen: 0.35 });
     nota(l, { onda: "sine", de: 800, a: 1400, dura: 0.06, volumen: 0.12, brillo: 5000 });

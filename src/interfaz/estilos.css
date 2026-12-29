@@ -621,8 +621,14 @@ main > * {
   background: #f7ead0 padding-box;
 }
 
-.en-espera .chat {
+.en-espera :is(.sugerencia:not(.elegida), .escribir) {
   opacity: 0.55;
+}
+
+/* Lo que está diciendo Juli. */
+.elegida {
+  outline: 3px solid var(--azul);
+  background-color: var(--papel);
 }
 
 .sugerencias {

@@ -7,6 +7,7 @@ import { charla, interfaz, lector, sugeridas } from "../textos";
 import type { Caja } from "./caja";
 import type { Escena } from "./escena";
 import type { Indicadores } from "./indicadores";
+import { traerVoces } from "./voces";
 import { contar, enElDespacho, hastaLaPregunta, narrar, reaccionDe, type Pagina } from "./guion";
 
 // La charla con Norma, hasta que la partida termina.
@@ -21,6 +22,7 @@ export async function charlar(
   let escribir = true;
   let borrador = "";
 
+  void traerVoces("final");
   escena.ir("despacho", interfaz.lugares.despacho);
   escena.acomodar(partida);
   indicadores.empezar(bruno);

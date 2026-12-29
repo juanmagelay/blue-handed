@@ -12,6 +12,7 @@ export type Ruido =
   | "chorro"
   | "palma"
   | "grito"
+  | "llora"
   // En la dirección.
   | "puerta"
   | "paso"

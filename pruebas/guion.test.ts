@@ -18,7 +18,6 @@ import {
   RELOJ,
   ruidosDelResultado,
   tensionDe,
-  letrasDichas,
   tiempoDeHabla,
   TOQUES,
   tonoDelCambio,
@@ -65,16 +64,6 @@ describe("la cara de Norma", () => {
   it("tarda más si dice más, con un tope", () => {
     expect(tiempoDeHabla("Que pase Bruno.")).toBeLessThan(tiempoDeHabla(charla.apertura[0]!));
     expect(tiempoDeHabla("a".repeat(1000))).toBe(4000);
-  });
-
-  it("el texto se escribe entero en lo que tarda en decirlo", () => {
-    for (const texto of [...charla.apertura, "Que pase Bruno.", "a".repeat(1000)]) {
-      const letras = [0, 0.25, 0.5, 1, 3].map((parte) => letrasDichas(texto, parte * tiempoDeHabla(texto)));
-      expect(letras[0]).toBe(0);
-      expect(letras[2]).toBe(Math.ceil(texto.length / 2));
-      expect(letras.slice(3)).toEqual([texto.length, texto.length]);
-      expect(letras).toEqual(letras.toSorted((a, b) => a - b));
-    }
   });
 });
 

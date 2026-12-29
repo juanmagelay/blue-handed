@@ -11,6 +11,8 @@ import { contarElFinal } from "./final";
 import { enElPasillo, narrar } from "./guion";
 import { crearIndicadores } from "./indicadores";
 import { prepararMuestras } from "./muestras";
+import { traerVoces } from "./voces";
+import { bajarLaVoz } from "./voz-de-norma";
 
 const sortear = (): Actitud => (Math.random() < 0.5 ? "duda" : "acusa");
 
@@ -32,6 +34,8 @@ export async function iniciar(raiz: HTMLElement, primera: Actitud = sortear()): 
       const { titulo, bajada, aviso, empezar } = interfaz.inicio;
       escena.ir("inicio", titulo, { visible: true, contenido: [crear("div", { class: "huellas" })] });
       await caja.ofrecer({ linea: bajada, aviso, boton: empezar });
+      // Con el llanto termina la cinemática. Lo demás se baja mientras se la mira, y al final lo que más pesa.
+      void traerVoces("llanto", "pasillo", "despacho").then(bajarLaVoz);
       caja.vaciar();
       if (!(await verCinematica(escena))) {
         escena.ir("aula", charla.paraJugar.titulo, { visible: true });

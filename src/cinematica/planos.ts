@@ -76,5 +76,5 @@ export const RUIDOS: readonly Suena[] = [
   // Las manos de los dos contra la mesa.
   ...cada("palma", 21.8, 22.7),
   ...cada("grito", GRITO),
-  ...cada("sollozo", 28.4, 29.8, 30.9, 32),
+  ...cada("llora", 28.4, 29.8, 30.9, 32),
 ].toSorted((a, b) => a.cuando - b.cuando);

@@ -32,7 +32,8 @@ export interface Escena {
   // Acompaña lo que se está leyendo: mira a quien habla, le mueve la boca hasta que se calla
   // y muestra lo que hace con las manos o a quien entra.
   seguir(pagina: Pagina): void;
-  callar(): void;
+  // Si quien habla es Norma, le mueve la boca o se la deja quieta.
+  hablar(si: boolean): void;
   // Dice qué se entendió de la última respuesta y hace sonar cómo cayó.
   reaccionar(reaccion: Reaccion | null): void;
   // Norma abre las libretas que correspondan y se ve cómo salió.
@@ -172,9 +173,7 @@ export function crearEscena(): Escena {
       if (pagina.acto) actuar(pagina.acto);
     },
 
-    callar() {
-      hablar(false);
-    },
+    hablar,
 
     reaccionar(reaccion) {
       if (!reaccion) return entendido.replaceChildren();

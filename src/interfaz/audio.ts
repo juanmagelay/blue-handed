@@ -20,15 +20,32 @@ const esperan: (() => void)[] = [];
 export const alDespertar = (hacer: () => void) => void esperan.push(hacer);
 
 export const losParlantes = () => parlantes;
+// Si se quiere oír algo. El aparato puede tardar un instante, por ejemplo al volver de otra pestaña.
+export const sePuedeOir = () => parlantes !== null && !callado && !detenido;
+// Si lo que suene ahora se va a oír.
+export const seOye = () => sePuedeOir() && parlantes?.contexto.state === "running";
 export const estaDetenido = () => detenido;
 
 // Cambia un volumen en un instante y no de golpe, que haría un chasquido.
 const llevar = ({ gain }: GainNode, volumen: number, contexto: AudioContext) =>
   gain.setTargetAtTime(volumen, contexto.currentTime, 0.01);
 
+// En un iPhone en silencio, lo que suena en una página no se oye salvo que avise que es lo principal, como un video.
+// Eso pausa la música de otra app, así que con el parlante apagado se avisa que no hace falta.
+// Los navegadores que no lo tienen siguen como siempre.
+function avisarAlTelefono(): void {
+  try {
+    const { audioSession } = navigator as Navigator & { audioSession?: { type: string } };
+    if (audioSession) audioSession.type = callado ? "ambient" : "playback";
+  } catch {
+    // Suena igual, salvo en silencio.
+  }
+}
+
 // El navegador deja sonar recién después de un toque o una tecla, así que hay que llamarla en cada uno.
 export function despertar(): void {
   if (!parlantes) {
+    avisarAlTelefono();
     let contexto: AudioContext;
     try {
       contexto = new AudioContext();
@@ -51,7 +68,9 @@ export function despertar(): void {
 
 export function callar(si: boolean): void {
   callado = si;
-  if (salida && parlantes) llevar(salida, si ? 0 : 1, parlantes.contexto);
+  if (!salida || !parlantes) return;
+  avisarAlTelefono();
+  llevar(salida, si ? 0 : 1, parlantes.contexto);
 }
 
 // Si se cambia de pestaña, todo queda donde estaba.
@@ -75,10 +94,18 @@ export function silenciar(si: boolean): void {
 
 // Cuando alguien habla, lo de fondo baja. Vuelve de a poco cuando se calla.
 const DEBAJO_DE_LA_VOZ = 0.5;
-export function hacerLugar(cuando: number): void {
+export function hacerLugar(cuando: number, dura = 0.45): void {
   if (!parlantes) return;
   const { gain } = parlantes.fondo;
   gain.cancelScheduledValues(cuando);
   gain.setTargetAtTime(DEBAJO_DE_LA_VOZ, cuando, 0.04);
-  gain.setTargetAtTime(1, cuando + 0.45, 0.25);
+  gain.setTargetAtTime(1, cuando + dura, 0.25);
+}
+
+// Si lo cortaron antes.
+export function dejarLugar(): void {
+  if (!parlantes) return;
+  const { gain } = parlantes.fondo;
+  gain.cancelScheduledValues(parlantes.contexto.currentTime);
+  gain.setTargetAtTime(1, parlantes.contexto.currentTime, 0.25);
 }

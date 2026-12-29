@@ -39,7 +39,7 @@ export const indicadores = {
 
 export const personajes = { norma: "Norma", juli: "Juli", bruno: "Bruno", sofi: "Sofi", seno: "La seño" };
 
-// El botón que apaga y prende los ruidos.
+// El botón que apaga y prende todo lo que se oye.
 export const sonido = "Sonido";
 
 // Se lee en voz alta como "Norma confía más" o "Bruno se aleja un poco".

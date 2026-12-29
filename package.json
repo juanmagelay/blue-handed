@@ -10,7 +10,8 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "npm run build && vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "voces": "node herramientas/voces.mjs"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "2.2.3",
