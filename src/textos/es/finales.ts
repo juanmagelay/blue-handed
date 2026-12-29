@@ -14,6 +14,20 @@ interface Parrafo {
 }
 const mientras = (acto: Acto, texto: string): Parrafo => ({ texto, acto });
 
+// Lo primero que dice Bruno al entrar.
+const BRUNO_NO_SABE: Parrafo = {
+  de: "bruno",
+  texto: "No sé cómo se derramó.",
+  acto: "bruno_no_sabe",
+  seVe: "Bruno entra y levanta los hombros.",
+};
+const brunoAcusa = (texto: string): Parrafo => ({
+  de: "bruno",
+  texto,
+  acto: "bruno_acusa",
+  seVe: "Bruno entra señalándote.",
+});
+
 const DESMIENTE = "Es mentira. No fue ella.";
 const MENTISTE: Parrafo[] = [
   { de: "norma", texto: "Mentiste para cuidar a un compañero. Sigue siendo mentira." },
@@ -32,6 +46,8 @@ const REPETICION = mientras(
   "Se repite la escena desde su lugar: al hacerte espacio, Bruno rozó el frasco con el codo sin darse cuenta.",
 );
 
+const EN_EL_AULA = "En el aula, la seño habla delante de todos.";
+
 export function contarFinal(final: Final): { titulo: string; parrafos: Parrafo[] } {
   const aclaracion = final.testigo ? [ACLARACION] : [];
   const contar = (titulo: string, ...partes: (string | Parrafo)[]) => ({
@@ -43,35 +59,40 @@ export function contarFinal(final: Final): { titulo: string; parrafos: Parrafo[]
     case "A1":
       return contar(
         GANASTE,
-        mientras("bruno_no_sabe", "Bruno entra y dice que no sabe cómo se derramó."),
+        BRUNO_NO_SABE,
         "Norma les devuelve las dos libretas, cerradas.",
         "Limpian el aula juntos y Bruno te hace lugar en la mesa.",
       );
     case "A2":
       return contar(
         GANASTE,
-        mientras("bruno_acusa", "Bruno entra y te acusa a los gritos."),
+        brunoAcusa("¡Fue ella! ¡Me arruinó todo el trabajo!"),
         mientras("sofi_y_la_seno", "Detrás llega Sofi con la seño."),
         REPETICION,
         "Norma les devuelve las dos libretas, cerradas.",
-        "En el aula, la seño te pone de ejemplo: dijiste la verdad aunque no te convenía. Todos aplauden menos Bruno, que quería que te castigaran. Se queda de brazos cruzados frente a su hoja arruinada.",
+        EN_EL_AULA,
+        { de: "seno", texto: "Juli dijo la verdad, aunque no le convenía. Es un ejemplo para todos." },
+        "Todos aplauden menos Bruno, que quería que te castigaran. Se queda de brazos cruzados frente a su hoja arruinada.",
       );
     case "B1":
       return contar(
         PERDISTE,
-        mientras("bruno_no_sabe", "Bruno entra y dice que no sabe cómo se derramó."),
+        BRUNO_NO_SABE,
         mientras("sofi_y_la_seno", "Llega Sofi con la seño."),
         REPETICION,
         ...aclaracion,
-        "Fue un accidente, y vos aseguraste algo que no viste.",
+        { de: "norma", texto: "Fue un accidente, y vos aseguraste algo que no viste." },
         "Norma abre tu libreta y cita a tus padres. La de Bruno queda cerrada.",
         "Limpiás el aula, le rehacés el trabajo y le pagás el acrílico.",
-        "En el aula, la seño habla de no asegurar lo que uno no vio, sin nombrarte, y todos se dan vuelta a mirarte.",
+        EN_EL_AULA,
+        { de: "seno", texto: "No hay que asegurar lo que uno no vio." },
+        "No te nombra, pero todos se dan vuelta a mirarte.",
       );
     case "B2":
       return contar(
         PERDISTE,
-        mientras("bruno_acusa", "Bruno entra y se acusan a los gritos."),
+        brunoAcusa("¡Yo no fui! ¡Fue ella!"),
+        "Se acusan a los gritos.",
         ...aclaracion,
         "Norma abre las dos libretas y cita a los padres de los dos.",
         "Limpian el aula juntos, sin hablarse.",
@@ -89,7 +110,7 @@ export function contarFinal(final: Final): { titulo: string; parrafos: Parrafo[]
           )
         : contar(
             PERDISTE,
-            { de: "bruno", texto: "¡Vieron que fue ella!", acto: "bruno_acusa", seVe: "Bruno entra señalándote." },
+            brunoAcusa("¡Vieron que fue ella!"),
             { de: "sofi", texto: DESMIENTE, acto: "sofi", seVe: "Sofi aparece atrás." },
             REPETICION,
             mientras("bruno_baja_la_mano", "Bruno baja la mano."),

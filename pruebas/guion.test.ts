@@ -234,9 +234,19 @@ describe("lo que se ve en el final", () => {
       ),
     );
     expect(new Set(paginas.map(({ de }) => de))).toEqual(new Set(["narracion", "norma", "bruno", "sofi", "seno"]));
-    for (const { texto } of paginas) expect(texto).not.toMatch(/[«»]|dice Norma|aclara/);
-    const sena = paginas.find(({ de }) => de === "seno")!;
-    expect(sena).toMatchObject({ acto: "la_seno", mira: "puerta" });
+    // Si alguien dice algo, habla con su nombre: nadie cuenta lo que dijo otro.
+    for (const { de, texto } of paginas) {
+      expect(texto).not.toMatch(/[«»]|aclara/);
+      if (de === "narracion") expect(texto).not.toMatch(/\bdicen?\b|dice que|te acusa|habla de |aseguraste|[¡¿]/);
+    }
+    // Lo de Norma en el final B1, y lo que dice Bruno al entrar.
+    expect(paginas.find(({ texto }) => texto.startsWith("Fue un accidente"))!.de).toBe("norma");
+    for (const pagina of paginas.filter(({ acto }) => acto === "bruno_no_sabe" || acto === "bruno_acusa")) {
+      expect(pagina).toMatchObject({ de: "bruno", mira: "puerta", silueta: "nadie" });
+      expect(pagina.seVe).toMatch(/^Bruno entra /);
+    }
+    const sena = paginas.find(({ texto }) => texto.startsWith("Los traje directo"))!;
+    expect(sena).toMatchObject({ de: "seno", acto: "la_seno", mira: "puerta" });
   });
 
   it("mira a la puerta cuando alguien entra, al aula en la repetición y a Norma en lo demás", () => {

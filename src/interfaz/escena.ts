@@ -30,7 +30,7 @@ export interface Escena {
   // y muestra lo que hace con las manos o a quien entra.
   seguir(pagina: Pagina): void;
   callar(): void;
-  // Muestra qué se entendió de la última respuesta.
+  // Dice qué se entendió de la última respuesta y hace sonar cómo cayó.
   reaccionar(reaccion: Reaccion | null): void;
   // Norma abre las libretas que correspondan y se ve cómo salió.
   terminar(titulo: string, final: Final): void;
@@ -39,7 +39,8 @@ export interface Escena {
 // Todo lo que está por encima del diálogo.
 export function crearEscena(): Escena {
   const elemento = crear("div", { class: "escena" });
-  const entendido = crear("p", { class: "entendido", "aria-live": "polite" });
+  // Qué se entendió de cada respuesta. Quien mira lo ve en los indicadores: esto lo dice el lector de pantalla.
+  const entendido = crear("p", { class: "solo-lector", "aria-live": "polite" });
   let encabezado = crear("h1");
   let mesa = crear("div");
   // La cara y las manos van aparte, porque se mueven. La cara cuenta lo mismo que los indicadores,
@@ -174,11 +175,7 @@ export function crearEscena(): Escena {
       const { confianza, amistad } = reaccion.medidas;
       if (confianza.cambio) aviso.sonar(confianza.cambio > 0 ? "sube" : "baja");
       const caen = [describir("norma", confianza.cambio), describir("bruno", amistad.cambio)];
-      entendido.replaceChildren(
-        `${interfaz.signos.entendido} ${reaccion.entendido}`,
-        // Quien mira lo ve en los indicadores.
-        crear("span", { class: "solo-lector" }, `. ${caen.join(". ")}.`),
-      );
+      entendido.replaceChildren(`${interfaz.signos.entendido} ${reaccion.entendido}. ${caen.join(". ")}.`);
     },
 
     terminar(titulo, final) {

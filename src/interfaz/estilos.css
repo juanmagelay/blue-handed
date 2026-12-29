@@ -223,8 +223,7 @@ main > * {
 }
 
 /* La letra que va directo sobre el despacho lleva un borde oscuro para leerse siempre. */
-.indicadores,
-.entendido {
+.indicadores {
   color: var(--papel);
   font-size: 1rem;
   /* Dos vueltas, para que entre la letra y el borde no se cuele el fondo. */
@@ -359,12 +358,6 @@ main > * {
   justify-content: start;
   gap: 8px;
   padding: 16px 0 24px;
-}
-
-/* Va entre las dos barras. */
-.entendido {
-  max-width: calc(100% - 38rem);
-  text-align: center;
 }
 
 .resultado {
@@ -729,13 +722,9 @@ main > * {
     --alto-chat: 126px;
   }
 
-  /* Entre las barras ya no entra: va debajo. */
+  /* Entre las barras, el resultado ya no entra: va debajo. */
   .escena[data-lugar="despacho"] {
     padding-top: 68px;
-  }
-
-  .entendido {
-    max-width: none;
   }
 }
 
@@ -782,7 +771,6 @@ main > * {
   }
 
   .indicadores:not([hidden]) ~ .parlante {
-    top: 112px;
     left: 10px;
   }
 
@@ -850,8 +838,7 @@ main > * {
     font-size: 1.5rem;
   }
 
-  .indicadores,
-  .entendido {
+  .indicadores {
     font-size: 1.5rem;
   }
 
@@ -865,10 +852,6 @@ main > * {
 
   .indicadores:not([hidden]) ~ .parlante {
     top: 76px;
-  }
-
-  .entendido {
-    max-width: calc(100% - 54rem);
   }
 
   .escribir input,
