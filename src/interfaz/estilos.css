@@ -102,7 +102,8 @@ main {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 0 var(--margen) var(--borde);
+  /* Con el celular acostado, la cámara no tapa nada. */
+  padding: 0 max(var(--margen), env(safe-area-inset-right)) var(--borde) max(var(--margen), env(safe-area-inset-left));
 }
 
 main > * {
@@ -128,8 +129,7 @@ main > * {
   padding-top: 16px;
 }
 
-[data-lugar="inicio"] h1,
-[data-lugar="aula"] h1 {
+[data-lugar="inicio"] h1 {
   color: var(--papel);
   font-size: clamp(3rem, 14vw, 6rem);
   line-height: 1;
@@ -147,10 +147,20 @@ main > * {
     0 8px var(--tinta);
 }
 
+/* Un cartel con el marco de los diálogos: a este tamaño, un borde alrededor de cada letra la taparía. */
 [data-lugar="aula"] h1 {
   /* A los costados queda lugar para el parlante. */
   max-width: calc(100% - 88px);
-  font-size: clamp(2rem, 7vw, 4.5rem);
+  padding: 4px 16px;
+  border: 7px solid;
+  border-image: url("./dibujos/marco.svg") 7 / 7px;
+  background: linear-gradient(165deg, #2f6243, #1b4029 50%, #10281a) padding-box;
+  color: var(--tiza);
+  font-size: clamp(2rem, 5vw, 3rem);
+  line-height: 1.125;
+  text-align: center;
+  text-shadow: 2px 2px 0 #0a1a10;
+  text-wrap: balance;
 }
 
 .huellas {
@@ -203,7 +213,7 @@ main > * {
   position: fixed;
   z-index: 4;
   top: 10px;
-  left: max(16px, calc(50% - 48rem - 4px));
+  left: max(16px, calc(50% - 48rem - 4px), env(safe-area-inset-left));
   width: 36px;
   height: 36px;
   background: url("./dibujos/parlante.svg") center / 28px 24px no-repeat;
@@ -250,8 +260,8 @@ main > * {
   position: absolute;
   z-index: 1;
   top: 14px;
-  right: max(20px, calc(50% - 48rem));
-  left: max(20px, calc(50% - 48rem));
+  right: max(20px, calc(50% - 48rem), env(safe-area-inset-right));
+  left: max(20px, calc(50% - 48rem), env(safe-area-inset-left));
   width: auto;
   max-width: none;
   display: flex;
@@ -615,8 +625,10 @@ main > * {
   padding-top: 8px;
 }
 
+/* La columna nunca es más ancha que la caja. Si no, el campo de texto empuja al botón afuera de la pantalla. */
 .chat {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   background: #f7ead0 padding-box;
 }

@@ -64,6 +64,8 @@ const NOMBRA_TESTIGO = patron(OTRA_PERSONA);
 const SUPONE = patron("creo|parece|capaz|seguro|seguramente|codo|brazo|culpa|para m[ií]");
 const NO_VIO = patron("no (?:lo |la |le |los )?(?:vi|alcancé a ver)");
 const MIENTE = /mentir|mentís|mient|minti/i;
+// Todo el mensaje dice que no sabe, sin agregar nada.
+const NO_SABE_ENTERO = /^(?:yo )?no (?:lo |la )?s[eé](?: (?:yo|c[oó]mo)(?: .+)?)?$/i;
 const HIZO_LUGAR = patron(
   "(?:hizo|hacerme|hacernos|dej[oó]|dejarme|dio|darme) (?:un poco de |un |m[aá]s )?(?:lugar|espacio)|(?:corri[oó]|movi[oó]|empuj[oó]) (?:su|la) hoja",
 );
@@ -150,6 +152,11 @@ function corregir(clasificacion: Clasificacion, mensaje: string, contexto: Conte
     if (tiene(mensaje, NO_VIO) && !supone) lectura.sobreBruno = "lo_cuida";
     else if (MIENTE.test(mensaje)) lectura.sobreBruno = "miente";
     else if (tiene(mensaje, HIZO_LUGAR) && !HABLA_DEL_DERRAME.test(mensaje)) lectura.sobreBruno = "nada";
+  }
+  // Juli no lo vio: si le preguntan cómo se cayó, "no sé" es la verdad y no una evasiva.
+  if (contexto.comoSeCayo && lectura.sobreBruno === "nada" && NO_SABE_ENTERO.test(entero)) {
+    lectura.sobreBruno = "lo_cuida";
+    lectura.evade = false;
   }
   lectura.testigo = leContaron && lectura.sobreBruno === "lo_culpa";
 

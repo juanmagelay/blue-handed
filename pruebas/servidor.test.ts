@@ -12,7 +12,7 @@ import { LARGO_MENSAJE, MAX_TURNOS, type RespuestaDeNorma } from "../src/red/tip
 
 const instrucciones: Instrucciones = {
   prompt: "Sos una directora de prueba.",
-  temas: { manos: "las manos", huellas: "la hoja", pelea: "la relación", ultimo: "lo último" },
+  temas: { manos: "las manos", huellas: "la hoja", pelea: "la relación", frasco: "lo último" },
   escenas: {
     apertura: "Empieza.",
     confirmar: "Confirmá.",
@@ -110,7 +110,7 @@ describe("lo que le llega al modelo", () => {
   it("dice en qué punto está la charla y qué preguntar", async () => {
     const { mensajes, temas } = await espiar(inicio);
     expect(mensajes.at(-1)?.content).toBe("[Empieza. Preguntá por las manos. O por la hoja.]\nestaba con mi hoja");
-    expect(temas).toEqual(["manos", "huellas", "pelea", "ultimo"]);
+    expect(temas).toEqual(["manos", "huellas", "pelea", "frasco"]);
   });
 
   it("quien juega no puede hacer pasar su mensaje por una instrucción", async () => {

@@ -5,7 +5,7 @@ export type Actitud = "duda" | "acusa";
 export type Pista = "ocupada" | "manos" | "huellas" | "pelea";
 
 // Lo que Norma pregunta durante la charla.
-export type Tema = "manos" | "huellas" | "pelea" | "ultimo";
+export type Tema = "manos" | "huellas" | "pelea" | "frasco";
 
 export type SobreBruno = "nada" | "lo_culpa" | "lo_cuida" | "miente";
 
@@ -41,8 +41,10 @@ export const LECTURA_VACIA: Readonly<Lectura> = {
 export interface Contexto {
   // Norma le acaba de preguntar si está segura de que fue Bruno.
   confirmando: boolean;
-  // Juli dijo "fui yo" y Norma le volvió a preguntar quién fue.
+  // Juli dijo "fui yo" y Norma no le creyó.
   trasCulparse: boolean;
+  // Norma le acaba de preguntar cómo se cayó el acrílico.
+  comoSeCayo: boolean;
 }
 
 // Lo que un idioma tiene que saber hacer para que el juego lea los mensajes.

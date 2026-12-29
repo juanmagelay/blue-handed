@@ -69,7 +69,11 @@ export function crearCaja(escena: Pick<Escena, "seguir" | "hablar">): Caja {
   const decir = async (pagina: Pagina): Promise<void> => {
     const { de, texto, seVe } = pagina;
     escena.seguir(pagina);
-    if (de === "narracion" || !locucion) return linea.replaceChildren(crear("p", {}, texto));
+    if (de === "narracion") return linea.replaceChildren(crear("p", {}, texto));
+    if (!locucion) {
+      escena.hablar(null);
+      return linea.replaceChildren(crear("p", { class: "nombre" }, interfaz.personajes[de]), crear("p", {}, texto));
+    }
     // El lector de pantalla recibe el texto entero, una sola vez. Lo que falta ya ocupa su lugar,
     // así la caja no cambia de tamaño y las palabras no saltan de renglón.
     const dicho = crear("span");
@@ -120,11 +124,11 @@ export function crearCaja(escena: Pick<Escena, "seguir" | "hablar">): Caja {
     pie.replaceChildren(seguir);
     poner();
     // Mientras se lee lo primero, se va preparando lo que sigue.
-    for (const { de, texto } of paginas) if (de !== "narracion") prepararVoz(de, texto);
+    for (const { de, texto, yaDicha } of paginas) if (de !== "narracion" && !yaDicha) prepararVoz(de, texto);
     for (const pagina of paginas) {
       cortarLaVoz();
-      const { de, texto } = pagina;
-      if (de !== "narracion") locucion = crearLocucion(de, texto, sonido, (boca) => escena.hablar(boca ? de : null));
+      const { de, texto, yaDicha } = pagina;
+      if (de !== "narracion" && !yaDicha) locucion = crearLocucion(de, texto, sonido, (boca) => escena.hablar(boca ? de : null));
       const partes = porPartes(pagina, partir(texto, entra()));
       for (const [i, parte] of partes.entries()) {
         const escrito = decir(parte);

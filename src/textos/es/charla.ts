@@ -43,14 +43,14 @@ export const preguntas: Record<Tema, string> = {
   manos: "¿Y por qué tenés las manos azules?",
   huellas: "¿Qué hiciste con la hoja de Bruno?",
   pelea: "¿Seguro que no hiciste nada?",
-  ultimo: "¿Qué fue lo último que viste?",
+  frasco: "¿Cómo fue que se cayó el acrílico?",
 };
 
 export const frasesDeNorma: Record<FraseNorma, string> = {
   segura: "¿Estás segura de que fue Bruno?",
   ultima_pregunta: "Última pregunta. ¿Quién fue, Juli?",
   ultima_oportunidad: "Última oportunidad, Juli. ¿Qué pasó en esa mesa?",
-  no_coincide: "Eso no coincide con nada de lo que me contaste. ¿Quién fue, Juli?",
+  no_coincide: "Eso no coincide con nada de lo que me contaste.",
   entonces_quien: "Entonces, ¿quién fue?",
   que_pase_bruno: "Que pase Bruno.",
   sin_insultos: "En este despacho no se insulta a nadie.",

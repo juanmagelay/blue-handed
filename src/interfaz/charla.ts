@@ -8,7 +8,7 @@ import type { Caja } from "./caja";
 import type { Escena } from "./escena";
 import type { Indicadores } from "./indicadores";
 import { traerVoces } from "./voces";
-import { contar, enElDespacho, hastaLaPregunta, narrar, reaccionDe, type Pagina } from "./guion";
+import { contar, enElDespacho, hastaLaPregunta, narrar, reaccionDe, yaPreguntado, type Pagina } from "./guion";
 
 // La charla con Norma, hasta que la partida termina.
 export async function charlar(
@@ -67,6 +67,7 @@ export async function charlar(
         }
         if (respuesta.falla === "sin_ia") escribir = false;
         paginas = narrar([interfaz.fallas[respuesta.falla]]);
+        pregunta = yaPreguntado(pregunta);
         continue;
       }
       lineas = avanzar(respuesta.lectura, respuesta.respuesta, false);

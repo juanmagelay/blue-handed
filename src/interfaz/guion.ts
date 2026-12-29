@@ -84,6 +84,8 @@ export type Hablante = "norma" | "bruno" | "sofi" | "seno";
 export interface Pagina {
   de: Hablante | "narracion";
   texto: string;
+  // Si ya se dijo antes: aparece entero y sin voz.
+  yaDicha?: boolean;
   // Lo que se ve mientras se lee, si no está en el texto. Es para el lector de pantalla.
   seVe?: string;
   // Si hace falta mirar algo en particular mientras se lee.
@@ -253,14 +255,18 @@ function dondeCortar(texto: string, entra: (texto: string) => boolean): number {
 export const porPartes = ({ seVe, silueta, suena, ...pagina }: Pagina, partes: readonly string[]): Pagina[] =>
   partes.map((texto, i) => ({ ...pagina, texto, ...(i === 0 && { seVe, silueta, suena }) }));
 
-// Separa lo que se lee de lo último que preguntó Norma, que queda a la vista mientras se contesta.
-export function hastaLaPregunta(lineas: readonly Pagina[]): { paginas: Pagina[]; pregunta: Pagina } {
-  const ultima = lineas.at(-1);
-  if (ultima?.de === "norma") return { paginas: lineas.slice(0, -1), pregunta: ultima };
-  // Si después de Norma pasó algo más, se repite solo su pregunta.
-  const dijo = lineas.findLast((pagina) => pagina.de === "norma")?.texto ?? "";
-  return { paginas: [...lineas], pregunta: { de: "norma", texto: dijo.match(/¿[^¿?]*\?/g)?.at(-1) ?? dijo } };
-}
+// Separa lo que se lee de lo último que dice Norma, que queda a la vista mientras se contesta.
+export const hastaLaPregunta = (lineas: readonly Pagina[]): { paginas: Pagina[]; pregunta: Pagina } => ({
+  paginas: lineas.slice(0, -1),
+  pregunta: lineas.at(-1)!,
+});
+
+// Si hay que volver a contestar, la pregunta queda a la vista, pero Norma no la dice otra vez.
+export const yaPreguntado = ({ texto }: Pagina): Pagina => ({
+  de: "norma",
+  texto: texto.match(/¿[^¿?]*\?/g)?.at(-1) ?? texto,
+  yaDicha: true,
+});
 
 export const narrar = (textos: readonly string[]): Pagina[] => textos.map((texto) => ({ de: "narracion", texto }));
 

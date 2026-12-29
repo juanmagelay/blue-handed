@@ -2,7 +2,7 @@ import { finalDe, terminar, type Fila } from "./finales";
 import { INICIO, MINIMO, puntuar } from "./puntos";
 import type { Actitud, Contexto, Final, Lectura, Partida, Suceso, Tema, Turno } from "./tipos";
 
-const ORDEN: readonly Tema[] = ["manos", "huellas", "pelea", "ultimo"];
+const ORDEN: readonly Tema[] = ["manos", "huellas", "pelea", "frasco"];
 const LIMITE = 6;
 // Un paso antes de perder: la próxima evasiva llega al mínimo.
 const AL_BORDE = -90;
@@ -33,7 +33,7 @@ export function empezar(bruno: Actitud): Partida {
 // Temas que Norma no preguntó y Juli no explicó por su cuenta.
 export function temasPendientes(partida: Partida): Tema[] {
   return ORDEN.filter(
-    (tema) => !partida.preguntados.includes(tema) && !partida.vistas.includes(tema === "ultimo" ? "lo_cuida" : tema),
+    (tema) => !partida.preguntados.includes(tema) && !partida.vistas.includes(tema === "frasco" ? "lo_cuida" : tema),
   );
 }
 
@@ -41,6 +41,7 @@ export function contextoDe(partida: Partida): Contexto {
   return {
     confirmando: partida.confirmando,
     trasCulparse: partida.fase === "ultima" && partida.seCulpo && !partida.confirmando,
+    comoSeCayo: partida.fase === "charla" && partida.tema === "frasco" && !partida.confirmando,
   };
 }
 
@@ -116,8 +117,8 @@ export function jugar(anterior: Partida, lectura: Lectura): Turno {
   if (culpa) {
     // La primera vez, Norma solo pregunta. Sin pistas de que conviene echarse atrás.
     partida.confirmando = true;
-    sucesos.push({ tipo: "norma", frase: "segura" });
     moverLapicera(partida, sucesos);
+    sucesos.push({ tipo: "norma", frase: "segura" });
     return listo();
   }
 
@@ -141,14 +142,14 @@ export function jugar(anterior: Partida, lectura: Lectura): Turno {
   if (alLimite && partida.respuestas < partida.limite) {
     // Norma no le cree y vuelve a empezar.
     partida.tema = "inicio";
-    sucesos.push({ tipo: "norma", frase: "entonces_quien" });
     moverLapicera(partida, sucesos);
+    sucesos.push({ tipo: "norma", frase: "entonces_quien" });
     return listo();
   }
 
   const tema = partida.respuestas >= partida.limite ? null : (temasPendientes(partida)[0] ?? null);
-  sucesos.push({ tipo: "reaccion", pregunta: tema });
   moverLapicera(partida, sucesos);
+  sucesos.push({ tipo: "reaccion", pregunta: tema });
   if (partida.respuestas >= 2 && !partida.siluetaVista) {
     partida.siluetaVista = true;
     sucesos.push({ tipo: "escena", escena: "silueta" });
@@ -164,7 +165,8 @@ export function jugar(anterior: Partida, lectura: Lectura): Turno {
   return listo();
 }
 
-// La lapicera avisa cómo viene la confianza sin mostrar números.
+// La lapicera avisa cómo viene la confianza sin mostrar números. Va antes de lo que dice Norma:
+// así su pregunta queda al final y no hace falta que la repita.
 function moverLapicera(partida: Partida, sucesos: Suceso[]): void {
   if (!partida.lapiceraDestapada && partida.confianza <= -50) {
     partida.lapiceraDestapada = true;

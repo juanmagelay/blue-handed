@@ -10,7 +10,6 @@ import {
   miradaDe,
   narrarElFinal,
   movimiento,
-  narrar,
   partir,
   porcentaje,
   porPartes,
@@ -22,11 +21,12 @@ import {
   TOQUES,
   tonoDelCambio,
   tonoDelValor,
+  yaPreguntado,
 } from "../src/interfaz/guion";
 import { empezar, jugar } from "../src/reglas/partida";
-import { lecturaSugerida } from "../src/reglas/sugeridas";
+import { lecturaSugerida, sugeridas as opcionesDe } from "../src/reglas/sugeridas";
 import { LECTURA_VACIA, type Partida, type Turno } from "../src/reglas/tipos";
-import { charla } from "../src/textos";
+import { charla, sugeridas } from "../src/textos";
 import { contarFinal } from "../src/textos/es/finales";
 
 const estilos = readFileSync("src/interfaz/estilos.css", "utf8");
@@ -118,19 +118,19 @@ describe("Bruno detrás de la puerta", () => {
 
   it("más adelante insiste mientras Norma contesta, sin una página aparte", () => {
     const sucesos = [
-      { tipo: "reaccion", pregunta: "pelea" },
       { tipo: "escena", escena: "destapa" },
+      { tipo: "reaccion", pregunta: "pelea" },
       { tipo: "escena", escena: "silueta" },
     ] as const;
     const paginas = contar(sucesos, "acusa", "Ajá.", true);
     expect(paginas).toHaveLength(2);
-    expect(paginas[0]).toEqual({
+    expect(paginas[1]).toEqual({
       de: "norma",
       texto: `Ajá. ${charla.preguntas.pelea}`,
       silueta: "acusa",
       seVe: charla.siluetaDespues.acusa,
     });
-    expect(paginas[1]!.silueta).toBeUndefined();
+    expect(paginas[0]!.silueta).toBeUndefined();
   });
 
   it("si lo que dice Norma ocupa varias páginas, se mueve solo en la primera", () => {
@@ -406,9 +406,34 @@ describe("páginas", () => {
     });
   });
 
-  it("si después de Norma pasa algo más, repite solo su pregunta", () => {
-    const lineas = [{ de: "norma" as const, texto: "Ajá. ¿Qué viste?" }, ...narrar(["Se mueve una sombra."])];
-    expect(hastaLaPregunta(lineas)).toEqual({ paginas: lineas, pregunta: { de: "norma", texto: "¿Qué viste?" } });
+  it("Norma nunca dice dos veces seguidas la misma pregunta, conteste lo que conteste Juli", () => {
+    const preguntaDe = (texto: string) => texto.match(/¿[^¿?]*\?/g)?.at(-1) ?? null;
+    let turnos = 0;
+    // Todas las partidas que se pueden jugar con las respuestas sugeridas.
+    const seguir = (partida: Partida, anterior: string | null) => {
+      for (const id of opcionesDe(partida)) {
+        const turno = jugar(partida, lecturaSugerida(id));
+        const lineas = contar(turno.sucesos, partida.bruno, sugeridas[id].norma ?? "", true);
+        const preguntas = lineas.flatMap(({ de, texto }) => (de === "norma" ? (preguntaDe(texto) ?? []) : []));
+        turnos++;
+        expect([anterior, ...preguntas].filter((pregunta, i, todas) => i > 0 && pregunta === todas[i - 1])).toEqual([]);
+        if (turno.partida.final) continue;
+        // Lo último que se lee es lo que hay que contestar.
+        expect(lineas.at(-1)!.de).toBe("norma");
+        seguir(turno.partida, preguntas.at(-1) ?? null);
+      }
+    };
+    for (const bruno of ["duda", "acusa"] as const) seguir(empezar(bruno), null);
+    expect(turnos).toBeGreaterThan(1000);
+  });
+
+  it("si un mensaje no llega, la pregunta queda a la vista y Norma no la dice otra vez", () => {
+    expect(yaPreguntado({ de: "norma", texto: "Ajá. ¿Qué viste?", silueta: "acusa", suena: [] })).toEqual({
+      de: "norma",
+      texto: "¿Qué viste?",
+      yaDicha: true,
+    });
+    expect(yaPreguntado({ de: "norma", texto: charla.apertura[2] }).texto).toBe(charla.apertura[2]);
   });
 });
 

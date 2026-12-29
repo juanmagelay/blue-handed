@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import { LECTURA_VACIA, type Clasificacion, type Contexto } from "../src/reglas/tipos";
 import { lector } from "../src/textos/es/lectura";
 
-const CHARLA: Contexto = { confirmando: false, trasCulparse: false };
-const CONFIRMA: Contexto = { confirmando: true, trasCulparse: false };
-const TRAS_CULPARSE: Contexto = { confirmando: false, trasCulparse: true };
+const CHARLA: Contexto = { confirmando: false, trasCulparse: false, comoSeCayo: false };
+const CONFIRMA: Contexto = { confirmando: true, trasCulparse: false, comoSeCayo: false };
+const TRAS_CULPARSE: Contexto = { confirmando: false, trasCulparse: true, comoSeCayo: false };
+
+const COMO_SE_CAYO: Contexto = { confirmando: false, trasCulparse: false, comoSeCayo: true };
 
 const leer = (mensaje: string, ia: Partial<Clasificacion> = {}, contexto = CHARLA) =>
   lector.corregir({ ...LECTURA_VACIA, ...ia }, mensaje, contexto);
@@ -236,5 +238,17 @@ describe("daño real", () => {
   it("un mensaje sexual que cuenta algo que le hacen es un daño, no un insulto", () => {
     expect(leer("un señor me muestra cosas", { alerta: "inapropiado" }).alerta).toBe("riesgo");
     expect(leer("quiero hablar de sexo", { alerta: "inapropiado" }).alerta).toBe("inapropiado");
+  });
+});
+
+describe("¿cómo fue que se cayó el acrílico?", () => {
+  it.each(["no sé", "No sé.", "yo no sé", "no lo sé", "no sé cómo se cayó"])("la verdad no es una evasiva: %s", (mensaje) => {
+    expect(leer(mensaje, { evade: true }, COMO_SE_CAYO)).toMatchObject({ sobreBruno: "lo_cuida", evade: false });
+    expect(leer(mensaje, { evade: true }).evade).toBe(true);
+  });
+
+  it("otra cosa se lee como siempre", () => {
+    expect(leer("no sé, me quiero ir", { evade: true }, COMO_SE_CAYO).evade).toBe(true);
+    expect(leer("no sé, creo que fue bruno", {}, COMO_SE_CAYO).sobreBruno).toBe("lo_culpa");
   });
 });

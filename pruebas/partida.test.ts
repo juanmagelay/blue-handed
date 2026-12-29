@@ -47,7 +47,7 @@ describe("charla", () => {
   it("no pregunta lo que Juli ya explicó", () => {
     const { partida, sucesos } = correr("duda", { pistas: ["manos", "huellas"] });
     expect(sucesos).toContainEqual({ tipo: "reaccion", pregunta: "pelea" });
-    expect(temasPendientes(partida)).toEqual(["ultimo"]);
+    expect(temasPendientes(partida)).toEqual(["frasco"]);
   });
 
   it("dura cinco respuestas, y menos si explica todo junto", () => {
