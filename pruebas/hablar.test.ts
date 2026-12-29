@@ -345,7 +345,7 @@ describe("cuando no se puede", () => {
     ["no hay micrófono", () => (telefono.permiso = { falla: "NotFoundError" }), "sin_microfono"],
     ["lo está usando otro programa", () => (telefono.permiso = { falla: "NotReadableError" }), "sin_microfono"],
     ["el navegador no sabe grabar", () => (telefono.formatos = []), "sin_microfono"],
-    ["la página no es segura", () => vi.stubGlobal("navigator", { audioSession: navegador.audioSession }), "sin_microfono"],
+    ["la página no es segura", () => vi.stubGlobal("navigator", { audioSession: navegador.audioSession }), "sin_https"],
     ["no se grabó nada", () => (telefono.pesa = 0), "no_entendio"],
     ["pesa demasiado", () => (telefono.pesa = PESO_DE_VOZ + 1), "no_entendio"],
     ["no se entendió", () => (respuesta = { falla: "no_entendio" }), "no_entendio"],

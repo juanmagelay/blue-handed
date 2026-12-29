@@ -44,6 +44,8 @@ export const voz = {
     leelo: "Leelo antes de enviarlo. Podés corregirlo.",
     cortado: `Se cortó en ${LARGO_MENSAJE} letras. Leelo antes de enviarlo.`,
     permiso: "El micrófono no tiene permiso. Podés escribir.",
+    // Solo se ve al probar el juego en una dirección sin https.
+    sin_https: "Acá el micrófono necesita https. Podés escribir.",
     sin_microfono: "No se encontró un micrófono. Podés escribir.",
     no_entendio: "No se entendió. Probá de nuevo o escribí.",
     falla: "Tu voz no llegó. Probá de nuevo o escribí.",

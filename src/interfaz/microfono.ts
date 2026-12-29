@@ -3,7 +3,7 @@ import { callarParaGrabar, medirVolumen, type Medidor } from "./audio";
 
 // Graba un mensaje. El audio está en la memoria hasta que se manda, y no se guarda en ningún lado.
 
-export type FallaDeGrabacion = "permiso" | "sin_microfono" | "no_entendio";
+export type FallaDeGrabacion = "permiso" | "sin_https" | "sin_microfono" | "no_entendio";
 
 export interface Grabacion {
   // Lo grabado, por qué no se pudo, o nada si se canceló.
@@ -25,8 +25,9 @@ const ENTREGA = 2000;
 
 const formato = () => (typeof MediaRecorder === "undefined" ? undefined : FORMATOS.find((tipo) => MediaRecorder.isTypeSupported(tipo)));
 
-// Fuera de una conexión segura, los navegadores no tienen micrófono.
-export const sePuedeGrabar = (): boolean => Boolean(navigator.mediaDevices?.getUserMedia) && formato() !== undefined;
+// Fuera de una dirección https, los navegadores esconden el micrófono: ni siquiera preguntan si se puede usar.
+const hayMicrofono = (): boolean => Boolean(navigator.mediaDevices?.getUserMedia);
+export const sePuedeGrabar = (): boolean => hayMicrofono() && formato() !== undefined;
 
 // Pide el micrófono y avisa cuando ya está escuchando. Pase lo que pase, al final lo suelta y vuelve el sonido.
 export function grabar(alEscuchar: () => void): Grabacion {
@@ -63,8 +64,11 @@ export function grabar(alEscuchar: () => void): Grabacion {
   };
 
   const empezar = async () => {
+    // Solo pasa mientras se desarrolla: en el juego publicado, sin https no aparece el botón.
+    if (!hayMicrofono()) return cerrar("sin_https");
     const tipo = formato();
-    if (!sePuedeGrabar() || !tipo) return cerrar("sin_microfono");
+    if (!tipo) return cerrar("sin_microfono");
+    // Recién acá el navegador pregunta, y solo si todavía no le dijeron que sí.
     const pedido = await navigator.mediaDevices.getUserMedia({
       audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
     });

@@ -39,6 +39,7 @@ const DIBUJOS: Record<Aviso, Dibujo> = {
   sin_voz: "escuchando",
   pasando: "pasando",
   permiso: "no_se_pudo",
+  sin_https: "no_se_pudo",
   sin_microfono: "no_se_pudo",
   no_entendio: "no_se_pudo",
   falla: "no_se_pudo",
