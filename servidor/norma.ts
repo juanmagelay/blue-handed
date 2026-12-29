@@ -59,7 +59,7 @@ async function contestar(pedido: PedidoANorma, entorno: Entorno): Promise<Respue
   const turno = {
     mensajes: entorno.instrucciones ? armarMensajes(entorno.instrucciones, recuerdos, partida, mensaje) : [],
     mensaje,
-    temas: temasPara(partida),
+    temas: temasPara(partida, mensaje),
   };
   try {
     // Si la respuesta no se puede leer, prueba una vez más.

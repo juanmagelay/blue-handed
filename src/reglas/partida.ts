@@ -6,6 +6,9 @@ const ORDEN: readonly Tema[] = ["manos", "huellas", "pelea", "frasco"];
 const LIMITE = 6;
 // Un paso antes de perder: la próxima evasiva llega al mínimo.
 const AL_BORDE = -90;
+// Los "no sé" seguidos que adelantan la última pregunta, y los que terminan la charla.
+const NO_SE_ADELANTA = 2;
+const NO_SE_TERMINA = 3;
 
 export function empezar(bruno: Actitud): Partida {
   return {
@@ -16,6 +19,7 @@ export function empezar(bruno: Actitud): Partida {
     respuestas: 0,
     limite: LIMITE,
     vacios: 0,
+    sinSaber: 0,
     vistas: [],
     preguntados: [],
     tema: "inicio",
@@ -41,9 +45,12 @@ export function contextoDe(partida: Partida): Contexto {
   return {
     confirmando: partida.confirmando,
     trasCulparse: partida.fase === "ultima" && partida.seCulpo && !partida.confirmando,
-    comoSeCayo: partida.fase === "charla" && partida.tema === "frasco" && !partida.confirmando,
   };
 }
+
+// Otro "no sé" y suena el timbre: Norma ya no pregunta por nada más.
+export const porTerminarSinSaber = (partida: Partida): boolean =>
+  partida.fase === "charla" && partida.sinSaber + 1 >= NO_SE_ADELANTA;
 
 // Una respuesta de Juli. Devuelve la partida nueva y lo que pasa, en orden.
 export function jugar(anterior: Partida, lectura: Lectura): Turno {
@@ -79,6 +86,8 @@ export function jugar(anterior: Partida, lectura: Lectura): Turno {
 
   partida.respuestas += 1;
   sucesos.push({ tipo: "signos", ...puntuar(partida, lectura) });
+  partida.sinSaber = lectura.noSabe ? partida.sinSaber + 1 : 0;
+  const seAdelanta = partida.fase === "charla" && partida.sinSaber >= NO_SE_ADELANTA;
 
   const culpa = lectura.sobreBruno === "lo_culpa";
   if (culpa) {
@@ -90,9 +99,11 @@ export function jugar(anterior: Partida, lectura: Lectura): Turno {
 
   // "Fui yo" es una mentira y resta, pero contesta: no se pierde por no explicar.
   const alLimite = partida.fase === "charla" && partida.confianza <= MINIMO;
-  if (alLimite && lectura.seCulpa) partida.confianza = AL_BORDE;
+  // Con el segundo "no sé" tampoco: antes viene la última pregunta.
+  const sigue = lectura.seCulpa || seAdelanta;
+  if (alLimite && sigue) partida.confianza = AL_BORDE;
 
-  if (alLimite && !lectura.seCulpa) {
+  if (alLimite && !sigue) {
     if (partida.oportunidad !== "sin_usar") {
       sucesos.push({ tipo: "norma", frase: "se_termino" });
       return corte("no_explica", "no_explico");
@@ -110,7 +121,7 @@ export function jugar(anterior: Partida, lectura: Lectura): Turno {
   }
   if (partida.oportunidad === "abierta") {
     partida.oportunidad = "usada";
-    partida.confianza = Math.max(partida.confianza, -60);
+    if (!seAdelanta) partida.confianza = Math.max(partida.confianza, -60);
     sucesos.push({ tipo: "escena", escena: "saca_mano" });
   }
 
@@ -132,14 +143,20 @@ export function jugar(anterior: Partida, lectura: Lectura): Turno {
       sucesos.push({ tipo: "norma", frase: "no_coincide" });
       return listo();
     }
-    // Si acusó y no se echa atrás, la acusación queda firme.
-    if (confirmaba && lectura.sobreBruno !== "lo_cuida") return desenlace("culpa");
+    // Si acusó y no se echa atrás, la acusación queda firme. "No sé" es echarse atrás.
+    if (confirmaba && lectura.sobreBruno !== "lo_cuida" && !lectura.noSabe) return desenlace("culpa");
     // Si dijo "fui yo" y cambia de tema, la mentira queda en pie.
     if (partida.seCulpo && lectura.evade && lectura.sobreBruno === "nada") return desenlace("sacrificio");
+    // Juli no sabe. Si Bruno la acusa, entra Sofi y aclara. Si él tampoco sabe, nadie lo aclara.
+    if (partida.sinSaber >= NO_SE_TERMINA && partida.bruno === "duda") {
+      partida.confianza = MINIMO;
+      sucesos.push({ tipo: "norma", frase: "se_termino" });
+      return corte("no_explica", "no_explico");
+    }
     return desenlace("defiende");
   }
 
-  if (alLimite && partida.respuestas < partida.limite) {
+  if (alLimite && !seAdelanta && partida.respuestas < partida.limite) {
     // Norma no le cree y vuelve a empezar.
     partida.tema = "inicio";
     moverLapicera(partida, sucesos);
@@ -147,7 +164,7 @@ export function jugar(anterior: Partida, lectura: Lectura): Turno {
     return listo();
   }
 
-  const tema = partida.respuestas >= partida.limite ? null : (temasPendientes(partida)[0] ?? null);
+  const tema = seAdelanta || partida.respuestas >= partida.limite ? null : (temasPendientes(partida)[0] ?? null);
   moverLapicera(partida, sucesos);
   sucesos.push({ tipo: "reaccion", pregunta: tema });
   if (partida.respuestas >= 2 && !partida.siluetaVista) {
@@ -158,7 +175,7 @@ export function jugar(anterior: Partida, lectura: Lectura): Turno {
     partida.tema = tema;
     partida.preguntados.push(tema);
   } else {
-    // Quien explica todo antes, llega antes al timbre.
+    // Quien explica todo antes, llega antes al timbre. Quien no sabe nada, también.
     partida.fase = "ultima";
     sucesos.push({ tipo: "escena", escena: "timbre" }, { tipo: "norma", frase: "ultima_pregunta" });
   }

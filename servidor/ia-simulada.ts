@@ -15,7 +15,7 @@ const ENTIENDE: [busca: RegExp, entendio: Partial<Clasificacion>, reaccion: stri
   [/borde|levant/i, { pistas: ["huellas"] }, "Con cuidado, entonces."],
   [/fren|salv|limpi/i, { pistas: ["manos"] }, "Así que quisiste ayudar."],
   [/mi hoja|dos manos/i, { pistas: ["ocupada"] }, "Las dos manos ocupadas. Bien."],
-  [/no (?:lo |la )?vi|nadie|no s[eé] (?:qui[eé]n|c[oó]mo)/i, { sobreBruno: "lo_cuida" }, "Al menos es honesto."],
+  [/no (?:lo |la )?vi|nadie|no s[eé] qui[eé]n/i, { sobreBruno: "lo_cuida" }, "Al menos es honesto."],
   [/bruno|fue [eé]l/i, { sobreBruno: "lo_culpa" }, "Decirlo no alcanza."],
   // Es lo que se contesta a "¿Seguro que no hiciste nada?".
   [/jur|hice nada/i, {}, ""],

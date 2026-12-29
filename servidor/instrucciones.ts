@@ -1,5 +1,6 @@
-import { temasPendientes } from "../src/reglas/partida";
+import { porTerminarSinSaber, temasPendientes } from "../src/reglas/partida";
 import type { Lectura, Partida, Tema } from "../src/reglas/tipos";
+import { lector } from "../src/textos";
 import type { Mensaje } from "./ia";
 import { escribirRespuesta } from "./respuesta";
 
@@ -32,9 +33,13 @@ export interface Recuerdo {
   lectura: Lectura;
 }
 
-// Lo que Norma todavía puede preguntar. Vacío si le toca solo reaccionar.
-export const temasPara = (partida: Partida): Tema[] =>
-  partida.fase === "charla" && partida.respuestas < partida.limite - 1 ? temasPendientes(partida) : [];
+// Lo que Norma todavía puede preguntar. Vacío si le toca solo reaccionar, porque después suena el timbre.
+export const temasPara = (partida: Partida, mensaje: string): Tema[] =>
+  partida.fase === "charla" &&
+  partida.respuestas < partida.limite - 1 &&
+  !(porTerminarSinSaber(partida) && lector.noSabe(mensaje))
+    ? temasPendientes(partida)
+    : [];
 
 export function escenaDe(partida: Partida): Escena | null {
   if (partida.confirmando) return "confirmar";
@@ -44,11 +49,11 @@ export function escenaDe(partida: Partida): Escena | null {
   return partida.vacios >= 2 ? "paciencia" : null;
 }
 
-function situacion(partida: Partida, textos: Instrucciones): string {
+function situacion(partida: Partida, mensaje: string, textos: Instrucciones): string {
   const escena = escenaDe(partida);
   const partes = escena ? [textos.escenas[escena]] : [];
   if (partida.fase === "charla") {
-    const [tema, otro] = temasPara(partida);
+    const [tema, otro] = temasPara(partida, mensaje);
     if (!tema) partes.push(textos.soloReaccionar);
     else {
       partes.push(textos.preguntar.replace("{tema}", textos.temas[tema]));
@@ -59,7 +64,7 @@ function situacion(partida: Partida, textos: Instrucciones): string {
 }
 
 const conSituacion = (partida: Partida, mensaje: string, textos: Instrucciones) =>
-  `[${situacion(partida, textos)}]\n${mensaje}`;
+  `[${situacion(partida, mensaje, textos)}]\n${mensaje}`;
 
 export function armarMensajes(
   textos: Instrucciones,

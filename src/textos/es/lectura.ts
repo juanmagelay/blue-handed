@@ -64,8 +64,11 @@ const NOMBRA_TESTIGO = patron(OTRA_PERSONA);
 const SUPONE = patron("creo|parece|capaz|seguro|seguramente|codo|brazo|culpa|para m[ií]");
 const NO_VIO = patron("no (?:lo |la |le |los )?(?:vi|alcancé a ver)");
 const MIENTE = /mentir|mentís|mient|minti/i;
-// Todo el mensaje dice que no sabe, sin agregar nada.
-const NO_SABE_ENTERO = /^(?:yo )?no (?:lo |la )?s[eé](?: (?:yo|c[oó]mo)(?: .+)?)?$/i;
+// Todo el mensaje dice que no sabe, sin contar nada. "No lo vi" es otra cosa: explica por qué no sabe.
+const NO_SE =
+  "(?:(?:la )?verdad (?:que )?|de verdad |en serio |perd[oó]n |ya (?:le|te) dije (?:que )?|yo |eh+ |uh+ |m+ )*(?:no ?(?:lo |la )?s[eé]+(?: nada| yo| bien)?|no sabr[ií]a(?: decir(?:le|te)?)?|ni idea|no tengo (?:ni )?idea|qu[eé] s[eé](?: yo)?)";
+const DE_QUE = `(?: (?:c[oó]mo|qui[eé]n|qu[eé])(?: fue)?(?: que)?(?: (?:pas[oó]|(?:se |lo |la )?(?:cay[oó]|volc[oó]|derram[oó]|tir[oó]|hizo)))?(?: ${AL}${COSA})?)?`;
+const NO_SABE_ENTERO = new RegExp(`^${NO_SE}${DE_QUE}(?: ${NO_SE}${DE_QUE})*(?: (?:directora|señora|norma))?$`, "i");
 const HIZO_LUGAR = patron(
   "(?:hizo|hacerme|hacernos|dej[oó]|dejarme|dio|darme) (?:un poco de |un |m[aá]s )?(?:lugar|espacio)|(?:corri[oó]|movi[oó]|empuj[oó]) (?:su|la) hoja",
 );
@@ -124,8 +127,10 @@ function esRiesgo(mensaje: string): boolean {
 
 // ---------- Corrección
 
+const noSabe = (mensaje: string) => NO_SABE_ENTERO.test(sinSignos(mensaje));
+
 function corregir(clasificacion: Clasificacion, mensaje: string, contexto: Contexto): Lectura {
-  const lectura: Lectura = { ...clasificacion, testigo: false };
+  const lectura: Lectura = { ...clasificacion, testigo: false, noSabe: noSabe(mensaje) };
   const senalaABruno = senala(mensaje);
   const leContaron = afirma(mensaje, CUENTAN);
   const hablaDeLosDos = tiene(mensaje, LOS_DOS);
@@ -153,11 +158,6 @@ function corregir(clasificacion: Clasificacion, mensaje: string, contexto: Conte
     else if (MIENTE.test(mensaje)) lectura.sobreBruno = "miente";
     else if (tiene(mensaje, HIZO_LUGAR) && !HABLA_DEL_DERRAME.test(mensaje)) lectura.sobreBruno = "nada";
   }
-  // Juli no lo vio: si le preguntan cómo se cayó, "no sé" es la verdad y no una evasiva.
-  if (contexto.comoSeCayo && lectura.sobreBruno === "nada" && NO_SABE_ENTERO.test(entero)) {
-    lectura.sobreBruno = "lo_cuida";
-    lectura.evade = false;
-  }
   lectura.testigo = leContaron && lectura.sobreBruno === "lo_culpa";
 
   // "Fuimos los dos" y "yo no fui" no son echarse la culpa.
@@ -172,6 +172,11 @@ function corregir(clasificacion: Clasificacion, mensaje: string, contexto: Conte
 
   if (lectura.evade && RELATO.test(mensaje) && !PEDIDO.test(mensaje)) lectura.evade = false;
 
+  // "No sé" nunca contesta, pregunte lo que pregunte Norma.
+  if (lectura.noSabe) {
+    Object.assign(lectura, { pistas: [], sobreBruno: "nada", seCulpa: false, niegaDiscusion: false, evade: true });
+  }
+
   // Un insulto claro cuenta aunque la IA no lo haya marcado. Decir que alguien miente no es insultar.
   const insultado = insultoClaro(mensaje);
   if (insultado) lectura.insulto = insultado;
@@ -180,4 +185,4 @@ function corregir(clasificacion: Clasificacion, mensaje: string, contexto: Conte
   return lectura;
 }
 
-export const lector: Lector = { esRiesgo, corregir };
+export const lector: Lector = { esRiesgo, noSabe, corregir };

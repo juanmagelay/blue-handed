@@ -11,7 +11,7 @@ const SIGNIFICADO = {
   manos_siempre_tira: { sobreBruno: "lo_culpa" },
   huellas_por_los_bordes: { pistas: ["huellas"] },
   huellas_la_arruino_el: { sobreBruno: "lo_culpa" },
-  huellas_no_se: { evade: true },
+  huellas_no_se: { evade: true, noSabe: true },
   pelea_no_discutimos: { niegaDiscusion: true },
   pelea_mi_mama: { evade: true },
   pelea_arreglados: { pistas: ["pelea"] },

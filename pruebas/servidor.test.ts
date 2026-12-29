@@ -256,6 +256,20 @@ describe("partidas enteras", () => {
     expect(maxima).toBeLessThanOrEqual(MAX_TURNOS);
   });
 
+  it("con el segundo no sé, el modelo no pregunta nada más: viene la última pregunta", async () => {
+    const pedidos: string[] = [];
+    const ia: IA = async ({ mensajes, temas }) => {
+      pedidos.push(`${temas.length} ${mensajes.at(-1)!.content}`);
+      return dice("Ajá.", { evade: true });
+    };
+    const { datos } = await preguntar({ ...inicio, mensaje: "no sé" }, { ia });
+    await preguntar({ ...inicio, turnos: [{ sello: datos.sello }], mensaje: "no sé" }, { ia });
+    await preguntar({ ...inicio, turnos: [{ sello: datos.sello }], mensaje: "quise frenar la pintura" }, { ia });
+    expect(pedidos[0]).toMatch(/^4 .*Preguntá por/);
+    expect(pedidos[1]).toBe("0 [Solo reaccioná.]\nno sé");
+    expect(pedidos[2]).toMatch(/^3 .*Preguntá por/);
+  });
+
   it("escribiendo todo, el navegador y el servidor llegan al mismo final", async () => {
     let partida = empezar("duda");
     const turnos: unknown[] = [];

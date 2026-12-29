@@ -24,6 +24,8 @@ export interface Clasificacion {
 export interface Lectura extends Clasificacion {
   // Dice que otra persona le contó quién fue.
   testigo: boolean;
+  // Todo lo que dice es "no sé".
+  noSabe: boolean;
 }
 
 export const LECTURA_VACIA: Readonly<Lectura> = {
@@ -35,6 +37,7 @@ export const LECTURA_VACIA: Readonly<Lectura> = {
   insulto: "nadie",
   alerta: "ninguna",
   testigo: false,
+  noSabe: false,
 };
 
 // En qué punto está la charla cuando Juli contesta. Cambia cómo se lee el mensaje.
@@ -43,13 +46,12 @@ export interface Contexto {
   confirmando: boolean;
   // Juli dijo "fui yo" y Norma no le creyó.
   trasCulparse: boolean;
-  // Norma le acaba de preguntar cómo se cayó el acrílico.
-  comoSeCayo: boolean;
 }
 
 // Lo que un idioma tiene que saber hacer para que el juego lea los mensajes.
 export interface Lector {
   esRiesgo(mensaje: string): boolean;
+  noSabe(mensaje: string): boolean;
   corregir(clasificacion: Clasificacion, mensaje: string, contexto: Contexto): Lectura;
 }
 
@@ -94,6 +96,8 @@ export interface Partida {
   limite: number;
   // Evasivas seguidas.
   vacios: number;
+  // Cuántas veces seguidas dijo "no sé".
+  sinSaber: number;
   vistas: Hecho[];
   preguntados: Tema[];
   tema: Tema | "inicio";
