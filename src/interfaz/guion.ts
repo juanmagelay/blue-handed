@@ -56,7 +56,13 @@ export const miradaDe = ({ de, mira }: Pagina, anterior: Mirada): Mirada => mira
 // Lo que se ve de Bruno en el vidrio de la puerta. Las pistas son su actitud, y nunca mienten.
 export type Silueta = "quieto" | Actitud | "nadie";
 
-// Cuánto tarda Norma en decir algo, en milisegundos. Es lo que mueve la boca y lo que tarda en escribirse.
+// La primera vez Bruno cambia de posición. Si ya estaba así, insiste.
+export type GestoDeBruno = "hace" | "insiste";
+
+// Cuándo toca el vidrio o solloza, en segundos. Va a la par de los cuadros que se ven, en ambiente.css.
+export const TOQUES: Record<GestoDeBruno, readonly number[]> = { hace: [2, 2.3], insiste: [1, 1.3] };
+
+// Cuánto tarda alguien en decir algo, en milisegundos. Es lo que mueve la boca y lo que tarda en escribirse.
 // Quien lee va a su ritmo, así que nunca es largo.
 export const tiempoDeHabla = (texto: string) => Math.min(4000, texto.length * 30);
 
@@ -75,8 +81,10 @@ export function describir(quien: "norma" | "bruno", cambio: number): string {
 
 // Lo que entra en la caja de diálogo de una vez.
 export interface Pagina {
-  de: "norma" | "narracion";
+  de: "norma" | "bruno" | "narracion";
   texto: string;
+  // Lo que se ve mientras se lee, si no está en el texto. Es para el lector de pantalla.
+  seVe?: string;
   // Si hace falta mirar algo en particular mientras se lee.
   mira?: Mirada;
   // Si cambia lo que se ve en el vidrio.
@@ -87,13 +95,28 @@ export interface Pagina {
   gesto?: GestoDeManos;
 }
 
-// Lo que hace Bruno detrás de la puerta se cuenta y se ve a la vez.
-export const verABruno = (texto: string, bruno: Actitud): Pagina => ({
-  de: "narracion",
-  texto,
-  mira: "norma",
+// Bruno se mueve detrás de la puerta mientras Norma habla. Nadie lo cuenta: se ve y se oye.
+const conBrunoAtras = (dice: string, bruno: Actitud, seVe: string): Pagina => ({
+  de: "norma",
+  texto: dice,
   silueta: bruno,
+  seVe,
 });
+
+export const enElPasillo = (bruno: Actitud): Pagina[] => [
+  { de: "bruno", texto: charla.pasillo[bruno].dice, seVe: charla.pasillo[bruno].hace },
+];
+
+export function enElDespacho(bruno: Actitud): Pagina[] {
+  const [saludo, afuera, pedido] = charla.apertura;
+  return [
+    // La vista empieza en las libretas y sube hasta Norma.
+    { de: "narracion", texto: charla.entrada, mira: "norma" },
+    { de: "norma", texto: saludo },
+    conBrunoAtras(afuera, bruno, charla.silueta[bruno]),
+    { de: "norma", texto: pedido },
+  ];
+}
 
 // La lapicera y la mano sobre la libreta.
 export type GestoDeManos = Exclude<Escena, "silueta" | "timbre">;
@@ -128,16 +151,19 @@ export function contar(
   reaccion: string,
   conPregunta: boolean,
 ): Pagina[] {
+  const insiste = sucesos.some((suceso) => suceso.tipo === "escena" && suceso.escena === "silueta");
   return sucesos.flatMap((suceso): Pagina[] => {
     switch (suceso.tipo) {
       case "reaccion": {
         const pregunta = conPregunta && suceso.pregunta ? charla.preguntas[suceso.pregunta] : "";
-        return [{ de: "norma", texto: [reaccion, pregunta].filter(Boolean).join(" ") }];
+        const texto = [reaccion, pregunta].filter(Boolean).join(" ");
+        return [insiste ? conBrunoAtras(texto, bruno, charla.siluetaDespues[bruno]) : { de: "norma", texto }];
       }
       case "norma":
         return [{ de: "norma", texto: charla.frasesDeNorma[suceso.frase] }];
       case "escena":
-        if (suceso.escena === "silueta") return [verABruno(charla.siluetaDespues[bruno], bruno)];
+        // Va con lo que dice Norma.
+        if (suceso.escena === "silueta") return [];
         if (suceso.escena === "timbre") return [{ de: "narracion", texto: charla.escenas.timbre }];
         return [{ de: "narracion", texto: charla.escenas[suceso.escena], mira: "escritorio", gesto: suceso.escena }];
       // Los signos van en los indicadores, y el final tiene su propio momento.
@@ -182,6 +208,10 @@ function dondeCortar(texto: string, entra: (texto: string) => boolean): number {
   }
   return coma > espacio / 2 ? coma : espacio;
 }
+
+// Lo que ocupa varias páginas. Bruno se mueve una sola vez, en la primera.
+export const porPartes = ({ seVe, silueta, ...pagina }: Pagina, partes: readonly string[]): Pagina[] =>
+  partes.map((texto, i) => ({ ...pagina, texto, ...(i === 0 && { seVe, silueta }) }));
 
 // Separa lo que se lee de lo último que preguntó Norma, que queda a la vista mientras se contesta.
 export function hastaLaPregunta(lineas: readonly Pagina[]): { paginas: Pagina[]; pregunta: Pagina } {

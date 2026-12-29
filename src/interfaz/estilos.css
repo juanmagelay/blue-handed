@@ -444,6 +444,14 @@ main > * {
   background: var(--papel);
 }
 
+/* Bruno muestra las manos en el pasillo, y ahí no se contesta: la caja va contra el borde de abajo
+   y no las tapa. */
+.escena[data-lugar="pasillo"] ~ .charla,
+.escena[data-lugar="pasillo"] ~ .charla .respuestas {
+  min-height: 0;
+  padding-top: 0;
+}
+
 /* Cajas: tan anchas y altas como lo que dicen, y siempre centradas. */
 
 .charla {
@@ -493,6 +501,12 @@ main > * {
 .linea {
   margin-right: 28px;
   overflow-wrap: anywhere;
+}
+
+/* El texto de la primera pantalla. */
+[data-lugar="inicio"] ~ .charla .linea {
+  margin-right: 0;
+  text-align: center;
 }
 
 .nombre {
@@ -779,6 +793,14 @@ main > * {
 @media (max-height: 39rem) and (min-width: 45.01rem) {
   :root {
     --renglones: 2;
+  }
+}
+
+/* En un celular acostado abajo no hay lugar: la caja va arriba de la cabeza de Bruno. */
+@media (max-height: 30rem) and (min-aspect-ratio: 1/1) {
+  .escena[data-lugar="pasillo"] ~ .charla {
+    order: -1;
+    margin-top: 8px;
   }
 }
 

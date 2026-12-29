@@ -3,7 +3,7 @@ import { LARGO_MENSAJE } from "../red/tipos";
 import { interfaz, sugeridas } from "../textos";
 import { boton, crear } from "./crear";
 import type { Escena } from "./escena";
-import { letrasDichas, partir, tiempoDeHabla, type Pagina } from "./guion";
+import { letrasDichas, partir, porPartes, tiempoDeHabla, type Pagina } from "./guion";
 
 export type Eleccion = { sugerida: IdSugerida } | { mensaje: string };
 
@@ -43,7 +43,7 @@ export function crearCaja(escena: Pick<Escena, "seguir" | "callar">): Caja {
   // Las dos cajas toman el ancho del texto más largo y quedan centradas.
   const elemento = crear("div", { class: "charla" }, crear("div", { class: "cajas" }, dialogo, respuestas));
 
-  // El primer toque termina de escribir lo que dice Norma. El siguiente pasa la página.
+  // El primer toque termina de escribir lo que se está diciendo. El siguiente pasa la página.
   let completar: (() => void) | null = null;
   let pasar: (() => void) | null = null;
   dialogo.addEventListener("click", () => (completar ?? pasar)?.());
@@ -55,18 +55,19 @@ export function crearCaja(escena: Pick<Escena, "seguir" | "callar">): Caja {
   const entra = medidor(elemento, dialogo, linea);
 
   // Escribe en el pizarrón. El texto siempre entra: lo que sobra va a otra página.
-  // Lo que dice Norma aparece mientras mueve la boca. Termina cuando está todo escrito.
+  // Lo que dice alguien aparece de a poco, con su nombre arriba. Termina cuando está todo escrito.
   const decir = async (pagina: Pagina): Promise<void> => {
-    const { de, texto } = pagina;
+    const { de, texto, seVe } = pagina;
     escena.seguir(pagina);
-    if (de !== "norma") return linea.replaceChildren(crear("p", {}, texto));
+    if (de === "narracion") return linea.replaceChildren(crear("p", {}, texto));
     // El lector de pantalla recibe el texto entero, una sola vez. Lo que falta ya ocupa su lugar,
     // así la caja no cambia de tamaño y las palabras no saltan de renglón.
     const dicho = crear("span");
     const falta = crear("span", { class: "falta" });
     linea.replaceChildren(
-      crear("p", { class: "nombre" }, interfaz.personajes.norma),
+      crear("p", { class: "nombre" }, interfaz.personajes[de]),
       crear("p", {}, crear("span", { class: "solo-lector" }, texto), crear("span", { "aria-hidden": "true" }, dicho, falta)),
+      ...(seVe ? [crear("p", { class: "solo-lector" }, seVe)] : []),
     );
     const mostrar = (letras: number) => {
       dicho.textContent = texto.slice(0, letras);
@@ -108,9 +109,9 @@ export function crearCaja(escena: Pick<Escena, "seguir" | "callar">): Caja {
     pie.replaceChildren(seguir);
     poner();
     for (const pagina of paginas) {
-      const partes = partir(pagina.texto, entra());
-      for (const [i, texto] of partes.entries()) {
-        const escrito = decir({ ...pagina, texto });
+      const partes = porPartes(pagina, partir(pagina.texto, entra()));
+      for (const [i, parte] of partes.entries()) {
+        const escrito = decir(parte);
         // El foco se queda en el mismo botón: se puede leer todo con Enter.
         seguir.focus({ preventScroll: true });
         await escrito;

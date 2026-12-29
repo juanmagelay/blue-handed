@@ -64,6 +64,13 @@
   image-rendering: pixelated;
 }
 
+/* En el pasillo la caja va abajo. La vista baja con ella, para que las manos de Bruno queden arriba. */
+@media (min-aspect-ratio: 1/1) and (min-height: 30.01rem) {
+  .escena[data-lugar="pasillo"] {
+    --fondo-y: calc(100dvh - var(--fondo-h));
+  }
+}
+
 /* Todo lo del despacho sube y baja junto. */
 .escena[data-lugar="despacho"]::before,
 .cuaderno,
@@ -105,17 +112,19 @@
   visibility: hidden;
 }
 
-/* Bruno en el vidrio de la puerta: quieto, con la cabeza baja o señalando. */
+/* Bruno en el vidrio de la puerta: quieto en el primer cuadro, y después cada movimiento. El último de
+   cada uno es el gesto con el que insiste. */
 .silueta {
-  --cuadros: 3;
-}
-
-.silueta[data-pose="duda"] {
-  --cuadro: 1;
+  --cuadros: 19;
+  --base: 0;
 }
 
 .silueta[data-pose="acusa"] {
-  --cuadro: 2;
+  --base: 9;
+}
+
+.silueta:is([data-pose="duda"], [data-pose="acusa"]) {
+  --cuadro: calc(var(--base) + 8);
 }
 
 .silueta[data-pose="nadie"] {
@@ -235,6 +244,15 @@
     animation: tapar 0.8s steps(8, jump-none) 0.35s both;
   }
 
+  /* Primero se lee quién está del otro lado y después se lo ve moverse. */
+  .silueta[data-gesto="hace"] {
+    animation: moverse 1.42s step-end 0.9s both;
+  }
+
+  .silueta[data-gesto="insiste"] {
+    animation: insistir 0.42s step-end 0.9s;
+  }
+
   .capa.llega {
     animation: pasar calc(var(--cuadros) * 0.1s) steps(var(--cuadros), jump-none) var(--demora, 0.5s) both;
   }
@@ -257,6 +275,78 @@
 
   to {
     background-position-x: 0%;
+  }
+}
+
+@keyframes moverse {
+  0% {
+    background-position-x: 0%;
+  }
+
+  6.34% {
+    background-position-x: calc((var(--base) + 1) / (var(--cuadros) - 1) * 100%);
+  }
+
+  12.68% {
+    background-position-x: calc((var(--base) + 2) / (var(--cuadros) - 1) * 100%);
+  }
+
+  19.01% {
+    background-position-x: calc((var(--base) + 3) / (var(--cuadros) - 1) * 100%);
+  }
+
+  25.35% {
+    background-position-x: calc((var(--base) + 4) / (var(--cuadros) - 1) * 100%);
+  }
+
+  31.69% {
+    background-position-x: calc((var(--base) + 5) / (var(--cuadros) - 1) * 100%);
+  }
+
+  38.03% {
+    background-position-x: calc((var(--base) + 6) / (var(--cuadros) - 1) * 100%);
+  }
+
+  44.37% {
+    background-position-x: calc((var(--base) + 7) / (var(--cuadros) - 1) * 100%);
+  }
+
+  50.7% {
+    background-position-x: calc((var(--base) + 8) / (var(--cuadros) - 1) * 100%);
+  }
+
+  70.42% {
+    background-position-x: calc((var(--base) + 9) / (var(--cuadros) - 1) * 100%);
+  }
+
+  78.87% {
+    background-position-x: calc((var(--base) + 8) / (var(--cuadros) - 1) * 100%);
+  }
+
+  91.55% {
+    background-position-x: calc((var(--base) + 9) / (var(--cuadros) - 1) * 100%);
+  }
+
+  100% {
+    background-position-x: calc((var(--base) + 8) / (var(--cuadros) - 1) * 100%);
+  }
+}
+
+@keyframes insistir {
+  0% {
+    background-position-x: calc((var(--base) + 9) / (var(--cuadros) - 1) * 100%);
+  }
+
+  28.57% {
+    background-position-x: calc((var(--base) + 8) / (var(--cuadros) - 1) * 100%);
+  }
+
+  71.43% {
+    background-position-x: calc((var(--base) + 9) / (var(--cuadros) - 1) * 100%);
+  }
+
+  100% {
+    background-position-x: calc((var(--base) + 8) / (var(--cuadros) - 1) * 100%);
   }
 }
 
@@ -356,9 +446,9 @@
 
 .silueta {
   --x: 423;
-  --y: 88;
+  --y: 85;
   --w: 79;
-  --h: 119;
+  --h: 122;
   background-image: url("./fondos/bruno-silueta-ancho.png");
 }
 
@@ -594,9 +684,9 @@ main::after {
 
   .silueta {
     --x: 223;
-    --y: 128;
+    --y: 125;
     --w: 97;
-    --h: 154;
+    --h: 157;
     background-image: url("./fondos/bruno-silueta-alto.png");
   }
 

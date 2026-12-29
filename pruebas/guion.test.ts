@@ -1,7 +1,10 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   contar,
   describir,
+  enElDespacho,
+  enElPasillo,
   gestoDe,
   hastaLaPregunta,
   miradaDe,
@@ -10,10 +13,12 @@ import {
   narrar,
   partir,
   porcentaje,
+  porPartes,
   reaccionDe,
   tensionDe,
   letrasDichas,
   tiempoDeHabla,
+  TOQUES,
   tonoDelCambio,
   tonoDelValor,
 } from "../src/interfaz/guion";
@@ -23,6 +28,7 @@ import { LECTURA_VACIA, type Partida, type Turno } from "../src/reglas/tipos";
 import { charla } from "../src/textos";
 import { contarFinal } from "../src/textos/es/finales";
 
+const ambiente = readFileSync("src/interfaz/ambiente.css", "utf8");
 const cortas = (texto: string) => texto.length <= 25;
 
 describe("la cara de Norma", () => {
@@ -81,20 +87,76 @@ describe("hacia dónde mira Juli", () => {
   });
 
   it("baja la vista solo cuando pasa algo sobre el escritorio", () => {
-    const miradas = (["destapa", "tapa", "apoya_mano", "saca_mano", "silueta", "timbre"] as const).map((escena) => {
+    const miradas = (["destapa", "tapa", "apoya_mano", "saca_mano", "timbre"] as const).map((escena) => {
       const [pagina] = contar([{ tipo: "escena", escena }], "duda", "", false);
       return miradaDe(pagina!, "norma");
     });
-    expect(miradas).toEqual(["escritorio", "escritorio", "escritorio", "escritorio", "norma", "norma"]);
+    expect(miradas).toEqual(["escritorio", "escritorio", "escritorio", "escritorio", "norma"]);
+  });
+});
+
+describe("Bruno en el pasillo", () => {
+  it("habla él, con su nombre, y lo que hace queda para el lector de pantalla", () => {
+    for (const bruno of ["duda", "acusa"] as const) {
+      const { dice, hace } = charla.pasillo[bruno];
+      expect(enElPasillo(bruno)).toEqual([{ de: "bruno", texto: dice, seVe: hace }]);
+      expect(dice).not.toMatch(/Bruno|[«»]/);
+    }
   });
 });
 
 describe("Bruno detrás de la puerta", () => {
-  it("lo que se ve coincide con lo que se cuenta, y Juli está mirando hacia ahí", () => {
+  it("se mueve justo cuando Norma lo nombra, y nadie lo cuenta", () => {
     for (const bruno of ["duda", "acusa"] as const) {
-      const [pagina] = contar([{ tipo: "escena", escena: "silueta" }], bruno, "", false);
-      expect(pagina).toMatchObject({ texto: charla.siluetaDespues[bruno], silueta: bruno });
+      const paginas = enElDespacho(bruno);
+      const [pagina, ...otras] = paginas.filter(({ silueta }) => silueta);
+      expect(otras).toEqual([]);
+      expect(pagina).toMatchObject({ de: "norma", silueta: bruno, seVe: charla.silueta[bruno] });
+      expect(pagina!.texto).toContain("Bruno está del otro lado de la puerta");
       expect(miradaDe(pagina!, "escritorio")).toBe("norma");
+      expect(paginas.some(({ texto }) => texto.includes("silueta"))).toBe(false);
+    }
+  });
+
+  it("Norma dice una sola vez lo último antes de que Juli conteste", () => {
+    const { paginas, pregunta } = hastaLaPregunta(enElDespacho("duda"));
+    expect(pregunta).toEqual({ de: "norma", texto: charla.apertura[2] });
+    expect(paginas.map(({ texto }) => texto)).not.toContain(pregunta.texto);
+  });
+
+  it("más adelante insiste mientras Norma contesta, sin una página aparte", () => {
+    const sucesos = [
+      { tipo: "reaccion", pregunta: "pelea" },
+      { tipo: "escena", escena: "destapa" },
+      { tipo: "escena", escena: "silueta" },
+    ] as const;
+    const paginas = contar(sucesos, "acusa", "Ajá.", true);
+    expect(paginas).toHaveLength(2);
+    expect(paginas[0]).toEqual({
+      de: "norma",
+      texto: `Ajá. ${charla.preguntas.pelea}`,
+      silueta: "acusa",
+      seVe: charla.siluetaDespues.acusa,
+    });
+    expect(paginas[1]!.silueta).toBeUndefined();
+  });
+
+  it("si lo que dice Norma ocupa varias páginas, se mueve solo en la primera", () => {
+    const pagina = enElDespacho("acusa")[2]!;
+    const [primera, segunda] = porPartes(pagina, ["Bruno está del otro lado.", "Al recreo."]);
+    expect(primera).toEqual({ ...pagina, texto: "Bruno está del otro lado." });
+    expect(segunda).toEqual({ de: "norma", texto: "Al recreo." });
+  });
+
+  it("cada golpe suena cuando el dedo vuelve al vidrio", () => {
+    for (const [gesto, nombre] of [["hace", "moverse"], ["insiste", "insistir"]] as const) {
+      const [, dura, demora] = ambiente.match(new RegExp(`animation: ${nombre} ([\\d.]+)s step-end ([\\d.]+)s`))!;
+      const pasos = ambiente.split(`@keyframes ${nombre} {`)[1]!.split("\n}")[0]!;
+      const cuadros = [...pasos.matchAll(/([\d.]+)% \{\s+background-position-x: (?:calc\(\(var\(--base\) \+ (\d))?/g)];
+      const vuelve = cuadros.filter(([, , cuadro], i) => cuadro === "8" && cuadros[i - 1]?.[2] === "9");
+      const segundos = vuelve.map(([, parte]) => Number(demora) + (Number(parte) / 100) * Number(dura));
+      expect(segundos).toHaveLength(TOQUES[gesto].length);
+      segundos.forEach((segundo, i) => expect(Math.abs(segundo - TOQUES[gesto][i]!)).toBeLessThan(0.05));
     }
   });
 
@@ -261,9 +323,10 @@ describe("guion", () => {
 
 describe("páginas", () => {
   it("parte los textos largos sin cortar oraciones ni perder palabras", () => {
-    const paginas = partir(charla.loQueViste, (texto) => texto.length <= 120);
+    const largo = [charla.comienzo, ...charla.apertura].join(" ");
+    const paginas = partir(largo, (texto) => texto.length <= 120);
     expect(paginas.length).toBeGreaterThan(1);
-    expect(paginas.join(" ")).toBe(charla.loQueViste);
+    expect(paginas.join(" ")).toBe(largo);
     for (const pagina of paginas) expect(pagina).toMatch(/[.!?»]$/);
   });
 

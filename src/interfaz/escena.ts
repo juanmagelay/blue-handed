@@ -14,6 +14,7 @@ import {
   type Tension,
 } from "./guion";
 import { repetir, type Repeticion } from "./repeticion";
+import { crearVidrio } from "./vidrio";
 
 export type Lugar = "inicio" | "cinematica" | "aula" | "pasillo" | "despacho" | "detenido";
 
@@ -48,8 +49,8 @@ export function crearEscena(): Escena {
     crear("span", { class: "boca" }),
     crear("span", { class: "lapicera" }),
   );
-  // Bruno espera del otro lado de la puerta. Lo que hace siempre se cuenta también en texto.
-  const silueta = crear("div", { class: "silueta", "aria-hidden": "true" });
+  // Bruno espera del otro lado de la puerta.
+  const vidrio = crearVidrio();
   // Las manos de Juli no se quedan en el escritorio: acompañan a la vista.
   const manos = crear(
     "div",
@@ -128,14 +129,14 @@ export function crearEscena(): Escena {
       norma.setAttribute("data-gesto", "seria");
       norma.setAttribute("data-lapicera", "quieta");
       acomodarManos({ destapada: false, conMano: false });
-      silueta.setAttribute("data-pose", "quieto");
+      vidrio.mostrar("quieto");
       cortar();
       entrada.replaceChildren();
       presentes = [];
       entendido.replaceChildren();
       mesa = lugar === "despacho" ? escritorio(destapada, conMano) : crear("div");
       encabezado = crear("h1", { tabindex: "-1", ...(visible ? {} : { class: "solo-lector" }) }, titulo);
-      elemento.replaceChildren(encabezado, ...(lugar === "despacho" ? [silueta, norma, entrada, entendido, mesa, manos] : contenido));
+      elemento.replaceChildren(encabezado, ...(lugar === "despacho" ? [vidrio.elemento, norma, entrada, entendido, mesa, manos] : contenido));
     },
 
     acomodar(partida, cambio = 0) {
@@ -146,7 +147,7 @@ export function crearEscena(): Escena {
     seguir(pagina) {
       mirar(miradaDe(pagina, mirada));
       hablar(pagina.de === "norma");
-      if (pagina.silueta) silueta.setAttribute("data-pose", pagina.silueta);
+      if (pagina.silueta) vidrio.mostrar(pagina.silueta);
       if (pagina.gesto) {
         acomodarManos(MANOS[pagina.gesto]);
         poner(escritorio(destapada, conMano));

@@ -6,7 +6,7 @@ import { verCinematica } from "./cinematica";
 import { crear } from "./crear";
 import { crearEscena } from "./escena";
 import { contarElFinal } from "./final";
-import { narrar } from "./guion";
+import { enElPasillo, narrar } from "./guion";
 import { crearIndicadores } from "./indicadores";
 
 const sortear = (): Actitud => (Math.random() < 0.5 ? "duda" : "acusa");
@@ -27,9 +27,8 @@ export async function iniciar(raiz: HTMLElement, primera: Actitud = sortear()): 
       await caja.ofrecer({ linea: bajada, aviso, boton: empezar });
       caja.vaciar();
       if (!(await verCinematica(escena))) {
-        // Quien la saltea igual tiene que saber qué pasó.
         escena.ir("aula", interfaz.lugares.aula);
-        await caja.leer(narrar([charla.loQueViste]));
+        await caja.leer(narrar([charla.comienzo]));
       }
     }
     // Al volver a jugar, el aula ya se vio: arranca en el pasillo, con la otra actitud de Bruno.
@@ -37,7 +36,7 @@ export async function iniciar(raiz: HTMLElement, primera: Actitud = sortear()): 
     escena.ir("pasillo", interfaz.lugares.pasillo, {
       contenido: [crear("span", { class: "capa llega", "data-tira": `pasillo-${bruno}`, "aria-hidden": "true" })],
     });
-    await caja.leer(narrar([charla.pasillo[bruno]]));
+    await caja.leer(enElPasillo(bruno));
     desdeElInicio = await contarElFinal(
       caja,
       escena,

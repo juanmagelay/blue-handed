@@ -1,23 +1,25 @@
 import type { Actitud, Escena, FraseNorma, Hecho, Tema } from "../../reglas/tipos";
 
 // Para quien saltea la cinemática.
-export const loQueViste =
-  "Lo que viste: compartían una mesa chica y discutieron por el lugar. Se arreglaron, y Bruno corrió su hoja para que entrara la tuya. La apoyaste con las dos manos, oíste un golpe y el frasco ya estaba volcado. Frenaste la pintura con las manos y levantaste la hoja de Bruno por los bordes.";
+export const comienzo =
+  "Comienza la hora de plástica. Vos sos Juli y te sentás con Bruno. Tienen que hacer el trabajo con acrílicos.";
 
-export const pasillo: Record<Actitud, string> = {
-  duda: "En el pasillo, Bruno llora y se mira las manos: «No sé cómo pasó. Yo estaba corriendo la hoja».",
-  acusa: "En el pasillo, Bruno llora y te mira fijo: «¡Veinte minutos me llevó! ¡Mirá lo que me hiciste!».",
+// Lo que dice Bruno, y lo que hace mientras tanto. Lo segundo se ve: solo lo dice el lector de pantalla.
+export const pasillo: Record<Actitud, { dice: string; hace: string }> = {
+  duda: { dice: "No sé cómo pasó. Yo estaba corriendo la hoja.", hace: "Bruno llora y se mira las manos." },
+  acusa: { dice: "¡Veinte minutos me llevó! ¡Mirá lo que me hiciste!", hace: "Bruno llora y te mira fijo." },
 };
 
-export const entrada =
-  "Entrás a dirección y la directora tiene los cuadernos de comunicados y una lapicera en la mano.";
+export const entrada = "Entrás a dirección a hablar con la Directora.";
 
-export const apertura: readonly string[] = [
+// Lo primero que dice Norma. En la segunda, Bruno se mueve del otro lado del vidrio.
+export const apertura: readonly [string, string, string] = [
   "Es la primera vez que te veo acá, Juli. La seño los trajo directo del aula, así que nadie habló con nadie.",
   "Bruno está del otro lado de la puerta. Al que me cuente quién fue, lo mando al recreo.",
   "Espero que puedas explicarme lo que pasó, sino voy a citar a tus padres.",
 ];
 
+// Lo que hace Bruno en el vidrio se ve y se oye. Estos textos solo los dice el lector de pantalla.
 export const silueta: Record<Actitud, string> = {
   duda: "Detrás del vidrio, la silueta de Bruno baja la cabeza.",
   acusa: "Detrás del vidrio, la silueta de Bruno te señala.",

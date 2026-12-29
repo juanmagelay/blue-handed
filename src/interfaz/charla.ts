@@ -7,7 +7,7 @@ import { charla, interfaz, lector, sugeridas } from "../textos";
 import type { Caja } from "./caja";
 import type { Escena } from "./escena";
 import type { Indicadores } from "./indicadores";
-import { contar, hastaLaPregunta, narrar, reaccionDe, verABruno, type Pagina } from "./guion";
+import { contar, enElDespacho, hastaLaPregunta, narrar, reaccionDe, type Pagina } from "./guion";
 
 // La charla con Norma, hasta que la partida termina.
 export async function charlar(
@@ -24,12 +24,7 @@ export async function charlar(
   escena.ir("despacho", interfaz.lugares.despacho);
   escena.acomodar(partida);
   indicadores.empezar(bruno);
-  let { paginas, pregunta } = hastaLaPregunta([
-    // La vista empieza en las libretas y sube hasta Norma, que tiene la lapicera.
-    { de: "narracion", texto: charla.entrada, mira: "norma" },
-    ...charla.apertura.map((texto): Pagina => ({ de: "norma", texto })),
-    verABruno(charla.silueta[bruno], bruno),
-  ]);
+  let { paginas, pregunta } = hastaLaPregunta(enElDespacho(bruno));
 
   // Aplica lo que se entendió y prepara lo que sigue.
   const avanzar = (lectura: Lectura, dijoNorma: string, conPregunta: boolean) => {

@@ -2,7 +2,7 @@ import type { FallaDeNorma } from "../../red/tipos";
 
 export const inicio = {
   titulo: "Manos azules",
-  bajada: "Sos Juli. Alguien arruinó el trabajo de un compañero y te llevan a dirección.",
+  bajada: "Es la hora de plástica y tienen que hacer un trabajo con acrílico.",
   // Se lee antes de empezar.
   aviso: "Si escribís con tus palabras, Norma te contesta con inteligencia artificial. No pongas tu nombre ni otros datos tuyos.",
   empezar: "Empezar",
