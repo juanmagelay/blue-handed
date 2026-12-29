@@ -1,13 +1,14 @@
-import type { FallaDeNorma } from "../../red/tipos";
+import { LARGO_MENSAJE, SEGUNDOS_DE_VOZ, type FallaDeNorma } from "../../red/tipos";
 
 export const inicio = {
   titulo: "Manos azules",
   bajada: "Es la hora de plástica y tienen que hacer un trabajo con acrílico.",
   // Se lee antes de empezar.
-  aviso: "Si escribís con tus palabras, Norma te contesta con inteligencia artificial. No pongas tu nombre ni otros datos tuyos.",
+  aviso:
+    "Norma es una inteligencia artificial y puede equivocarse. Lo que escribís pasa por Cloudflare solo para contestarte, y el juego no lo guarda. Si no querés, podés jugar con las respuestas sugeridas. Usalo solo para jugar. No pongas tu nombre ni otros datos tuyos.",
   // Si además se puede contestar hablando.
   avisoConVoz:
-    "Si escribís o hablás con tus palabras, Norma te contesta con inteligencia artificial. No digas tu nombre ni otros datos tuyos.",
+    "Norma es una inteligencia artificial y puede equivocarse. Lo que escribís o decís pasa por Cloudflare solo para contestarte, y el juego no lo guarda. Si no querés, podés jugar con las respuestas sugeridas. Usalo solo para jugar. No digas tu nombre ni otros datos tuyos.",
   empezar: "Empezar",
   autor: { antes: "Hecho por ", nombre: "Juan Manuel Gelay", despues: ".", link: "https://juanmagelay.github.io/" },
 };
@@ -34,14 +35,14 @@ export const voz = {
   // Van siempre en el mismo lugar, debajo del campo. El primero está antes de que se toque nada.
   avisos: {
     listo: "Tu voz se pasa a texto por internet y no se guarda.",
-    escuchando: "Te escucho, hasta 12 segundos. Tocá para terminar.",
+    escuchando: `Te escucho, hasta ${SEGUNDOS_DE_VOZ} segundos. Tocá para terminar.`,
     // Ya se oye una voz.
     oyendo: "Te estoy oyendo. Tocá para terminar.",
     // Pasó un rato y no se oye nada.
     sin_voz: "No te oigo. Hablá más cerca o más fuerte.",
     pasando: "Pasando tu voz a texto.",
     leelo: "Leelo antes de enviarlo. Podés corregirlo.",
-    cortado: "Se cortó en 200 letras. Leelo antes de enviarlo.",
+    cortado: `Se cortó en ${LARGO_MENSAJE} letras. Leelo antes de enviarlo.`,
     permiso: "El micrófono no tiene permiso. Podés escribir.",
     sin_microfono: "No se encontró un micrófono. Podés escribir.",
     no_entendio: "No se entendió. Probá de nuevo o escribí.",

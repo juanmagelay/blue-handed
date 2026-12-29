@@ -9,8 +9,8 @@ const SERVIDOR = "servidor";
 // Le da al servidor las instrucciones de Norma, que no están en este repositorio.
 // CARPETA_DE_NORMA, en el archivo .env, dice dónde buscarlas. Sin eso, el juego anda igual
 // con las respuestas sugeridas.
-// OIDO_DE_PRUEBA es la dirección que pasa la voz a texto mientras se desarrolla.
-function norma(carpeta: string | undefined, oidoRemoto: string | null): Plugin {
+// OIDO_DE_PRUEBA y NORMA_DE_PRUEBA son las direcciones que usan los modelos de verdad mientras se desarrolla.
+function norma(carpeta: string | undefined, oidoRemoto: string | null, normaRemota: string | null): Plugin {
   const id = "virtual:norma";
   // Cambia cada vez que se arma el juego. Solo firma turnos, no protege datos de nadie.
   const clave = randomBytes(32).toString("hex");
@@ -29,7 +29,7 @@ function norma(carpeta: string | undefined, oidoRemoto: string | null): Plugin {
       } else {
         this.warn("Falta CARPETA_DE_NORMA: Norma no tiene instrucciones.");
       }
-      return `export const instrucciones = ${JSON.stringify(instrucciones)};\nexport const clave = "${clave}";\nexport const oidoRemoto = ${JSON.stringify(oidoRemoto)};`;
+      return `export const instrucciones = ${JSON.stringify(instrucciones)};\nexport const clave = "${clave}";\nexport const oidoRemoto = ${JSON.stringify(oidoRemoto)};\nexport const normaRemota = ${JSON.stringify(normaRemota)};`;
     },
   };
 }
@@ -39,6 +39,7 @@ export default defineConfig(({ mode, command }) => ({
     norma(
       loadEnv(mode, process.cwd(), "CARPETA_").CARPETA_DE_NORMA,
       command === "serve" ? (loadEnv(mode, process.cwd(), "OIDO_").OIDO_DE_PRUEBA ?? null) : null,
+      command === "serve" ? (loadEnv(mode, process.cwd(), "NORMA_").NORMA_DE_PRUEBA ?? null) : null,
     ),
     cloudflare({ viteEnvironment: { name: SERVIDOR } }),
   ],

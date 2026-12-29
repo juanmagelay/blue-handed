@@ -102,7 +102,7 @@ describe("contestar hablando", () => {
     expect(al.enviar.mock.calls).toEqual([["Yo no fui."]]);
   });
 
-  it("a los 12 segundos corta solo", async () => {
+  it("a los 22 segundos corta solo", async () => {
     const p = crearCampo();
     await p.tocar();
     await pasan(SEGUNDOS_DE_VOZ - 0.1);
@@ -110,6 +110,22 @@ describe("contestar hablando", () => {
     await pasan(0.2);
     expect(oir).toHaveBeenCalledOnce();
     expect(p.entrada.value).toBe("No fui yo.");
+  });
+
+  it("una explicación larga entra entera, aunque se piense mientras se habla", async () => {
+    const larga =
+      "Estábamos tironeando con Bruno porque no me dejaba apoyar la hoja, entonces después de que nos pusimos de acuerdo y me dejó lugar, él golpeó la mesa y se cayó el acrílico.";
+    // Quien piensa mientras habla dice unas 115 palabras por minuto, y tiene que sobrar cerca de un 30%.
+    const dura = (larga.split(" ").length / 115) * 60;
+    expect(SEGUNDOS_DE_VOZ / dura).toBeGreaterThan(1.28);
+    respuesta = { texto: larga, cortado: false };
+    const p = crearCampo();
+    await p.tocar();
+    await pasan(dura);
+    expect([p.dibujo(), oir.mock.calls.length]).toEqual(["escuchando", 0]);
+    await p.tocar();
+    expect(p.entrada.value).toBe(larga);
+    expect(p.seLee()).toEqual([avisos.leelo]);
   });
 
   it("lo que se dice se suma a lo escrito, y si no entra avisa", async () => {
@@ -166,21 +182,23 @@ describe("contestar hablando", () => {
 });
 
 describe("se nota que el micrófono oye", () => {
-  it("la onda aparece al hablar, crece con el volumen y se llena hasta los 12 segundos", async () => {
+  it("la onda aparece al hablar, crece con el volumen y se llena hasta los 22 segundos", async () => {
     const p = crearCampo();
     expect(p.onda.hidden).toBe(true);
     await p.tocar();
+    // Lo que tarda en llenarse cada barra.
+    const barra = SEGUNDOS_DE_VOZ / 40;
     enElMicrofono.fuerza = 0.002;
-    await pasan(0.25);
+    await pasan(barra + 0.01);
     expect(p.onda.hidden).toBe(false);
     enElMicrofono.fuerza = 0.1;
-    await pasan(0.6);
+    await pasan(barra * 2 - 0.1);
     const [bajito, , fuerte] = p.barras();
     expect(fuerte!).toBeGreaterThan(bajito! * 2);
     expect(p.barras()).toHaveLength(3);
-    await pasan(5.1);
+    await pasan(barra * 17);
     expect(p.barras()).toHaveLength(20);
-    await pasan(5.95);
+    await pasan(barra * 20);
     expect(p.barras()).toHaveLength(40);
     for (const alto of p.barras()) expect(alto).toBeLessThanOrEqual(100);
   });
@@ -429,7 +447,7 @@ describe("al terminar, vuelve todo", () => {
     ["si falla el envío", (p) => p.tocar(), () => (respuesta = { falla: "falla" })],
     ["si la grabadora falla", () => telefono.grabadoras[0]!.avisar("error")],
     ["si la grabadora no entrega nada", async (p) => (await p.tocar(), await pasan(3)), () => (telefono.entrega = false)],
-    ["si se corta solo a los 12 segundos", () => pasan(SEGUNDOS_DE_VOZ)],
+    ["si se corta solo a los 22 segundos", () => pasan(SEGUNDOS_DE_VOZ)],
     ["si desconectan el micrófono", () => telefono.pistas[0]!.cortar()],
     ["si se cambia de pestaña a la mitad", async () => (tapar(true), await calma(), tapar(false))],
     ["si se elige una respuesta sugerida", (p) => p.campo.dejarDeOir()],

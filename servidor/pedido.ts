@@ -12,6 +12,9 @@ const ESTADOS: Record<FallaDeVoz, number> = {
   voz_agotada: 503,
 };
 
+// Lo más que puede pesar un pedido sin contar el audio, en bytes: la partida más larga, con los mensajes más largos.
+export const PESO_DE_PARTIDA = 40_000;
+
 export const fallar = (falla: FallaDeVoz) => json({ falla }, ESTADOS[falla]);
 
 export function json(datos: unknown, status = 200): Response {

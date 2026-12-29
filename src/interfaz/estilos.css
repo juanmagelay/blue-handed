@@ -780,6 +780,13 @@ main > * {
   background: var(--dorado);
 }
 
+/* Lo que hay que saber antes de "Empezar". Es largo: va en letra chica y en renglones cortos, para que el botón quede a la vista. */
+.aviso {
+  justify-self: center;
+  max-width: 40em;
+  font-size: 1rem;
+}
+
 /* Quién hizo el juego, debajo de "Empezar". */
 .firma {
   justify-self: center;
@@ -969,6 +976,7 @@ main > * {
   }
 
   .estado,
+  .aviso,
   .firma {
     font-size: 1.5rem;
   }

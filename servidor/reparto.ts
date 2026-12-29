@@ -23,8 +23,8 @@ export const TOPES = {
   // Lo que dura un audio se sabe recién después de pasarlo a texto. Así no se cuelan muchos largos juntos.
   vocesALaVez: 3,
 };
-// Lo que se aparta antes de preguntar. Después se corrige con lo que gastó de verdad.
-export const APARTA: Record<Que, number> = { mensaje: 20, voz: 10 };
+// Lo que se aparta antes de preguntar: una voz, lo que gasta la más larga. Después se corrige con lo que gastó de verdad.
+export const APARTA: Record<Que, number> = { mensaje: 20, voz: 18 };
 // Si una voz no terminó en este tiempo, en milisegundos, ya no se cuenta como que está en curso.
 const EN_CURSO = 30_000;
 

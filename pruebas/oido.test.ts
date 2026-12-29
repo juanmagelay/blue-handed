@@ -52,7 +52,7 @@ describe("pasar una voz a texto", () => {
     expect(oido.mock.calls).toEqual([[grabado]]);
   });
 
-  it("acepta un mensaje de 12 segundos, y rechaza lo que pesa más de lo permitido", async () => {
+  it("acepta un mensaje de 22 segundos, y rechaza lo que pesa más de lo permitido", async () => {
     expect((SEGUNDOS_DE_VOZ * 32_000) / 8).toBeLessThan(PESO_DE_VOZ * 0.65);
     expect((await mandar({ ...inicio, audio: audio([0x1a, 0x45, 0xdf, 0xa3], PESO_DE_VOZ) })).estado).toBe(200);
     expect((await mandar({ ...inicio, audio: audio([0x1a, 0x45, 0xdf, 0xa3], PESO_DE_VOZ + 3) })).datos).toEqual({ falla: "pedido" });
@@ -71,7 +71,7 @@ describe("pasar una voz a texto", () => {
     ["demasiados turnos", { ...inicio, turnos: Array(MAX_TURNOS + 1).fill({ sugerida: "inicio_yo_no_fui" }) }],
     ["una respuesta que no se ofrecía", { ...inicio, turnos: [{ sugerida: "ultima_fui_yo" }] }],
     ["un sello inventado", { ...inicio, turnos: [{ sello: "e30.e30" }] }],
-    ["un cuerpo enorme", { ...inicio, relleno: "a".repeat(200_000) }],
+    ["un cuerpo enorme", { ...inicio, relleno: "a".repeat(PESO_DE_VOZ * 2) }],
   ])("rechaza %s, sin gastar cupo", async (_, cuerpo) => {
     const oido = vi.fn<Oido>();
     expect(await mandar(cuerpo, { oido })).toEqual({ estado: 400, datos: { falla: "pedido" } });

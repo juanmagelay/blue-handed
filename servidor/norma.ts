@@ -6,11 +6,9 @@ import { codigoDe, conCupo, type Contador } from "./cupo";
 import { contextoDelSello, rehacer, type Sellado } from "./historia";
 import { SinCupo, type IA } from "./ia";
 import { armarMensajes, temasPara, type Instrucciones } from "./instrucciones";
-import { conexionDe, fallar, json, leerDatos, leerPartida, limpiarMensaje, traeDatos } from "./pedido";
+import { conexionDe, fallar, json, leerDatos, leerPartida, limpiarMensaje, PESO_DE_PARTIDA, traeDatos } from "./pedido";
 import { leerRespuesta } from "./respuesta";
 import { sellar } from "./sello";
-
-const TAMANO_MAXIMO = 32_000;
 
 export interface Entorno {
   // Sin IA, el juego sigue con las respuestas sugeridas.
@@ -77,7 +75,7 @@ async function contestar(pedido: PedidoANorma, entorno: Entorno, quien: string):
 }
 
 async function leerPedido(pedido: Request): Promise<PedidoANorma | null> {
-  const datos = await leerDatos(pedido, TAMANO_MAXIMO);
+  const datos = await leerDatos(pedido, PESO_DE_PARTIDA);
   const partida = datos && leerPartida(datos);
   if (!partida || typeof datos.mensaje !== "string" || datos.mensaje.length > LARGO_MENSAJE) return null;
   const mensaje = limpiarMensaje(datos.mensaje);

@@ -5,7 +5,8 @@ import { SinCupo, type IA } from "../servidor/ia";
 import { iaSimulada } from "../servidor/ia-simulada";
 import { atender } from "../servidor/norma";
 import type { Oido } from "../servidor/oido";
-import { TOPES } from "../servidor/reparto";
+import { APARTA, TOPES } from "../servidor/reparto";
+import { SEGUNDOS_DE_VOZ } from "../src/red/tipos";
 import { atenderVoz } from "../servidor/voz";
 import { crearContador } from "./contador-de-mentira";
 
@@ -68,7 +69,10 @@ describe("cuánto puede gastar cada uno", () => {
     expect(cuantos % 2).toBe(0);
     expect(cuantos / 2).toBeGreaterThan(48);
     expect(cuantos / 2).toBeLessThan(54);
-    expect([await escribir(), await hablar()]).toEqual(["sin_ia", "sin_ia"]);
+    // Lo que sobra no alcanza para hablar, que aparta 38, pero sí para uno o dos mensajes escritos de 15.
+    expect(await hablar()).toBe("sin_ia");
+    expect((await hastaQueNo(() => escribir()))[0]).toBeLessThanOrEqual(2);
+    expect(await hablar()).toBe("sin_ia");
   });
 
   it("al otro día empieza de cero y no queda nada de antes", async () => {
@@ -112,6 +116,12 @@ describe("cuánto se puede gastar entre todos", () => {
 
   it("los topes son los que dice: 60 mensajes, un cuarto y un tercio", () => {
     expect(TOPES).toMatchObject({ conexion: 60 * 15, hora: 10_000 / 4, voz: 3_300 });
+  });
+
+  it("antes de escuchar aparta lo que gasta la voz más larga", () => {
+    const porMinuto = 46.63;
+    expect(APARTA.voz).toBeGreaterThanOrEqual((SEGUNDOS_DE_VOZ / 60) * porMinuto);
+    expect(APARTA.voz).toBeLessThan((SEGUNDOS_DE_VOZ / 60) * porMinuto + 2);
   });
 });
 

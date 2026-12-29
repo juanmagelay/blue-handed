@@ -4,7 +4,7 @@ import type { Actitud, Lectura } from "../reglas/tipos";
 // Lo que se mandan el navegador y el servidor.
 
 export const RUTA_DE_NORMA = "/api/norma";
-export const LARGO_MENSAJE = 200;
+export const LARGO_MENSAJE = 260;
 // La partida más larga posible no llega a esta cantidad de respuestas.
 export const MAX_TURNOS = 14;
 
@@ -45,9 +45,10 @@ export type FallaDeNorma =
 // ---------- Contestar hablando
 
 export const RUTA_DE_VOZ = "/api/voz";
-export const SEGUNDOS_DE_VOZ = 12;
-// Lo más que puede pesar un audio, en bytes. Uno de 12 segundos anda por los 50.000.
-export const PESO_DE_VOZ = 80_000;
+// Alcanza para contar todo lo que pasó de una vez, pensando mientras se habla.
+export const SEGUNDOS_DE_VOZ = 22;
+// Lo más que puede pesar un audio, en bytes. Uno de 22 segundos anda por los 90.000.
+export const PESO_DE_VOZ = 140_000;
 
 // Si el servidor puede pasar una voz a texto.
 export interface HayVoz {

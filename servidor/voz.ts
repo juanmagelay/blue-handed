@@ -5,7 +5,7 @@ import { codigoDe, conCupo, gastoDe, type Contador } from "./cupo";
 import { rehacer } from "./historia";
 import { SinCupo } from "./ia";
 import type { Oido } from "./oido";
-import { conexionDe, esDelJuego, fallar, json, leerDatos, leerPartida, limpiarMensaje, traeDatos } from "./pedido";
+import { conexionDe, esDelJuego, fallar, json, leerDatos, leerPartida, limpiarMensaje, PESO_DE_PARTIDA, traeDatos } from "./pedido";
 
 // Pasa a texto lo que alguien contestó hablando. El audio puede ser la voz de un chico: está en la memoria
 // lo que dura el pedido, y no se guarda ni se anota en ningún lado, tampoco cuando algo falla.
@@ -13,7 +13,7 @@ import { conexionDe, esDelJuego, fallar, json, leerDatos, leerPartida, limpiarMe
 // En base64, cada 3 bytes son 4 letras.
 const LARGO_DE_AUDIO = Math.ceil(PESO_DE_VOZ / 3) * 4;
 // El audio y los turnos de la partida.
-const TAMANO_MAXIMO = LARGO_DE_AUDIO + 32_000;
+const TAMANO_MAXIMO = LARGO_DE_AUDIO + PESO_DE_PARTIDA;
 
 export interface EntornoDeVoz {
   // Sin esto, el botón del micrófono no aparece.

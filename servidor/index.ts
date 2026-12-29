@@ -1,4 +1,4 @@
-import { clave, instrucciones, oidoRemoto } from "virtual:norma";
+import { clave, instrucciones, normaRemota, oidoRemoto } from "virtual:norma";
 import { RUTA_DE_NORMA, RUTA_DE_VOZ } from "../src/red/tipos";
 import type { Contador } from "./cupo";
 import type { IA } from "./ia";
@@ -17,20 +17,23 @@ interface Env {
 }
 
 // La versión publicada todavía no tiene IA: se juega con las respuestas sugeridas y sin micrófono.
-// Mientras se desarrolla contesta una IA simulada, con una demora parecida a la real. La voz puede ir al modelo de verdad.
+// Mientras se desarrolla contesta una simulada, con una demora parecida a la real, o los modelos de verdad si hay una dirección.
 let ia: IA | null = null;
 let oido: Oido | null = null;
 if (import.meta.env.DEV) {
-  const [{ iaSimulada }, { oidoSimulado }, { crearOidoRemoto }] = await Promise.all([
+  const [{ iaSimulada }, { oidoSimulado }, { crearOidoRemoto }, { crearIaRemota }] = await Promise.all([
     import("./ia-simulada"),
     import("./oido-simulado"),
     import("./oido-remoto"),
+    import("./ia-remota"),
   ]);
   const despues = (demora: number) => new Promise((listo) => setTimeout(listo, demora));
-  ia = async (turno, gastar) => {
-    await despues(1200);
-    return iaSimulada(turno, gastar);
-  };
+  ia = normaRemota
+    ? crearIaRemota(normaRemota)
+    : async (turno, gastar) => {
+        await despues(1200);
+        return iaSimulada(turno, gastar);
+      };
   oido = oidoRemoto
     ? crearOidoRemoto(oidoRemoto)
     : async (audio) => {

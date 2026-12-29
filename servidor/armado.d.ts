@@ -14,6 +14,7 @@ declare module "cloudflare:workers" {
 declare module "virtual:norma" {
   export const instrucciones: import("./instrucciones").Instrucciones | null;
   export const clave: string;
-  // Quién pasa la voz a texto mientras se desarrolla. En la versión publicada no está.
+  // Quién usa los modelos de verdad mientras se desarrolla. En la versión publicada no están.
   export const oidoRemoto: string | null;
+  export const normaRemota: string | null;
 }

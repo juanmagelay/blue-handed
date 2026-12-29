@@ -4,7 +4,9 @@ import { esFaltaDeCupo, leerSalida } from "../servidor/ia-cloudflare";
 import { iaSimulada } from "../servidor/ia-simulada";
 import type { Instrucciones } from "../servidor/instrucciones";
 import { atender, type Entorno } from "../servidor/norma";
+import { PESO_DE_PARTIDA } from "../servidor/pedido";
 import { escribirRespuesta, leerRespuesta } from "../servidor/respuesta";
+import { sellar } from "../servidor/sello";
 import { empezar, jugar } from "../src/reglas/partida";
 import { lecturaSugerida, sugeridas } from "../src/reglas/sugeridas";
 import { LECTURA_VACIA } from "../src/reglas/tipos";
@@ -255,6 +257,14 @@ describe("partidas enteras", () => {
       maxima = Math.max(maxima, turnos);
     }
     expect(maxima).toBeLessThanOrEqual(MAX_TURNOS);
+  });
+
+  it("y entra en lo que puede pesar un pedido, con los mensajes más largos", async () => {
+    // La peor letra ocupa tres bytes. Lo que dice Norma se corta en 320.
+    const dicho = { mensaje: "語".repeat(LARGO_MENSAJE), respuesta: "ñ".repeat(320), lectura: { ...LECTURA_VACIA, pistas: ["ocupada", "manos", "huellas", "pelea"] } };
+    const turnos = Array(MAX_TURNOS).fill({ sello: await sellar("clave", "contexto", dicho) });
+    const pesa = new TextEncoder().encode(JSON.stringify({ ...inicio, turnos, mensaje: dicho.mensaje })).length;
+    expect(pesa).toBeLessThan(PESO_DE_PARTIDA);
   });
 
   it("con el segundo no sé, el modelo no pregunta nada más: viene la última pregunta", async () => {

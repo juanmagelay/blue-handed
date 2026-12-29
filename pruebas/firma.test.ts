@@ -38,3 +38,23 @@ describe("quién hizo el juego", () => {
     expect(16 * 1.25 + 2 * (padding + alrededor)).toBeGreaterThanOrEqual(44);
   });
 });
+
+describe("lo que se lee antes de empezar", () => {
+  const { aviso, avisoConVoz } = interfaz.inicio;
+
+  it("dice que contesta una IA, a dónde va lo que se escribe, que no se guarda y que se puede jugar sin eso", () => {
+    for (const texto of [aviso, avisoConVoz]) {
+      expect(texto).toMatch(/^Norma es una inteligencia artificial y puede equivocarse\./);
+      expect(texto).toMatch(/pasa por Cloudflare solo para contestarte, y el juego no lo guarda\./);
+      expect(texto).toMatch(/podés jugar con las respuestas sugeridas\./);
+      expect(texto).toMatch(/tu nombre ni otros datos tuyos\.$/);
+    }
+    // De la voz se habla solo si hay micrófono.
+    expect([/dec[ií]/.test(aviso), /dec[ií]/.test(avisoConVoz)]).toEqual([false, true]);
+  });
+
+  it("en el celular más chico no pasa de siete renglones, para que Empezar no quede lejos", () => {
+    expect(leer("src/interfaz/estilos.css")).toMatch(/\n\.aviso \{[^}]*max-width: 40em;[^}]*font-size: 1rem;/);
+    for (const texto of [aviso, avisoConVoz]) expect(renglonesDe(texto, 16, 320 - 2 * (10 + 7 + 10))).toBeLessThanOrEqual(7);
+  });
+});

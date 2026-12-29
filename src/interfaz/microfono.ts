@@ -16,7 +16,7 @@ export interface Grabacion {
 
 // El primero que pueda el navegador. Son los dos que acepta el servidor.
 const FORMATOS = ["audio/webm;codecs=opus", "audio/mp4"];
-// Alcanza para entender una voz, y pesa poco.
+// Alcanza para entender una voz, y pesa poco. Con menos, Safari puede no aceptarlo y grabar con 192.000.
 const BITS_POR_SEGUNDO = 32_000;
 // Un toque sin querer, en milisegundos.
 const MUY_CORTO = 400;
