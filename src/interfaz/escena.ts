@@ -203,9 +203,8 @@ const MANOS: Record<GestoDeManos, { destapada?: boolean; conMano?: boolean }> = 
   saca_mano: { conMano: false },
 };
 
-const textos = interfaz.escritorio;
-const duenos = { juli: textos.tuLibreta, bruno: textos.libretaDeBruno };
-type Dueno = keyof typeof duenos;
+type Dueno = "juli" | "bruno";
+const libretaDe = (dueno: Dueno) => interfaz.escritorio[dueno === "juli" ? "tuLibreta" : "libretaDeBruno"];
 
 function mesaCon(clase: string, ...cosas: HTMLElement[]): HTMLDivElement {
   return crear(
@@ -213,10 +212,10 @@ function mesaCon(clase: string, ...cosas: HTMLElement[]): HTMLDivElement {
     { class: `escritorio${clase}` },
     crear(
       "ul",
-      { role: "list", "aria-label": textos.titulo },
+      { role: "list", "aria-label": interfaz.escritorio.titulo },
       ...cosas,
       // Están dibujadas en el fondo y en las manos, porque no cambian en toda la charla.
-      ...textos.pruebas.map((texto) => crear("li", { class: "solo-lector" }, texto)),
+      ...interfaz.escritorio.pruebas.map((texto) => crear("li", { class: "solo-lector" }, texto)),
     ),
   );
 }
@@ -225,7 +224,7 @@ const cerrada = (dueno: Dueno, conMano = false, destapada = false) =>
   crear(
     "li",
     { class: `cuaderno ${dueno}${conMano ? " con-mano" : ""}${conMano && destapada ? " destapada" : ""}` },
-    crear("span", { class: "solo-lector" }, `${duenos[dueno]} ${conMano ? textos.conMano : textos.cerrada}`),
+    crear("span", { class: "solo-lector" }, `${libretaDe(dueno)} ${conMano ? interfaz.escritorio.conMano : interfaz.escritorio.cerrada}`),
   );
 
 // El cuaderno se abre cuadro por cuadro y la nota se escribe sobre la hoja.
@@ -233,13 +232,13 @@ const abierta = (dueno: Dueno, nota: string) =>
   crear(
     "li",
     { class: `abierto ${dueno}` },
-    crear("span", { class: "solo-lector" }, `${duenos[dueno]} ${textos.abierta}`),
+    crear("span", { class: "solo-lector" }, `${libretaDe(dueno)} ${interfaz.escritorio.abierta}`),
     crear("p", { class: "hoja" }, crear("span", { class: "nota" }, nota)),
   );
 
 // Se ve en la mano de Norma.
 const lapicera = (destapada: boolean) =>
-  crear("li", { class: "solo-lector" }, `${textos.lapicera} ${destapada ? textos.destapada : textos.tapada}`);
+  crear("li", { class: "solo-lector" }, `${interfaz.escritorio.lapicera} ${destapada ? interfaz.escritorio.destapada : interfaz.escritorio.tapada}`);
 
 // Los cuadernos y la lapicera también cuentan cómo viene la charla.
 const escritorio = (destapada: boolean, conMano: boolean) =>

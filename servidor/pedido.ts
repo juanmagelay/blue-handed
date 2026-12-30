@@ -1,4 +1,4 @@
-import { MAX_TURNOS, type FallaDeVoz, type PartidaJugada, type TurnoPasado } from "../src/red/tipos";
+import { MAX_TURNOS, type FallaDeVoz, type Idioma, type PartidaJugada, type TurnoPasado } from "../src/red/tipos";
 
 // Lo que se controla en cualquier pedido, venga con un mensaje o con una voz.
 
@@ -59,11 +59,15 @@ async function leerTexto(pedido: Request, maximo: number): Promise<string | null
   }
 }
 
-export function leerPartida({ bruno, turnos }: Record<string, unknown>): PartidaJugada | null {
+// Si no viene, es español: puede haber una página vieja abierta, de cuando no había otro.
+const IDIOMAS: readonly unknown[] = ["es", "en"] satisfies Idioma[];
+
+export function leerPartida({ idioma = "es", bruno, turnos }: Record<string, unknown>): PartidaJugada | null {
+  if (!IDIOMAS.includes(idioma)) return null;
   if (bruno !== "duda" && bruno !== "acusa") return null;
   if (!Array.isArray(turnos) || turnos.length > MAX_TURNOS || !turnos.every(esTurno)) return null;
   // Los turnos se arman de nuevo para descartar cualquier dato de más.
-  return { bruno, turnos: turnos.map(soloLoNecesario) };
+  return { idioma: idioma as Idioma, bruno, turnos: turnos.map(soloLoNecesario) };
 }
 
 function esTurno(turno: unknown): turno is TurnoPasado {

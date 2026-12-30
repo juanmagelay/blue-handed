@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { interfaz } from "../src/textos";
+import { TEXTOS } from "../src/textos/todos";
 import { anchoDe, renglonesDe } from "./letra";
 
 // El campo, enviar y el micrófono van siempre en el mismo renglón, enteros y en ese orden.
@@ -145,7 +146,7 @@ describe("el campo y los dos botones, en un solo renglón", () => {
     // Con menos de 16, el iPhone agranda la página al tocar el campo.
     expect(letra).toBeGreaterThanOrEqual(16);
     // El texto de ayuda se lee entero con la letra normal.
-    if (pantalla.letra === 16) expect(anchoDe(interfaz.dialogo.escribir, letra)).toBeLessThanOrEqual(enElCampo);
+    if (pantalla.letra === 16) for (const { dialogo } of [interfaz, TEXTOS.en.interfaz]) expect(anchoDe(dialogo.escribir, letra)).toBeLessThanOrEqual(enElCampo);
   });
 
   it("lo único que se achica es el campo", () => {
@@ -216,10 +217,12 @@ describe("los avisos del micrófono", () => {
   it.each(PANTALLAS.filter(([, { letra }]) => letra === 16))("tienen su lugar guardado en %s", (_, pantalla) => {
     const { ancho, lugar, letraDeAvisos, guardado } = medir(pantalla);
     expect(letraDeAvisos).toBeGreaterThanOrEqual(16);
-    const avisos = Object.values(interfaz.voz.avisos);
     // La caja se estira hasta el aviso más largo, si hay lugar. Están todos puestos siempre, así que no cambia de ancho.
     expect(estilo(pantalla, ".cajas")).toMatchObject({ width: "fit-content", "max-width": "100%" });
-    const deLaCaja = Math.min(lugar, Math.max(ancho, ...avisos.map((aviso) => anchoDe(aviso, letraDeAvisos))));
-    for (const aviso of avisos) expect(renglonesDe(aviso, letraDeAvisos, deLaCaja), aviso).toBeLessThanOrEqual(guardado);
+    for (const { voz } of [interfaz, TEXTOS.en.interfaz]) {
+      const avisos = Object.values(voz.avisos);
+      const deLaCaja = Math.min(lugar, Math.max(ancho, ...avisos.map((aviso) => anchoDe(aviso, letraDeAvisos))));
+      for (const aviso of avisos) expect(renglonesDe(aviso, letraDeAvisos, deLaCaja), aviso).toBeLessThanOrEqual(guardado);
+    }
   });
 });

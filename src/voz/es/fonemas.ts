@@ -1,3 +1,5 @@
+import type { Fonemas, Grupo, Sonidos } from "../habla";
+
 // De texto a sonidos, con la pronunciación rioplatense: "ll" e "y" suenan "sh", y la "c" y la "z" suenan "s".
 //
 // Adaptado de alpa-es (Francisco Carlos Erra), licencia Apache 2.0, ver public/voces/LICENCIAS.txt. Cambios: pasado a TypeScript,
@@ -11,9 +13,7 @@ export const SIMBOLOS = [
 const VOCALES = "aeiou";
 const NUMERO_DE = new Map(SIMBOLOS.map((simbolo, i) => [simbolo as string, i]));
 
-// Grupos de sonidos: el motor cuida a cada uno de una manera.
-export type Grupo = "pausa" | "abierto" | "golpe" | "siseo" | "aire";
-export const GRUPOS: readonly Grupo[] = SIMBOLOS.map((simbolo) =>
+const GRUPOS: readonly Grupo[] = SIMBOLOS.map((simbolo) =>
   simbolo.length > 1 || ",?!.".includes(simbolo)
     ? "pausa"
     : "aeioumnNlrRjw".includes(simbolo)
@@ -24,15 +24,11 @@ export const GRUPOS: readonly Grupo[] = SIMBOLOS.map((simbolo) =>
           ? "aire"
           : "siseo",
 );
-export const ES_VOCAL: readonly boolean[] = SIMBOLOS.map((simbolo) => simbolo.length === 1 && VOCALES.includes(simbolo));
-// Lo que se saltea si no hace falta: los bordes, los espacios y los signos.
-export const ES_PAUSA: readonly boolean[] = SIMBOLOS.map((simbolo, i) => GRUPOS[i] === "pausa" && simbolo !== "<unk>");
-
-export interface Fonemas {
-  // Qué sonido es, y si lleva el acento: 0 no es vocal, 1 sin acento, 2 acentuada.
-  ids: number[];
-  acentos: number[];
-}
+export const SONIDOS: Sonidos = {
+  grupos: GRUPOS,
+  esVocal: SIMBOLOS.map((simbolo) => simbolo.length === 1 && VOCALES.includes(simbolo)),
+  esPausa: SIMBOLOS.map((simbolo, i) => GRUPOS[i] === "pausa" && simbolo !== "<unk>"),
+};
 
 const CON_TILDE: Record<string, string> = { á: "a", é: "e", í: "i", ó: "o", ú: "u" };
 const SIN_ACENTO = new Set(
@@ -40,6 +36,7 @@ const SIN_ACENTO = new Set(
 );
 const SIGNOS: Record<string, string> = { ",": ",", ";": ",", ":": ",", "…": ",", "\u2013": ",", "\u2014": ",", "(": ",", ")": ",", ".": ".", "?": "?", "!": "!" };
 
+// Los acentos: 0 no es vocal, 1 sin acento, 2 acentuada.
 export function fonemas(texto: string): Fonemas {
   const simbolos = ["<bos>"];
   const acentos = [0];

@@ -37,9 +37,9 @@ if (import.meta.env.DEV) {
         },
     oido: oidoRemoto
       ? crearOidoRemoto(oidoRemoto)
-      : async (audio) => {
+      : async (audio, idioma) => {
           await despues(900);
-          return oidoSimulado(audio);
+          return oidoSimulado(audio, idioma);
         },
   };
 }

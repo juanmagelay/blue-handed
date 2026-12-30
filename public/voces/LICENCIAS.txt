@@ -1,7 +1,7 @@
-Voces de Manos en la masa: licencias y créditos
-===============================================
+Voces de Manos en la masa y de Blue-handed: licencias y créditos
+================================================================
 
-1. La voz
+1. La voz en español
 
 Las voces de los cinco personajes salen de alpa-es, de Francisco Carlos Erra,
 publicada con licencia Apache 2.0. Es una voz artificial: aprendió de muchas
@@ -21,7 +21,7 @@ Cambios que se hicieron para este juego:
 - Se agregaron la talla de la garganta y el temblor, para armar cinco personajes
   con dos voces, y la lectura de números.
 
-2. Con qué aprendió
+2. Con qué aprendió la voz en español
 
 alpa-es aprendió de OpenSLR 61, un conjunto de grabaciones de español argentino
 hecho por Google (https://www.openslr.org/61/) y publicado con licencia
@@ -31,23 +31,57 @@ grabaciones.
   Guevara-Rukoz, A. y otros (2020). Crowdsourcing Latin American Spanish for
   Low-Resource Text-to-Speech. LREC 2020.
 
-3. Los audios de este juego
+3. Los audios en español
 
 Los audios con las frases de los personajes se publican con la misma licencia,
 Creative Commons Atribución-CompartirIgual 4.0 Internacional:
 
   https://creativecommons.org/licenses/by-sa/4.0/deed.es
 
-4. El llanto
+4. La voz en inglés
 
-El llanto de Bruno es de una persona adulta que imita a un chico. Lo publicó
+Las voces de los cinco personajes salen de tiny-voca, de Muhammed Nazeem,
+publicada con licencia Apache 2.0:
+
+  https://huggingface.co/n4ze3m/tiny-voca
+  Versión 5fe06641d0afecb3c04bc9faca2cf64d9b2b1600
+
+Cómo suena cada palabra sale de sus tablas y de las reglas de dizione, del
+mismo autor y con la misma licencia. Esas tablas parten del diccionario de
+pronunciación de la Universidad Carnegie Mellon (CMUdict), ver el punto 8.
+
+Cambios que se hicieron para este juego:
+- El archivo de la voz se pasó a números de 8 y 16 bits y a un formato propio.
+- El diccionario se achicó: lo que sale por la terminación de la palabra no se
+  guarda. Se le agregaron los nombres de los personajes.
+- Las reglas se escribieron de nuevo en TypeScript, con menos casos. Están en
+  src/voz/en/, y cada archivo adaptado lo dice arriba.
+- Se agregaron la talla de la garganta y el temblor, para armar cinco personajes
+  con dos voces.
+
+tiny-voca aprendió de un conjunto de audios hecho por su autor, publicado con
+licencia Creative Commons Atribución 4.0. Son todos artificiales: según su
+ficha, no hay ninguna grabación de una persona ni imitan a nadie.
+
+  https://huggingface.co/datasets/n4ze3m/tiny-voca
+
+5. Los audios en inglés
+
+Los audios con las frases de los personajes se publican con la misma licencia,
+Creative Commons Atribución 4.0 Internacional:
+
+  https://creativecommons.org/licenses/by/4.0/deed.es
+
+6. El llanto
+
+El llanto de Bruno es el mismo en los dos idiomas. Es de una persona adulta que imita a un chico. Lo publicó
 rebeccagray en Freesound, con licencia CC0 1.0:
 
   https://freesound.org/s/824914/
 
-5. Licencia Apache 2.0
+7. Licencia Apache 2.0
 
-Vale para el código y el archivo de la voz mencionados en el punto 1.
+Vale para el código y los archivos de las voces mencionados en los puntos 1 y 4.
 
 
                                  Apache License
@@ -251,3 +285,42 @@ Vale para el código y el archivo de la voz mencionados en el punto 1.
    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    See the License for the specific language governing permissions and
    limitations under the License.
+
+
+8. Licencia de CMUdict
+
+Vale para el diccionario mencionado en el punto 4.
+
+Copyright (C) 1993-2015 Carnegie Mellon University. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+   The contents of this file are deemed to be source code.
+
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in
+   the documentation and/or other materials provided with the
+   distribution.
+
+This work was supported in part by funding from the Defense Advanced
+Research Projects Agency, the Office of Naval Research and the National
+Science Foundation of the United States of America, and by member
+companies of the Carnegie Mellon Sphinx Speech Consortium. We acknowledge
+the contributions of many volunteers to the expansion and improvement of
+this dictionary.
+
+THIS SOFTWARE IS PROVIDED BY CARNEGIE MELLON UNIVERSITY ``AS IS'' AND
+ANY EXPRESSED OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL CARNEGIE MELLON UNIVERSITY
+NOR ITS EMPLOYEES BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.

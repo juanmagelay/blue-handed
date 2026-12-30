@@ -1,11 +1,9 @@
-import type { Manera } from "./motor";
+import type { Maneras } from "../habla";
 
 // Cómo habla cada uno. Los cinco salen de las dos voces de alpa-es, una mujer y un varón, cambiando el tono,
 // la velocidad y el tamaño de la garganta. No son grabaciones de nadie.
 
-export type QuienHabla = "norma" | "juli" | "bruno" | "sofi" | "seno";
-
-export const MANERAS: Record<QuienHabla | "bruno_grita", Manera> = {
+export const MANERAS: Maneras = {
   // Unos 60. Grave, seca y sin apuro. Nunca grita.
   norma: { voz: "female", velocidad: 0.87, tono: -5.2, entonacion: 0.85, talla: 0.94, temblor: 0 },
   // Nerviosa, pero firme.
@@ -19,6 +17,3 @@ export const MANERAS: Record<QuienHabla | "bruno_grita", Manera> = {
   // A los gritos, sin aturdir.
   bruno_grita: { voz: "male", velocidad: 0.98, tono: 12.8, entonacion: 1.3, talla: 1.34, temblor: 0.3 },
 };
-
-export const maneraDe = (quien: QuienHabla, oracion: string): Manera =>
-  MANERAS[quien === "bruno" && oracion.includes("!") ? "bruno_grita" : quien];

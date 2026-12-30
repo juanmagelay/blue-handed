@@ -4,8 +4,8 @@
 // ver public/voces/LICENCIAS.txt. Cambios: pasado a TypeScript, y la talla y el temblor de cada personaje.
 
 import { convolucion, gelu, lineal, normalizar, pensar, sumar, type Bloque, type Capa, type Numeros, type Pila } from "./cuentas";
-import { ES_PAUSA, ES_VOCAL, GRUPOS, type Fonemas } from "./fonemas";
 import { sonar, type Medidas } from "./garganta";
+import type { Fonemas, Manera, Sonidos, Tabla } from "./habla";
 
 export interface Configuracion extends Medidas {
   f0_min: number;
@@ -19,26 +19,6 @@ export interface Configuracion extends Medidas {
   max_tokens: number;
   max_frames: number;
   pitch_reference_hz: number;
-}
-
-export interface Tabla {
-  forma: readonly number[];
-  datos: Numeros;
-}
-
-export interface Manera {
-  // Una de las dos voces: la mujer o el varón.
-  voz: string;
-  // Más de 1 es más rápido.
-  velocidad: number;
-  // Cuánto sube o baja el tono, en semitonos.
-  tono: number;
-  // Cuánto se mueve el tono al hablar: 0 es un robot, 1 es lo normal.
-  entonacion: number;
-  // Más de 1 es una garganta más chica.
-  talla: number;
-  // Cuánto le tiembla la voz, en semitonos.
-  temblor: number;
 }
 
 export interface Dicho {
@@ -62,7 +42,7 @@ export interface Motor {
   decir(fonemas: Fonemas, manera: Manera, azar?: Azar): Dicho;
 }
 
-export function crearMotor(c: Configuracion, tablas: ReadonlyMap<string, Tabla>): Motor {
+export function crearMotor(c: Configuracion, tablas: ReadonlyMap<string, Tabla>, { grupos, esVocal, esPausa }: Sonidos): Motor {
   const tabla = (nombre: string): Tabla => {
     const una = tablas.get(nombre);
     if (!una) throw new Error(`Falta la tabla ${nombre}.`);
@@ -109,10 +89,10 @@ export function crearMotor(c: Configuracion, tablas: ReadonlyMap<string, Tabla>)
     let cuadros = 0;
     for (let n = 0; n < cuantos; n++) {
       const largo = Math.fround(Math.expm1(entre(x[2 * n]!, 0, Math.log1p(400))));
-      const esta = !ES_PAUSA[ids[n]!] || x[2 * n + 1]! > 0;
+      const esta = !esPausa[ids[n]!] || x[2 * n + 1]! > 0;
       duran[n] = esta ? Math.max(redondear(largo / manera.velocidad), 1) : 0;
       // La red deja uno o dos segundos callados en cada punta. Con un poco alcanza, y tarda menos.
-      if (n === 0 || n >= cuantos - 2) duran[n] = Math.min(duran[n]!, ES_PAUSA[ids[n]!] ? BORDE : Infinity);
+      if (n === 0 || n >= cuantos - 2) duran[n] = Math.min(duran[n]!, esPausa[ids[n]!] ? BORDE : Infinity);
       cuadros += duran[n]!;
     }
     if (cuadros < 1 || cuadros > c.max_frames) throw new Error("Es demasiado largo.");
@@ -136,7 +116,7 @@ export function crearMotor(c: Configuracion, tablas: ReadonlyMap<string, Tabla>)
     const melodia = pensar(x, cuadros, pila("prosody_stack", c.prosody_layers), c.heads);
     const prosodia = lineal(melodia, cuadros, capa("prosody_head"));
     const sonido = Array.from(dueno, (n) => ids[n]!);
-    const vibra = sonido.map((id, t) => prosodia[3 * t + 1]! > 0 || ES_VOCAL[id]!);
+    const vibra = sonido.map((id, t) => prosodia[3 * t + 1]! > 0 || esVocal[id]!);
     const curva = emparejar(Float64Array.from({ length: cuadros }, (_, t) => prosodia[3 * t]!));
     let suma = 0;
     let conVoz = 0;
@@ -162,8 +142,8 @@ export function crearMotor(c: Configuracion, tablas: ReadonlyMap<string, Tabla>)
       cuadros,
       tono,
       vibra,
-      grupo: sonido.map((id) => GRUPOS[id]!),
-      vocal: sonido.map((id) => ES_VOCAL[id]!),
+      grupo: sonido.map((id) => grupos[id]!),
+      vocal: sonido.map((id) => esVocal[id]!),
       pulsos: lineal(acustica, cuadros, capa("vocoder.harmonic")),
       soplo: lineal(acustica, cuadros, capa("vocoder.noise")),
       talla: manera.talla,

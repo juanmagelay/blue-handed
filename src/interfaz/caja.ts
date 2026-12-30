@@ -28,7 +28,7 @@ export interface Caja {
   // Muestra la pregunta y, cuando Norma termina de decirla, el chat para contestar.
   preguntar(pregunta: Pagina, opciones: OpcionesDePregunta): Promise<Eleccion>;
   // Muestra un solo botón, con un texto arriba y algo debajo si hace falta.
-  ofrecer(textos: { linea?: string; aviso?: string; boton: string; debajo?: HTMLElement }): Promise<void>;
+  ofrecer(textos: { linea?: string; aviso?: HTMLElement; boton: string; debajo?: HTMLElement }): Promise<void>;
   // Muestra un texto mientras se espera a la IA.
   esperar(texto: string): void;
   // No deja nada para leer ni para tocar.
@@ -202,7 +202,7 @@ export function crearCaja(escena: Pick<Escena, "seguir" | "hablar">): Caja {
         // Sin nada que leer, el botón va solo.
         poner(
           aviso
-            ? crear("div", { class: "caja chat" }, crear("p", { class: "aviso" }, aviso), opcion, debajo)
+            ? crear("div", { class: "caja chat" }, aviso, opcion, debajo)
             : crear("div", { class: "solo" }, opcion),
         );
       });

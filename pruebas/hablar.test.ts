@@ -3,6 +3,7 @@ import type { AlContestar, Oir } from "../src/interfaz/campo";
 import { LARGO_MENSAJE, PESO_DE_VOZ, SEGUNDOS_DE_VOZ, type FallaDeVoz, type RespuestaDeVoz } from "../src/red/tipos";
 import { interfaz } from "../src/textos";
 import { enElMicrofono, fuentes, instalar, loQueSeOye, reloj } from "./audio-de-mentira";
+import { enEspanol } from "./en-espanol";
 import { pagina, ventana, type Elemento } from "./pantalla-de-mentira";
 import { Grabadora, navegador, reiniciar, telefono } from "./telefono-de-mentira";
 
@@ -17,6 +18,7 @@ let al: { [K in keyof AlContestar]: ReturnType<typeof vi.fn<AlContestar[K]>> };
 beforeEach(async () => {
   vi.useFakeTimers();
   vi.resetModules();
+  await enEspanol();
   reiniciar();
   instalar();
   fuentes.length = 0;
@@ -542,15 +544,15 @@ describe("lo que sale del navegador", () => {
     const { pasarATexto } = await import("../src/red/voz");
     const bytes = Uint8Array.from({ length: 20_001 }, (_, i) => i % 256);
     const corte = new AbortController().signal;
-    expect(await pasarATexto({ bruno: "duda", turnos: [] }, new Blob([bytes]), corte)).toEqual({ texto: "hola", cortado: false });
+    expect(await pasarATexto({ idioma: "es", bruno: "duda", turnos: [] }, new Blob([bytes]), corte)).toEqual({ texto: "hola", cortado: false });
     const cuerpo = JSON.parse(String(pedidos[0]!.body)) as { audio: string };
-    expect(cuerpo).toEqual({ bruno: "duda", turnos: [], audio: Buffer.from(bytes).toString("base64") });
+    expect(cuerpo).toEqual({ idioma: "es", bruno: "duda", turnos: [], audio: Buffer.from(bytes).toString("base64") });
   });
 
   it.each([[{}], [{ texto: 3 }], [null], [{ falla: "limite" }]])("no se fía de lo que vuelve: %j", async (cuerpo) => {
     vi.stubGlobal("fetch", async () => Response.json(cuerpo));
     const { pasarATexto } = await import("../src/red/voz");
-    const vuelve = await pasarATexto({ bruno: "duda", turnos: [] }, new Blob(["x"]), new AbortController().signal);
+    const vuelve = await pasarATexto({ idioma: "es", bruno: "duda", turnos: [] }, new Blob(["x"]), new AbortController().signal);
     expect(vuelve).toEqual({ falla: cuerpo && "falla" in cuerpo ? "limite" : "falla" });
   });
 });

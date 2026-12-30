@@ -2,6 +2,9 @@ import { defineConfig, loadEnv } from "vite";
 import { norma, SERVIDOR } from "./armado/norma.ts";
 import { BASE, leerServidor, pagina } from "./armado/pagina.ts";
 
+// Una por idioma: español e inglés.
+const PAGINAS = ["index.html", "en/index.html"];
+
 // Mientras se desarrolla, la página y el servidor van juntos.
 // Al armar sale solo la página, sin nada del servidor. El servidor se arma con vite.servidor.config.ts.
 export default defineConfig(async ({ mode, command, isPreview }) => {
@@ -13,6 +16,7 @@ export default defineConfig(async ({ mode, command, isPreview }) => {
       base: BASE,
       define: { "import.meta.env.SERVIDOR": JSON.stringify(servidor ?? "") },
       plugins: [pagina(servidor)],
+      build: { rolldownOptions: { input: PAGINAS } },
     };
   }
 
@@ -29,8 +33,8 @@ export default defineConfig(async ({ mode, command, isPreview }) => {
       // Sin conectarse a la cuenta de Cloudflare: no pide iniciar sesión y no puede gastar cupo por ese lado.
       cloudflare({ viteEnvironment: { name: SERVIDOR }, remoteBindings: false }),
     ],
-    // La única página es la del juego. Sin esto, al arrancar revisa cualquier otra que haya en la carpeta.
-    optimizeDeps: { entries: "index.html" },
+    // Las únicas páginas son las del juego. Sin esto, al arrancar revisa cualquier otra que haya en la carpeta.
+    optimizeDeps: { entries: PAGINAS },
     server: {
       // Mientras se desarrolla, el navegador solo puede pedir estas carpetas.
       fs: { allow: ["src", "public", "node_modules"] },

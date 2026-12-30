@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { tiempoDeHabla } from "../src/interfaz/guion";
 import { charla } from "../src/textos";
 import { fuentes, instalar, loQueSeOye, reloj } from "./audio-de-mentira";
+import { enEspanol } from "./en-espanol";
 
 // Las voces en el juego, con los audios de verdad, sin parlantes y con un reloj que se adelanta a mano.
 
@@ -52,6 +53,7 @@ const listo = async (promesa: Promise<void>) => {
 
 beforeEach(async () => {
   vi.resetModules();
+  await enEspanol();
   instalar();
   fuentes.length = 0;
   Object.assign(reloj, { ahora: 0, anda: false });
@@ -87,6 +89,7 @@ beforeEach(async () => {
   audio = await import("../src/interfaz/audio");
   voces = await import("../src/interfaz/voces");
   vivo = await import("../src/interfaz/voz-de-norma");
+  voces.usarVoces((await import("../src/voz/es/voces")).voces);
   locucion = await import("../src/interfaz/locucion");
   sonido = (await import("../src/interfaz/sonido")).crearSonido();
   audio.despertar();

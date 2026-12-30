@@ -1,3 +1,4 @@
+import type { Idioma } from "../src/red/tipos";
 import type { Tema } from "../src/reglas/tipos";
 
 export interface Mensaje {
@@ -8,6 +9,8 @@ export interface Mensaje {
 export interface TurnoDeNorma {
   // Todo lo que lee el modelo.
   mensajes: Mensaje[];
+  // En qué idioma se juega.
+  idioma: Idioma;
   // Lo último que dijo Juli, sin instrucciones.
   mensaje: string;
   // Lo que Norma todavía puede preguntar, en orden.

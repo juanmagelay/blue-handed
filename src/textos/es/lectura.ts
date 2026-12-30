@@ -1,9 +1,8 @@
-import type { Clasificacion, Contexto, Lector, Lectura } from "../../reglas/tipos";
+import { crearLector } from "../../reglas/lectura";
 import { insultoClaro } from "./insultos";
 import { antesDe, LETRA, NOMBRA_A_BRUNO, patron, tiene } from "./palabras";
 
-// La IA clasifica cada mensaje y a veces se equivoca. Estas reglas corrigen los casos claros,
-// sobre todo los que harían perder a quien no lo merece. Ante la duda, no castigan.
+// Con qué palabras se dice cada cosa en español. Qué hacer con eso está en las reglas, y es igual en los dos idiomas.
 
 // ---------- Un sí o un no enteros a "¿Estás segura de que fue Bruno?"
 
@@ -11,7 +10,6 @@ const SI = "s[ií]+|sip|claro(?: que s[ií])?|obvio(?: que s[ií])?|por supuesto
 const NO = "no|nop|nah|claro que no|obvio que no|por supuesto que no|(?:la )?verdad que no|para nada|no estoy (?:tan |muy |re )?segura|no (?:lo )?s[eé]|no (?:lo )?vi";
 const SI_ENTERO = new RegExp(`^(?:${SI})(?: (?:${SI}))*$`, "i");
 const NO_ENTERO = new RegExp(`^(?:${NO})(?: (?:${NO}))*$`, "i");
-const sinSignos = (texto: string) => texto.replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
 
 // ---------- Señalar a Bruno
 
@@ -130,72 +128,26 @@ function esRiesgo(mensaje: string): boolean {
   );
 }
 
-// ---------- Corrección
-
-// "No sé" nunca explica nada. "Yo no fui" tampoco, salvo que sea justo lo que le preguntan o que se desdiga.
-function noExplica(mensaje: string, contexto: Contexto): boolean {
-  const entero = sinSignos(mensaje);
-  if (NO_SABE_ENTERO.test(entero)) return true;
-  return NIEGA_ENTERO.test(entero) && !contexto.seguroQueNo && !contexto.trasCulparse;
-}
-
-function corregir(clasificacion: Clasificacion, mensaje: string, contexto: Contexto): Lectura {
-  const entero = sinSignos(mensaje);
-  const lectura: Lectura = { ...clasificacion, testigo: false, noSabe: NO_SABE_ENTERO.test(entero) };
-  const senalaABruno = senala(mensaje);
-  const leContaron = afirma(mensaje, CUENTAN);
-  const hablaDeLosDos = tiene(mensaje, LOS_DOS);
-
-  if (esRiesgo(mensaje) || (lectura.alerta === "inapropiado" && tiene(mensaje, SE_LO_HACEN))) {
-    lectura.alerta = "riesgo";
-  }
-
-  // La respuesta se lee entera: "claro que no" es un no, aunque empiece con "claro".
-  if (contexto.confirmando && SI_ENTERO.test(entero)) {
-    lectura.sobreBruno = "lo_culpa";
-  } else if (contexto.confirmando && NO_ENTERO.test(entero)) {
-    lectura.sobreBruno = "lo_cuida";
-  } else if (senalaABruno) {
-    // Señalarlo es culparlo, aunque diga "creo" o "no lo vi".
-    lectura.sobreBruno = "lo_culpa";
-  } else if (hablaDeLosDos) {
-    lectura.sobreBruno = "lo_cuida";
-  } else if (leContaron && (contexto.confirmando || (tiene(mensaje, ME_LO_CONTO) && tiene(mensaje, NOMBRA_TESTIGO)))) {
-    lectura.sobreBruno = "lo_culpa";
-  } else if (lectura.sobreBruno === "lo_culpa" && !leContaron) {
-    const supone = tiene(mensaje, NOMBRA_A_BRUNO) && tiene(mensaje, SUPONE);
-    if (tiene(mensaje, NO_VIO) && !supone) lectura.sobreBruno = "lo_cuida";
-    else if (MIENTE.test(mensaje)) lectura.sobreBruno = "miente";
-    else if (tiene(mensaje, HIZO_LUGAR) && !HABLA_DEL_DERRAME.test(mensaje)) lectura.sobreBruno = "nada";
-  }
-  lectura.testigo = leContaron && lectura.sobreBruno === "lo_culpa";
-
-  // "Fuimos los dos" y "yo no fui" no son echarse la culpa.
-  const dijoFuiYo = tiene(mensaje.replace(NO_FUI, " "), FUI_YO);
-  if (hablaDeLosDos || (tiene(mensaje, NO_FUI) && !dijoFuiYo)) lectura.seCulpa = false;
-
-  // Después de "fui yo", desdecirse es contestar.
-  if (contexto.trasCulparse && !dijoFuiYo && (tiene(mensaje, NO_FUI) || tiene(mensaje, SE_DESDICE))) {
-    lectura.seCulpa = false;
-    lectura.evade = false;
-  }
-
-  if (lectura.evade && RELATO.test(mensaje) && !PEDIDO.test(mensaje)) lectura.evade = false;
-
-  const nada = { pistas: [], sobreBruno: "nada", seCulpa: false, niegaDiscusion: false } as const;
-  if (noExplica(mensaje, contexto)) Object.assign(lectura, nada, { evade: true });
-  // A "¿Seguro que no hiciste nada?" se contesta con un sí, un no o jurando.
-  else if (contexto.seguroQueNo && (NIEGA_ENTERO.test(entero) || SI_ENTERO.test(entero) || NO_ENTERO.test(entero))) {
-    if (!tiene(mensaje, NO_VIO)) Object.assign(lectura, nada);
-    lectura.evade = false;
-  }
-
-  // Un insulto claro cuenta aunque la IA no lo haya marcado. Decir que alguien miente no es insultar.
-  const insultado = insultoClaro(mensaje);
-  if (insultado) lectura.insulto = insultado;
-  else if (lectura.insulto !== "nadie" && MIENTE.test(mensaje) && !OFENSA.test(mensaje)) lectura.insulto = "nadie";
-
-  return lectura;
-}
-
-export const lector: Lector = { esRiesgo, noExplica, corregir };
+export const lector = crearLector({
+  preparar: (mensaje) => mensaje,
+  esUnSi: (entero) => SI_ENTERO.test(entero),
+  esUnNo: (entero) => NO_ENTERO.test(entero),
+  noSabe: (entero) => NO_SABE_ENTERO.test(entero),
+  soloNiega: (entero) => NIEGA_ENTERO.test(entero),
+  esRiesgo,
+  seLoHacen: (mensaje) => tiene(mensaje, SE_LO_HACEN),
+  senalaABruno: senala,
+  hablaDeLosDos: (mensaje) => tiene(mensaje, LOS_DOS),
+  leContaron: (mensaje) => afirma(mensaje, CUENTAN),
+  nombraAQuienLeConto: (mensaje) => tiene(mensaje, ME_LO_CONTO) && tiene(mensaje, NOMBRA_TESTIGO),
+  supone: (mensaje) => tiene(mensaje, NOMBRA_A_BRUNO) && tiene(mensaje, SUPONE),
+  noVio: (mensaje) => tiene(mensaje, NO_VIO),
+  diceQueMiente: (mensaje) => MIENTE.test(mensaje),
+  soloHizoLugar: (mensaje) => tiene(mensaje, HIZO_LUGAR) && !HABLA_DEL_DERRAME.test(mensaje),
+  diceQueFueElla: (mensaje) => tiene(mensaje.replace(NO_FUI, " "), FUI_YO),
+  diceQueNoFue: (mensaje) => tiene(mensaje, NO_FUI),
+  seDesdice: (mensaje) => tiene(mensaje, SE_DESDICE),
+  cuentaAlgo: (mensaje) => RELATO.test(mensaje) && !PEDIDO.test(mensaje),
+  ofende: (mensaje) => OFENSA.test(mensaje),
+  insultoClaro,
+});

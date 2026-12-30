@@ -27,7 +27,7 @@ describe("quién hizo el juego", () => {
 
   it("va solo en la primera pantalla, debajo de Empezar", () => {
     expect(leer("src/interfaz/juego.ts").match(/crearFirma\(\)/g)).toHaveLength(1);
-    expect(leer("src/interfaz/caja.ts")).toMatch(/\{ class: "aviso" \}, aviso\), opcion, debajo\)/);
+    expect(leer("src/interfaz/caja.ts")).toMatch(/\{ class: "caja chat" \}, aviso, opcion, debajo\)/);
   });
 
   it("entra en un renglón en el celular más chico, y el nombre se puede tocar con el dedo", () => {
@@ -53,7 +53,7 @@ describe("lo que se lee antes de empezar", () => {
     expect([/dec[ií]/.test(aviso), /dec[ií]/.test(avisoConVoz)]).toEqual([false, true]);
   });
 
-  it("en el celular más chico no pasa de siete renglones, para que Empezar no quede lejos", () => {
+  it("abierto, en el celular más chico no pasa de siete renglones", () => {
     expect(leer("src/interfaz/estilos.css")).toMatch(/\n\.aviso \{[^}]*max-width: 40em;[^}]*font-size: 1rem;/);
     for (const texto of [aviso, avisoConVoz]) expect(renglonesDe(texto, 16, 320 - 2 * (10 + 7 + 10))).toBeLessThanOrEqual(7);
   });

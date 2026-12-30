@@ -435,7 +435,7 @@
   --y: 271;
   --w: 209;
   --h: 174;
-  background-image: url("./fondos/cuaderno-juli-ancho.png");
+  background-image: var(--cuaderno-juli-ancho);
 }
 
 .cuaderno.con-mano {
@@ -443,7 +443,7 @@
   --y: 150;
   --w: 222;
   --h: 295;
-  background-image: url("./fondos/cuaderno-juli-con-mano-ancho.png");
+  background-image: var(--cuaderno-juli-con-mano-ancho);
 }
 
 .cuaderno.bruno {
@@ -451,7 +451,7 @@
   --y: 225;
   --w: 135;
   --h: 73;
-  background-image: url("./fondos/cuaderno-bruno-ancho.png");
+  background-image: var(--cuaderno-bruno-ancho);
 }
 
 .cuaderno.con-mano.destapada {
@@ -459,7 +459,7 @@
   --y: 150;
   --w: 222;
   --h: 295;
-  background-image: url("./fondos/cuaderno-juli-con-mano-destapada-ancho.png");
+  background-image: var(--cuaderno-juli-con-mano-destapada-ancho);
 }
 
 .norma .ojos {
@@ -666,12 +666,12 @@ main::after {
     url("./fondos/bruno-silueta-ancho.png"),
     url("./fondos/mano-izquierda-ancho.png"),
     url("./fondos/mano-derecha-ancho.png"),
-    url("./fondos/cuaderno-juli-ancho.png"),
-    url("./fondos/cuaderno-juli-con-mano-ancho.png"),
-    url("./fondos/cuaderno-bruno-ancho.png"),
-    url("./fondos/cuaderno-juli-con-mano-destapada-ancho.png"),
-    url("./dibujos/cuaderno-juli-abre.png"),
-    url("./dibujos/cuaderno-bruno-abre.png");
+    var(--cuaderno-juli-ancho),
+    var(--cuaderno-juli-con-mano-ancho),
+    var(--cuaderno-bruno-ancho),
+    var(--cuaderno-juli-con-mano-destapada-ancho),
+    var(--cuaderno-juli-abre),
+    var(--cuaderno-bruno-abre);
 }
 
 /* Lo del final se carga durante la charla. */
@@ -727,7 +727,7 @@ main::after {
     --y: 447;
     --w: 238;
     --h: 221;
-    background-image: url("./fondos/cuaderno-juli-alto.png");
+    background-image: var(--cuaderno-juli-alto);
   }
 
   .cuaderno.con-mano {
@@ -735,7 +735,7 @@ main::after {
     --y: 248;
     --w: 309;
     --h: 420;
-    background-image: url("./fondos/cuaderno-juli-con-mano-alto.png");
+    background-image: var(--cuaderno-juli-con-mano-alto);
   }
 
   .cuaderno.bruno {
@@ -743,7 +743,7 @@ main::after {
     --y: 386;
     --w: 146;
     --h: 102;
-    background-image: url("./fondos/cuaderno-bruno-alto.png");
+    background-image: var(--cuaderno-bruno-alto);
   }
 
   .cuaderno.con-mano.destapada {
@@ -751,7 +751,7 @@ main::after {
     --y: 248;
     --w: 309;
     --h: 420;
-    background-image: url("./fondos/cuaderno-juli-con-mano-destapada-alto.png");
+    background-image: var(--cuaderno-juli-con-mano-destapada-alto);
   }
 
   .norma .ojos {
@@ -952,12 +952,12 @@ main::after {
       url("./fondos/bruno-silueta-alto.png"),
       url("./fondos/mano-izquierda-alto.png"),
       url("./fondos/mano-derecha-alto.png"),
-      url("./fondos/cuaderno-juli-alto.png"),
-      url("./fondos/cuaderno-juli-con-mano-alto.png"),
-      url("./fondos/cuaderno-bruno-alto.png"),
-      url("./fondos/cuaderno-juli-con-mano-destapada-alto.png"),
-      url("./dibujos/cuaderno-juli-abre.png"),
-      url("./dibujos/cuaderno-bruno-abre.png");
+      var(--cuaderno-juli-alto),
+      var(--cuaderno-juli-con-mano-alto),
+      var(--cuaderno-bruno-alto),
+      var(--cuaderno-juli-con-mano-destapada-alto),
+      var(--cuaderno-juli-abre),
+      var(--cuaderno-bruno-abre);
   }
 
   .entrada::before {

@@ -1,4 +1,7 @@
+import type { Idioma } from "../src/red/tipos";
 import type { Clasificacion, Pista, SobreBruno } from "../src/reglas/tipos";
+import type { Lengua } from "../src/textos/tipos";
+import { TEXTOS } from "../src/textos/todos";
 
 const PISTAS: readonly Pista[] = ["ocupada", "manos", "huellas", "pelea"];
 const SOBRE_BRUNO: readonly SobreBruno[] = ["nada", "lo_culpa", "lo_cuida", "miente"];
@@ -12,10 +15,10 @@ export interface RespuestaLeida {
 }
 
 // Lee lo que contestó el modelo. Lo que no se reconoce no cuenta en contra de quien juega.
-export function leerRespuesta(texto: string): RespuestaLeida | null {
+export function leerRespuesta(texto: string, idioma: Idioma): RespuestaLeida | null {
   const datos = leerJson(texto);
   if (!datos) return null;
-  const respuesta = limpiar(datos.respuesta);
+  const respuesta = limpiar(datos.respuesta, TEXTOS[idioma].lengua);
   if (!respuesta) return null;
   return {
     respuesta,
@@ -49,14 +52,13 @@ export function escribirRespuesta(respuesta: string, lectura: Clasificacion): st
 const unoDe = <T extends string>(opciones: readonly T[], valor: unknown): T =>
   opciones.find((opcion) => opcion === valor) ?? opciones[0]!;
 
-function limpiar(valor: unknown): string {
+function limpiar(valor: unknown, { comillas: [abre, cierra], mayusculas }: Lengua): string {
   if (typeof valor !== "string") return "";
-  const texto = valor
-    .replace(/"([^"]*)"|“([^”]*)”/g, (_, a, b) => `«${a ?? b}»`)
+  const texto = mayusculas(valor)
+    .replace(/"([^"]*)"|“([^”]*)”/g, (_, a, b) => `${abre}${a ?? b}${cierra}`)
     .replace(/\s*[\u2013\u2014]\s*/g, ", ")
-    // En el juego se escribe siempre así.
-    .replace(/\bdirectora\b/g, "Directora")
-    .replace(/[\p{Cc}\p{Extended_Pictographic}*[\]{}<>"“”]/gu, " ")
+    .replace(/[\p{Cc}\p{Extended_Pictographic}*[\]{}<>]/gu, " ")
+    .replace(/["“”«»]/g, (comilla) => (comilla === abre || comilla === cierra ? comilla : " "))
     .replace(/\s+/g, " ")
     .trim();
   if (texto.length <= LARGO_MAXIMO) return texto;

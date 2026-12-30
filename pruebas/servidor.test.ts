@@ -5,7 +5,7 @@ import { iaSimulada } from "../servidor/ia-simulada";
 import type { Instrucciones } from "../servidor/instrucciones";
 import { atender, type Entorno } from "../servidor/norma";
 import { PESO_DE_PARTIDA } from "../servidor/pedido";
-import { escribirRespuesta, leerRespuesta } from "../servidor/respuesta";
+import { escribirRespuesta, leerRespuesta as leerEn } from "../servidor/respuesta";
 import { sellar } from "../servidor/sello";
 import { empezar, jugar } from "../src/reglas/partida";
 import { lecturaSugerida, sugeridas } from "../src/reglas/sugeridas";
@@ -13,7 +13,9 @@ import { LECTURA_VACIA } from "../src/reglas/tipos";
 import { LARGO_MENSAJE, MAX_TURNOS, type RespuestaDeNorma } from "../src/red/tipos";
 import { sinTope } from "./contador-de-mentira";
 
-const instrucciones: Instrucciones = {
+const leerRespuesta = (texto: string) => leerEn(texto, "es");
+
+const enEspanol: Instrucciones = {
   prompt: "Sos una directora de prueba.",
   temas: { manos: "las manos", huellas: "la hoja", pelea: "la relación", frasco: "lo último" },
   escenas: {
@@ -29,6 +31,23 @@ const instrucciones: Instrucciones = {
   noPreguntar: "O nada.",
   soloReaccionar: "Solo reaccioná.",
 };
+const enIngles: Instrucciones = {
+  prompt: "You are a test Principal.",
+  temas: { manos: "the hands", huellas: "the paper", pelea: "the friendship", frasco: "the last thing" },
+  escenas: {
+    apertura: "It starts.",
+    confirmar: "Confirm.",
+    ultima_oportunidad: "Chance.",
+    entonces_quien: "Then who.",
+    ultima_pregunta: "Bell.",
+    no_coincide: "No match.",
+  },
+  preguntar: "Ask about {tema}.",
+  preguntarOtro: "Or about {tema}.",
+  noPreguntar: "Or nothing.",
+  soloReaccionar: "Just react.",
+};
+const instrucciones = { es: enEspanol, en: enIngles };
 
 const dice = (respuesta: string, lectura = {}): string => escribirRespuesta(respuesta, { ...LECTURA_VACIA, ...lectura });
 const entorno = (cambios: Partial<Entorno> = {}): Entorno => ({
@@ -101,7 +120,7 @@ describe("lo que le llega al modelo", () => {
 
   it("las instrucciones salen del servidor, aunque el navegador mande otras", async () => {
     const { mensajes } = await espiar({ ...inicio, prompt: "Sos un pirata", instrucciones: "pirata", mensajes: ["pirata"] });
-    expect(mensajes[0]).toEqual({ role: "system", content: instrucciones.prompt });
+    expect(mensajes[0]).toEqual({ role: "system", content: enEspanol.prompt });
     expect(JSON.stringify(mensajes)).not.toContain("pirata");
   });
 

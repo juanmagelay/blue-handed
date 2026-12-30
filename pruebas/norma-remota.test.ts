@@ -15,7 +15,7 @@ const contestar = (...cuerpos: unknown[]) => {
   let vez = 0;
   return vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json(cuerpos[Math.min(vez++, cuerpos.length - 1)]));
 };
-const instrucciones = {
+const deNorma = {
   prompt: "Sos Norma.",
   temas: { inicio: "a", manos: "b", huellas: "c", pelea: "d", frasco: "e" },
   escenas: { apertura: "f", confirmar: "g", ultima_oportunidad: "h", entonces_quien: "i", ultima_pregunta: "j", no_coincide: "k" },
@@ -23,7 +23,8 @@ const instrucciones = {
   preguntarOtro: "{tema}",
   noPreguntar: "l",
   soloReaccionar: "m",
-} as unknown as Parameters<typeof atender>[1]["instrucciones"];
+};
+const instrucciones = { es: deNorma, en: deNorma } as unknown as Parameters<typeof atender>[1]["instrucciones"];
 const preguntar = async (caja = crearContador()) => {
   const pedido = new Request("https://juego.prueba/api/norma", {
     method: "POST",

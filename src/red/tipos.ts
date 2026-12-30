@@ -3,6 +3,9 @@ import type { Actitud, Lectura } from "../reglas/tipos";
 
 // Lo que se mandan el navegador y el servidor.
 
+// En qué idioma se juega. Cada uno tiene su página.
+export type Idioma = "es" | "en";
+
 export const RUTA_DE_NORMA = "/api/norma";
 export const LARGO_MENSAJE = 260;
 // La partida más larga posible no llega a esta cantidad de respuestas.
@@ -13,6 +16,7 @@ export type TurnoPasado = { sugerida: IdSugerida } | { sello: string };
 
 // En qué punto está la partida. Alcanza para que el servidor la rehaga.
 export interface PartidaJugada {
+  idioma: Idioma;
   bruno: Actitud;
   turnos: TurnoPasado[];
 }

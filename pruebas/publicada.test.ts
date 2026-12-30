@@ -10,7 +10,7 @@ import { crearContador } from "./contador-de-mentira";
 // La versión publicada usa los modelos de Cloudflare. Acá hay uno de mentira: no gasta cupo.
 
 const DICE = JSON.stringify({ respuesta: "¿Y tus manos?", pistas: ["huellas"], sobre_bruno: "nada", se_culpa: false, niega_discusion: false, evade: false, insulto: "nadie", alerta: "ninguna" });
-const TURNO = { mensajes: [{ role: "user" as const, content: "hola" }], mensaje: "hola", temas: [] };
+const TURNO = { mensajes: [{ role: "user" as const, content: "hola" }], idioma: "es" as const, mensaje: "hola", temas: [] };
 const AUDIO = Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.alloc(3000, 7)]).toString("base64");
 const con = (hacer: () => unknown) => {
   const run = vi.fn<Modelos["run"]>(async () => hacer());

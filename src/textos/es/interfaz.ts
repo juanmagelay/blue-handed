@@ -3,7 +3,9 @@ import { LARGO_MENSAJE, SEGUNDOS_DE_VOZ, type FallaDeNorma } from "../../red/tip
 export const inicio = {
   titulo: "Manos en la masa",
   bajada: "Es la hora de plástica y tienen que hacer un trabajo con acrílico.",
-  // Se lee antes de empezar.
+  // Se lee antes de empezar. Lo breve está siempre a la vista, y lo demás se despliega con "mas".
+  breve: "Norma es una IA. No le digas tu nombre.",
+  mas: "Más sobre la IA",
   aviso:
     "Norma es una inteligencia artificial y puede equivocarse. Lo que escribís pasa por Cloudflare solo para contestarte, y el juego no lo guarda. Si no querés, podés jugar con las respuestas sugeridas. Usalo solo para jugar. No pongas tu nombre ni otros datos tuyos.",
   // Si además se puede contestar hablando.
@@ -12,6 +14,9 @@ export const inicio = {
   empezar: "Empezar",
   autor: { antes: "Hecho por ", nombre: "Juan Manuel Gelay", despues: ".", link: "https://juanmagelay.github.io/" },
 };
+
+// El nombre del selector de idioma. Solo lo dice el lector de pantalla.
+export const idioma = "Idioma";
 
 // Lo que se ve si alguien mete el juego adentro de otra página.
 export const adentroDeOtra = {

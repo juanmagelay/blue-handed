@@ -1,0 +1,17 @@
+/* Los dibujos que tienen letras, en inglés. */
+
+:root {
+  --logo: url("./dibujos/logo-en.svg");
+  /* Cuántos puntos tiene de ancho. */
+  --logo-ancho: 121;
+  --cuaderno-juli-ancho: url("./fondos/en/cuaderno-juli-ancho.png");
+  --cuaderno-juli-con-mano-ancho: url("./fondos/en/cuaderno-juli-con-mano-ancho.png");
+  --cuaderno-juli-con-mano-destapada-ancho: url("./fondos/en/cuaderno-juli-con-mano-destapada-ancho.png");
+  --cuaderno-bruno-ancho: url("./fondos/en/cuaderno-bruno-ancho.png");
+  --cuaderno-juli-alto: url("./fondos/en/cuaderno-juli-alto.png");
+  --cuaderno-juli-con-mano-alto: url("./fondos/en/cuaderno-juli-con-mano-alto.png");
+  --cuaderno-juli-con-mano-destapada-alto: url("./fondos/en/cuaderno-juli-con-mano-destapada-alto.png");
+  --cuaderno-bruno-alto: url("./fondos/en/cuaderno-bruno-alto.png");
+  --cuaderno-juli-abre: url("./dibujos/en/cuaderno-juli-abre.png");
+  --cuaderno-bruno-abre: url("./dibujos/en/cuaderno-bruno-abre.png");
+}

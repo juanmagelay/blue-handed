@@ -2,16 +2,17 @@ import { hayVoz } from "../red/voz";
 import type { Actitud } from "../reglas/tipos";
 import { charla, interfaz } from "../textos";
 import { despertar, pausar } from "./audio";
+import { crearAviso } from "./aviso";
 import { crearBotonDeSonido } from "./boton-de-sonido";
 import { crearCaja } from "./caja";
 import { crearCapa } from "./capa";
 import { charlar } from "./charla";
 import { verCinematica } from "./cinematica";
-import { crear } from "./crear";
 import { crearEscena } from "./escena";
 import { contarElFinal } from "./final";
 import { crearFirma } from "./firma";
 import { enElPasillo, narrar } from "./guion";
+import { crearSelector } from "./idioma";
 import { crearIndicadores } from "./indicadores";
 import { sePuedeGrabar } from "./microfono";
 import { prepararMuestras } from "./muestras";
@@ -49,10 +50,12 @@ export async function iniciar(raiz: HTMLElement, primera: Actitud = sortear()): 
   let desdeElInicio = true;
   const jugarUna = async () => {
     if (desdeElInicio) {
-      const { titulo, bajada, aviso, avisoConVoz, empezar } = interfaz.inicio;
-      escena.ir("inicio", titulo, { visible: true, contenido: [crear("div", { class: "huellas" })] });
+      const { titulo, bajada, empezar } = interfaz.inicio;
+      const selector = crearSelector();
+      escena.ir("inicio", titulo, { visible: true, contenido: [selector.elemento] });
+      selector.retomar();
       await Promise.race([averiguado, new Promise((listo) => setTimeout(listo, ESPERA))]);
-      await caja.ofrecer({ linea: bajada, aviso: hablar ? avisoConVoz : aviso, boton: empezar, debajo: crearFirma() });
+      await caja.ofrecer({ linea: bajada, aviso: crearAviso(hablar), boton: empezar, debajo: crearFirma() });
       // Con el llanto termina la cinemática. Lo demás se baja mientras se la mira, y al final lo que más pesa.
       // Eso es la voz para lo que Norma inventa: si no hay quien conteste, no hace falta.
       void traerVoces("llanto", "pasillo", "despacho").then(async () => (await contesta) && bajarLaVoz());

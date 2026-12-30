@@ -1,5 +1,6 @@
 import type { Numeros } from "./cuentas";
-import type { Configuracion, Tabla } from "./motor";
+import type { Tabla } from "./habla";
+import type { Configuracion } from "./motor";
 
 // Cómo se guarda la voz: una ficha en texto y después puros números. No hay nada que se ejecute.
 // Las tablas grandes van en 8 bits, de a 32 números con su escala. Las chicas, en 16.

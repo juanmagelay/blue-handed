@@ -2,14 +2,13 @@ import { readFileSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { abrir } from "../src/voz/archivo";
 import { comprimir, descomprimir } from "../src/voz/compresor";
-import { decirOracion } from "../src/voz/decir";
+import { prepararHabla } from "../src/voz/decir";
+import { fonemas, SIMBOLOS } from "../src/voz/es/fonemas";
+import { habla as rioplatense } from "../src/voz/es/habla";
 import { frasesFijas, type NombreDePaquete } from "../src/voz/fijas";
-import { fonemas, SIMBOLOS } from "../src/voz/fonemas";
 import maneras from "../src/voz/grabadas/maneras.json";
-import { crearMotor } from "../src/voz/motor";
 import { claveDe, oraciones } from "../src/voz/oraciones";
 import { desempaquetar, HZ } from "../src/voz/paquete";
-import { MANERAS } from "../src/voz/personajes";
 
 const ruta = (nombre: string) => new URL(`../src/voz/grabadas/${nombre}`, import.meta.url);
 const leer = (nombre: string) => {
@@ -31,7 +30,7 @@ describe("las frases que ya están escritas", () => {
   });
 
   it("se prepararon con la manera de hablar que tiene hoy cada uno", () => {
-    expect(maneras, FALTA).toEqual(MANERAS);
+    expect(maneras, FALTA).toEqual(rioplatense.maneras);
   });
 
   it("se oyen, no se pasan de fuerte y todas hablan parecido de fuerte", () => {
@@ -109,12 +108,11 @@ describe("el compresor", () => {
   });
 });
 
-describe("la voz para lo que inventa la IA", () => {
-  const { configuracion, tablas } = abrir(leer("rioplatense.voz"));
-  const motor = crearMotor(configuracion, tablas);
+describe("la voz para lo que inventa la IA", async () => {
+  const decir = await prepararHabla(rioplatense, [leer("rioplatense.voz")]);
 
   it("dice una oración nueva, siempre igual", () => {
-    const [una, otra] = [1, 2].map(() => decirOracion(motor, "norma", "Contame de nuevo, Juli."));
+    const [una, otra] = [1, 2].map(() => decir("norma", "Contame de nuevo, Juli."));
     expect(una!.onda).toEqual(otra!.onda);
     expect(una!.onda.every(Number.isFinite)).toBe(true);
     const [empieza, termina] = una!.habla;

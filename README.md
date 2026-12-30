@@ -2,13 +2,17 @@
 
 ![La Directora Norma, sentada en su despacho, con una hoja manchada de azul sobre el escritorio.](public/compartir.png)
 
+> **In English:** *Blue-handed* is a short browser game. You are Juli, a kid sent to the Principal's office for ruining a classmate's project, and it wasn't you.
+> Explain what happened to Principal Norma, who answers with AI, before she decides to call your parents. It takes 3 to 6 minutes and has five endings.
+> **[Play in English](https://juanmagelay.github.io/blue-handed/en/)**, free and with no sign-up, on a computer or a phone.
+
 Sos Juli, una nena de primaria. Te llevan a dirección por arruinar el trabajo de un compañero, y no fuiste vos. Tenés que explicarle a la Directora Norma qué pasó antes de que decida citar a tus padres.
 
 Norma contesta con inteligencia artificial. Se le puede escribir, hablar o responder con las sugerencias. Dura entre 3 y 6 minutos y tiene cinco finales.
 
 **[Jugar](https://juanmagelay.github.io/blue-handed/)**, gratis y sin registrarse, en la compu o en el celular.
 
-Está en español rioplatense. La versión en inglés, *Blue-handed*, está en camino.
+Está en español rioplatense y en inglés, donde se llama *Blue-handed*.
 
 ## La idea
 
@@ -23,6 +27,7 @@ Dos decisiones ordenan el resto:
 
 - **Página:** TypeScript y Vite, sin librerías en el navegador. La cinemática se dibuja en tiempo real con un motor propio, chico, que no necesita placa de video. La música, los ruidos y la voz de Norma también se arman en el momento.
 - **Servidor:** un Cloudflare Worker que usa Gemma 4 para contestar y Whisper para pasar la voz a texto. Las instrucciones de la IA se arman ahí, y la página no puede cambiarlas.
+- **Dos idiomas:** cada uno tiene su página y baja solo sus textos y sus voces. Las reglas que leen lo que escribe Juli están pensadas para cada idioma, no traducidas.
 - **Cuidados:** límites por conexión, un tope diario y ningún registro de lo que se escribe o se dice.
 - **Accesibilidad:** está pensado para jugarse entero con teclado y seguirse con lector de pantalla. La cinemática se puede saltear y respeta la preferencia de menos movimiento.
 
@@ -47,4 +52,4 @@ Se juega con las respuestas sugeridas. Las instrucciones de Norma no están publ
 
 ## Créditos
 
-Los autores, los links y las licencias de cada recurso están en [CREDITOS.md](CREDITOS.md). Los personajes son de Kayque Rotondo, el aula de geneshokai y las voces parten de alpa-es, de Francisco Carlos Erra.
+Los autores, los links y las licencias de cada recurso están en [CREDITOS.md](CREDITOS.md). Los personajes son de Kayque Rotondo, el aula de geneshokai y las voces parten de alpa-es, de Francisco Carlos Erra, y de tiny-voca, de Muhammed Nazeem.

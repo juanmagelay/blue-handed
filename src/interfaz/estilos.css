@@ -29,6 +29,9 @@
   --alto-chat: 120px;
   /* Lo que suman los avisos del micrófono, si se puede hablar. */
   --alto-avisos: 0px;
+  --alto-idioma: max(44px, 1.25rem + 12px);
+  /* De cuántos puntos de la pantalla es cada punto del logo. */
+  --logo-veces: 2;
   --alto-charla: calc((var(--renglones) + 1) * 1.25 * var(--letra) + 30px + var(--alto-chat) + var(--alto-avisos));
 }
 
@@ -135,22 +138,70 @@ main > * {
   padding-top: 16px;
 }
 
+/* El logo, dibujado punto por punto: solo se agranda por números enteros. El nombre lo dice el lector de pantalla. */
 [data-lugar="inicio"] h1 {
-  color: var(--papel);
-  font-size: clamp(3rem, 14vw, 6rem);
-  line-height: 1;
-  text-align: center;
-  /* Un borde alrededor de la letra, para que se lea sobre cualquier fondo. */
-  text-shadow:
-    4px 0 var(--tinta),
-    -4px 0 var(--tinta),
-    0 4px var(--tinta),
-    0 -4px var(--tinta),
-    3px 3px var(--tinta),
-    -3px 3px var(--tinta),
-    3px -3px var(--tinta),
-    -3px -3px var(--tinta),
-    0 8px var(--tinta);
+  --lado: calc(var(--logo-veces) * 1px);
+  width: calc(var(--logo-ancho) * var(--lado));
+  height: calc(38 * var(--lado));
+  overflow: hidden;
+  background: var(--logo) 0 0 / 100% 100% no-repeat;
+  image-rendering: pixelated;
+  text-indent: 200vw;
+  white-space: nowrap;
+}
+
+/* Arriba queda lugar para elegir el idioma. */
+.escena[data-lugar="inicio"] {
+  padding: calc(8px + var(--alto-idioma) + 12px) 0 16px;
+}
+
+/* Dos botones pegados. El elegido es de papel, con una barra dorada abajo. */
+.idioma {
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  right: 0;
+  display: flex;
+}
+
+.idioma a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px 6px;
+  border: 2px solid var(--tinta);
+  background: #1b4029;
+  color: var(--tiza);
+  font-size: 1rem;
+  text-decoration: none;
+  cursor: url("./dibujos/puntero.png") 38 9, pointer;
+}
+
+.idioma a + a {
+  margin-left: -2px;
+}
+
+.idioma a::before {
+  content: "";
+  flex: none;
+  width: 48px;
+  height: 32px;
+  background: url("./dibujos/bandera-argentina.svg") 0 0 / 100% 100% no-repeat;
+}
+
+.idioma [data-idioma="en"]::before {
+  background-image: url("./dibujos/bandera-estados-unidos.svg");
+}
+
+.idioma [aria-current] {
+  background:
+    linear-gradient(var(--dorado), var(--dorado)) bottom / 100% 4px no-repeat,
+    linear-gradient(var(--tinta), var(--tinta)) bottom 4px left / 100% 1px no-repeat,
+    var(--papel);
+  color: var(--tinta);
 }
 
 /* Un cartel con el marco de los diálogos: a este tamaño, un borde alrededor de cada letra la taparía. */
@@ -167,27 +218,6 @@ main > * {
   text-align: center;
   text-shadow: 2px 2px 0 #0a1a10;
   text-wrap: balance;
-}
-
-.huellas {
-  order: -1;
-  display: flex;
-  gap: 12px;
-  filter: drop-shadow(3px 0 var(--papel)) drop-shadow(-3px 0 var(--papel)) drop-shadow(0 3px var(--papel))
-    drop-shadow(0 -3px var(--papel));
-}
-
-/* Una izquierda y una derecha, con los pulgares hacia adentro. */
-.huellas::before,
-.huellas::after {
-  content: "";
-  width: 90px;
-  height: 84px;
-  background: url("./dibujos/huella.svg") center / 90px 84px no-repeat;
-}
-
-.huellas::before {
-  transform: scaleX(-1);
 }
 
 /* Indicadores: dos barras finas en las esquinas, sin panel. El color acompaña al número, que siempre está. */
@@ -436,12 +466,12 @@ main > * {
   container-type: inline-size;
   flex: 0 1 30rem;
   aspect-ratio: 240 / 180;
-  background: url("./dibujos/cuaderno-juli-abre.png") 0 100% / 100% 1400% no-repeat;
+  background: var(--cuaderno-juli-abre) 0 100% / 100% 1400% no-repeat;
   image-rendering: pixelated;
 }
 
 .abierto.bruno {
-  background-image: url("./dibujos/cuaderno-bruno-abre.png");
+  background-image: var(--cuaderno-bruno-abre);
 }
 
 /* Las medidas siguen a la imagen: cada renglón de texto cae sobre un renglón de la hoja. */
@@ -780,11 +810,44 @@ main > * {
   background: var(--dorado);
 }
 
-/* Lo que hay que saber antes de "Empezar". Es largo: va en letra chica y en renglones cortos, para que el botón quede a la vista. */
+/* Lo que hay que saber antes de "Empezar". A la vista va un renglón, y lo demás se despliega hacia arriba. */
 .aviso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  column-gap: 12px;
   justify-self: center;
   max-width: 40em;
   font-size: 1rem;
+}
+
+.entero {
+  order: -1;
+  flex: 1 0 100%;
+  padding-bottom: 8px;
+}
+
+.mas {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* La flecha dice para dónde se mueve: arriba si se abre, abajo si se cierra. */
+.mas::after {
+  content: "";
+  width: 14px;
+  height: 9px;
+  background: currentColor;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.mas[aria-expanded="true"]::after {
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
 }
 
 /* Quién hizo el juego, debajo de "Empezar". */
@@ -824,8 +887,13 @@ main > * {
 }
 
 @media (hover: hover) {
-  .firma a:hover {
+  .firma a:hover,
+  .mas:hover {
     background: var(--papel);
+  }
+
+  .idioma a:not([aria-current]):hover {
+    background: #2f6243;
   }
 
   .sugerencia:hover,
@@ -841,9 +909,18 @@ main > * {
 .enviar:focus-visible,
 .microfono:focus-visible,
 .principal:focus-visible,
+.mas:focus-visible,
 .firma a:focus-visible,
 .afuera a:focus-visible {
   outline: 3px solid var(--azul);
+}
+
+/* Va sobre el fondo del aula, que puede ser de cualquier color: alrededor del azul lleva papel. */
+.idioma a:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline: 3px solid var(--azul);
+  box-shadow: 0 0 0 6px var(--papel);
 }
 
 .escribir input:focus {
@@ -973,6 +1050,44 @@ main > * {
   }
 }
 
+/* Con la letra muy grande en un celular, el nombre del idioma va debajo de la bandera. */
+@media (max-width: 18rem) {
+  :root {
+    --alto-idioma: calc(46px + 1.25rem);
+  }
+
+  .idioma a {
+    flex-direction: column;
+    gap: 2px;
+  }
+}
+
+/* El logo, tan grande como entre. */
+@media (min-width: 428px) and (min-height: 700px) {
+  :root {
+    --logo-veces: 3;
+  }
+}
+
+@media (min-width: 600px) and (min-height: 700px) {
+  :root {
+    --logo-veces: 4;
+  }
+}
+
+@media (min-width: 1200px) and (min-height: 800px) {
+  :root {
+    --logo-veces: 5;
+  }
+}
+
+/* Con lugar a los costados, el selector no baja el logo. */
+@media (min-width: 85rem), (min-width: 52rem) and (max-height: 30rem) {
+  .escena[data-lugar="inicio"] {
+    padding: 16px 0;
+  }
+}
+
 /* En pantallas comunes, este tamaño dibuja cada punto de la letra entero. */
 @media (max-resolution: 1.2dppx) and (min-width: 80rem) and (min-height: 52rem) {
   :root {
@@ -1022,8 +1137,13 @@ main > * {
 @media (forced-colors: active) {
   .barra,
   .onda,
-  .seguir::before {
+  .seguir::before,
+  .mas::after {
     forced-color-adjust: none;
+  }
+
+  .idioma [aria-current] {
+    border-color: Highlight;
   }
 }
 

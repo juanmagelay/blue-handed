@@ -1,7 +1,7 @@
 import { contextoDe } from "../src/reglas/partida";
 import { LECTURA_VACIA } from "../src/reglas/tipos";
-import { LARGO_MENSAJE, type FallaDeNorma, type PedidoANorma, type RespuestaDeNorma } from "../src/red/tipos";
-import { lector } from "../src/textos";
+import { LARGO_MENSAJE, type FallaDeNorma, type Idioma, type PedidoANorma, type RespuestaDeNorma } from "../src/red/tipos";
+import { lectorDe } from "../src/textos/lector";
 import { codigoDe, conCupo, type Contador } from "./cupo";
 import { contextoDelSello, rehacer, type Sellado } from "./historia";
 import { SinCupo, type IA } from "./ia";
@@ -13,7 +13,7 @@ import { sellar } from "./sello";
 export interface Entorno {
   // Sin IA, el juego sigue con las respuestas sugeridas.
   ia: IA | null;
-  instrucciones: Instrucciones | null;
+  instrucciones: Record<Idioma, Instrucciones> | null;
   // Firma los turnos para que el navegador no los pueda inventar.
   clave: string;
   // Límite de pedidos por conexión. Recibe un código, no la dirección.
@@ -33,15 +33,16 @@ export async function atender(pedido: Request, entorno: Entorno): Promise<Respon
 }
 
 async function contestar(pedido: PedidoANorma, entorno: Entorno, quien: string): Promise<RespuestaDeNorma | FallaDeNorma> {
-  const { bruno, turnos, mensaje } = pedido;
-  const historia = await rehacer(entorno.clave, bruno, turnos);
+  const { idioma, mensaje } = pedido;
+  const historia = await rehacer(entorno.clave, pedido);
   if (!historia) return "pedido";
   const { partida, recuerdos } = historia;
+  const lector = lectorDe(idioma);
 
   const responder = async (dicho: Sellado): Promise<RespuestaDeNorma> => ({
     lectura: dicho.lectura,
     respuesta: dicho.respuesta,
-    sello: await sellar(entorno.clave, contextoDelSello(bruno, turnos), dicho),
+    sello: await sellar(entorno.clave, contextoDelSello(pedido), dicho),
   });
 
   // Un daño real se detecta antes de llamar a la IA, y Norma no contesta.
@@ -52,15 +53,16 @@ async function contestar(pedido: PedidoANorma, entorno: Entorno, quien: string):
   if (!ia) return "sin_ia";
 
   const turno = {
-    mensajes: entorno.instrucciones ? armarMensajes(entorno.instrucciones, recuerdos, partida, mensaje) : [],
+    mensajes: entorno.instrucciones ? armarMensajes(entorno.instrucciones[idioma], lector, recuerdos, partida, mensaje) : [],
+    idioma,
     mensaje,
-    temas: temasPara(partida, mensaje),
+    temas: temasPara(partida, mensaje, lector),
   };
   const resultado = await conCupo(entorno.contador, quien, "mensaje", async (gastar) => {
     try {
       // Si la respuesta no se puede leer, prueba una vez más.
       for (let intento = 0; intento < 2; intento++) {
-        const leida = leerRespuesta(await ia(turno, gastar));
+        const leida = leerRespuesta(await ia(turno, gastar), idioma);
         if (!leida) continue;
         const lectura = lector.corregir(leida.clasificacion, mensaje, contextoDe(partida));
         return await responder({ mensaje, respuesta: lectura.alerta === "riesgo" ? "" : leida.respuesta, lectura });

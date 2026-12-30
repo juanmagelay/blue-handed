@@ -1,5 +1,5 @@
 import { oraciones } from "../voz/oraciones";
-import type { QuienHabla } from "../voz/personajes";
+import type { QuienHabla } from "../voz/habla";
 import { seOye, sePuedeOir } from "./audio";
 import { tiempoDeHabla } from "./guion";
 import { sinMovimiento } from "./proyector";

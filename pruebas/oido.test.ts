@@ -3,16 +3,20 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { SinCupo } from "../servidor/ia";
 import { atender } from "../servidor/norma";
 import type { Oido } from "../servidor/oido";
-import { armarEntradaDeVoz } from "../servidor/oido-cloudflare";
+import { armarEntradaDeVoz as armarEntradaEn } from "../servidor/oido-cloudflare";
 import { crearOidoRemoto } from "../servidor/oido-remoto";
 import { oidoSimulado } from "../servidor/oido-simulado";
-import { atenderVoz, leerTranscripcion, type EntornoDeVoz } from "../servidor/voz";
+import { atenderVoz, leerTranscripcion as leerEn, type EntornoDeVoz } from "../servidor/voz";
 import { recortar } from "../src/red/recorte";
 import { LARGO_MENSAJE, MAX_TURNOS, PESO_DE_VOZ, SEGUNDOS_DE_VOZ } from "../src/red/tipos";
 import { iaSimulada } from "../servidor/ia-simulada";
-import { escucha } from "../src/textos";
+import { ESCUCHA } from "../src/textos/todos";
 import { sinTope } from "./contador-de-mentira";
 import { fuentes } from "./fuentes";
+
+const escucha = ESCUCHA.es;
+const leerTranscripcion = (salida: unknown) => leerEn(salida, "es");
+const armarEntradaDeVoz = (audio: string) => armarEntradaEn(audio, "es");
 
 // Un audio que empieza como los de verdad. Lo demás es relleno.
 const audio = (empieza: number[], pesa = 3000) => Buffer.concat([Buffer.from(empieza), Buffer.alloc(pesa - empieza.length, 7)]).toString("base64");
@@ -49,7 +53,7 @@ describe("pasar una voz a texto", () => {
   it.each([["Chrome, Firefox y Safari", WEBM], ["los Safari de antes", MP4]])("acepta el formato de %s", async (_, grabado) => {
     const oido = vi.fn<Oido>(async () => ({ text: " No fui yo." }));
     expect(await mandar({ ...inicio, audio: grabado }, { oido })).toEqual({ estado: 200, datos: { texto: "No fui yo.", cortado: false } });
-    expect(oido.mock.calls).toEqual([[grabado]]);
+    expect(oido.mock.calls).toEqual([[grabado, "es"]]);
   });
 
   it("acepta un mensaje de 22 segundos, y rechaza lo que pesa más de lo permitido", async () => {
@@ -229,7 +233,7 @@ describe("la voz con el modelo de verdad, mientras se desarrolla", () => {
     expect((await mandar(inicio, { oido })).datos).toEqual({ texto: "No fui yo.", cortado: false });
     expect(fue).toHaveBeenCalledOnce();
     expect(fue.mock.calls[0]![0]).toBe("https://puente.prueba/clave/oido");
-    expect(JSON.parse(String(fue.mock.calls[0]![1]!.body))).toEqual({ audio: WEBM });
+    expect(JSON.parse(String(fue.mock.calls[0]![1]!.body))).toEqual({ audio: WEBM, idioma: "es" });
   });
 
   it("si no hay cupo, falla o no contesta, avisa lo que corresponde y no muestra el detalle", async () => {

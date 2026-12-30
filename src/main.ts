@@ -1,10 +1,6 @@
-import "./interfaz/estilos.css";
-import "./interfaz/ambiente.css";
-import { estaAdentroDeOtra, mandarAfuera } from "./interfaz/afuera";
-import { iniciar } from "./interfaz/juego";
+import { arrancar } from "./arrancar";
+import "./interfaz/en-espanol.css";
+import * as textos from "./textos/es";
+import { voces } from "./voz/es/voces";
 
-const raiz = document.querySelector<HTMLElement>("#juego");
-if (raiz) {
-  if (estaAdentroDeOtra()) mandarAfuera(raiz);
-  else void iniciar(raiz);
-}
+arrancar(textos, voces);

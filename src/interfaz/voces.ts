@@ -1,17 +1,15 @@
-import type { Fija, NombreDePaquete } from "../voz/fijas";
-import despacho from "../voz/grabadas/despacho.paq?url";
-import final from "../voz/grabadas/final.paq?url";
-import llanto from "../voz/grabadas/llanto.paq?url";
-import pasillo from "../voz/grabadas/pasillo.paq?url";
+import type { Fija } from "../voz/fijas";
+import type { Voces } from "../voz/habla";
 import { claveDe } from "../voz/oraciones";
 import { desempaquetar, HZ, type Paquete, type Sonido } from "../voz/paquete";
 import { dejarLugar, hacerLugar, losParlantes, sinFrenar } from "./audio";
-import { enVivo } from "./voz-de-norma";
+import { conLocutora, enVivo } from "./voz-de-norma";
 
 // Las voces de los personajes. Lo que ya está escrito viene preparado, y se baja un rato antes de que haga falta.
 // Lo que inventa la IA lo dice la voz de Norma, si ya llegó. Si no hay voz, el juego sigue con sílabas.
 
-const PAQUETES: Record<NombreDePaquete | "llanto", string> = { llanto, pasillo, despacho, final };
+type Nombre = keyof Voces["paquetes"];
+let paquetes: Voces["paquetes"];
 // Por encima de la música y por debajo del golpe del frasco.
 const VOLUMEN = 0.4;
 
@@ -23,12 +21,18 @@ export interface Voz {
 
 const abiertos: Paquete[] = [];
 const armadas = new Map<string, Voz>();
-let faltan: (keyof typeof PAQUETES)[] = [];
+let faltan: Nombre[] = [];
 const pedidos = new Set<string>();
 let bajando = false;
 
+// Las del idioma de la página. Se eligen una sola vez, antes de empezar.
+export function usarVoces(voces: Voces): void {
+  paquetes = voces.paquetes;
+  conLocutora(voces);
+}
+
 // De a uno y en orden, así llega antes lo que hace falta antes.
-export function traerVoces(...nombres: (keyof typeof PAQUETES)[]): Promise<void> {
+export function traerVoces(...nombres: Nombre[]): Promise<void> {
   for (const nombre of nombres) {
     if (pedidos.has(nombre)) continue;
     pedidos.add(nombre);
@@ -44,7 +48,7 @@ async function bajar(): Promise<void> {
   faltan = [];
   for (const nombre of ahora) {
     try {
-      const respuesta = await fetch(PAQUETES[nombre]);
+      const respuesta = await fetch(paquetes[nombre]);
       if (!respuesta.ok) throw new Error(String(respuesta.status));
       abiertos.push(desempaquetar(await respuesta.arrayBuffer()));
     } catch {

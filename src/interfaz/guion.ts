@@ -3,7 +3,7 @@ import { pasos, type Suena } from "../cinematica/ruidos";
 import { limitar, MAXIMO, MINIMO } from "../reglas/puntos";
 import type { Actitud, Escena, Final, Partida, Suceso, Turno } from "../reglas/tipos";
 import { RECREO, SILENCIO, type Fundido } from "../sonido/mezclas";
-import { charla, interfaz } from "../textos";
+import { charla, interfaz, lengua } from "../textos";
 import { oraciones, sinPreguntas } from "../voz/oraciones";
 
 export type Tono = "positivo" | "negativo" | "neutro";
@@ -272,7 +272,7 @@ export const hastaLaPregunta = (lineas: readonly Pagina[]): { paginas: Pagina[];
 // Si hay que volver a contestar, la pregunta queda a la vista, pero Norma no la dice otra vez.
 export const yaPreguntado = ({ texto }: Pagina): Pagina => ({
   de: "norma",
-  texto: texto.match(/¿[^¿?]*\?/g)?.at(-1) ?? texto,
+  texto: lengua.preguntasDe(texto).at(-1) ?? texto,
   yaDicha: true,
 });
 

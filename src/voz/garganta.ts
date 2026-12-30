@@ -4,7 +4,7 @@
 // ver public/voces/LICENCIAS.txt. Cambios: pasado a TypeScript, y la talla, que corre las resonancias para que hable alguien más chico o más grande.
 
 import { fourier, type Numeros } from "./cuentas";
-import type { Grupo } from "./fonemas";
+import type { Grupo } from "./habla";
 
 export interface Medidas {
   sample_rate: number;

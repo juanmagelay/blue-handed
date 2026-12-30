@@ -4,7 +4,7 @@ import { LECTURA_VACIA, type Actitud, type Lectura, type Partida } from "../regl
 import { hablarConNorma } from "../red/norma";
 import type { TurnoPasado } from "../red/tipos";
 import { pasarATexto } from "../red/voz";
-import { charla, interfaz, lector, sugeridas } from "../textos";
+import { charla, interfaz, lector, lengua, sugeridas } from "../textos";
 import type { Caja } from "./caja";
 import type { Escena } from "./escena";
 import type { Indicadores } from "./indicadores";
@@ -20,6 +20,7 @@ export async function charlar(
   // Si se puede contestar hablando. Se puede saber recién en el medio de la charla.
   sePuedeHablar: () => boolean,
 ): Promise<Partida> {
+  const { idioma } = lengua;
   let partida = empezar(bruno);
   const turnos: TurnoPasado[] = [];
   let escribir = true;
@@ -48,7 +49,7 @@ export async function charlar(
       sugeridas: opcionesDe(partida),
       escribir,
       borrador,
-      oir: sePuedeHablar() ? (audio, corte) => pasarATexto({ bruno, turnos }, audio, corte) : null,
+      oir: sePuedeHablar() ? (audio, corte) => pasarATexto({ idioma, bruno, turnos }, audio, corte) : null,
     });
     borrador = "";
     let lineas: Pagina[];
@@ -71,7 +72,7 @@ export async function charlar(
       escena.reaccionar(null);
       indicadores.mover(null);
       caja.esperar(charla.espera);
-      const respuesta = await hablarConNorma({ bruno, turnos, mensaje: eleccion.mensaje });
+      const respuesta = await hablarConNorma({ idioma, bruno, turnos, mensaje: eleccion.mensaje });
       if ("falla" in respuesta) {
         // El turno no se pierde, y lo escrito tampoco.
         borrador = eleccion.mensaje;

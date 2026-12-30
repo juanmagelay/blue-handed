@@ -1,7 +1,7 @@
 import type { Actitud, Final, IdFinal } from "../reglas/tipos";
-import { charla, finales, sugeridas } from "../textos";
+import { charla, finales, lengua, sugeridas } from "../textos";
 import { oraciones } from "./oraciones";
-import type { QuienHabla } from "./personajes";
+import type { QuienHabla } from "./habla";
 
 // Todo lo que se dice y ya está escrito, repartido según cuándo hace falta. De acá salen los audios y el test que
 // avisa si a una frase le falta el suyo.
@@ -15,9 +15,6 @@ export interface Fija {
 
 const ACTITUDES: readonly Actitud[] = ["duda", "acusa"];
 const FINALES: readonly IdFinal[] = ["A1", "A2", "B1", "B2", "C", "insulto", "no_explica"];
-
-// La última pregunta de Norma se repite sola si después pasó algo más, y a veces es solo una parte de la oración.
-const preguntasDe = (texto: string) => texto.match(/¿[^¿?]*\?/g) ?? [];
 
 export function frasesFijas(): Record<NombreDePaquete, Fija[]> {
   const de = (quien: QuienHabla, ...textos: (string | undefined)[]) =>
@@ -40,7 +37,8 @@ export function frasesFijas(): Record<NombreDePaquete, Fija[]> {
   return {
     pasillo: sinRepetir(de("bruno", ...ACTITUDES.map((bruno) => charla.pasillo[bruno].dice))),
     despacho: sinRepetir([
-      ...de("norma", ...deNorma, ...deNorma.flatMap(preguntasDe)),
+      // La última pregunta de Norma se repite sola si después pasó algo más, y a veces es solo una parte de la oración.
+      ...de("norma", ...deNorma, ...deNorma.flatMap((texto) => lengua.preguntasDe(texto))),
       ...de("juli", ...Object.values(sugeridas).map(({ juli }) => juli)),
     ]),
     final: sinRepetir(contados.flatMap(({ de: quien, texto }) => (quien ? de(quien, texto) : []))),

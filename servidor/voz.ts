@@ -1,6 +1,6 @@
-import { LARGO_MENSAJE, PESO_DE_VOZ, type FallaDeVoz, type HayVoz, type PedidoDeVoz, type RespuestaDeVoz } from "../src/red/tipos";
+import { LARGO_MENSAJE, PESO_DE_VOZ, type FallaDeVoz, type HayVoz, type Idioma, type PedidoDeVoz, type RespuestaDeVoz } from "../src/red/tipos";
 import { recortar } from "../src/red/recorte";
-import { escucha } from "../src/textos";
+import { ESCUCHA } from "../src/textos/todos";
 import { codigoDe, conCupo, gastoDe, type Contador } from "./cupo";
 import { rehacer } from "./historia";
 import { SinCupo } from "./ia";
@@ -37,16 +37,16 @@ export async function atenderVoz(pedido: Request, entorno: EntornoDeVoz): Promis
   return typeof resultado === "string" ? fallar(resultado) : json(resultado);
 }
 
-async function escuchar({ bruno, turnos, audio }: PedidoDeVoz, entorno: EntornoDeVoz, quien: string): Promise<RespuestaDeVoz | FallaDeVoz> {
+async function escuchar(pedido: PedidoDeVoz, entorno: EntornoDeVoz, quien: string): Promise<RespuestaDeVoz | FallaDeVoz> {
   // Solo se escucha a quien está en el medio de una partida posible.
-  if (!(await rehacer(entorno.clave, bruno, turnos))) return "pedido";
+  if (!(await rehacer(entorno.clave, pedido))) return "pedido";
   const { oido } = entorno;
   if (!oido) return "sin_ia";
   return conCupo(entorno.contador, quien, "voz", async (gastar) => {
     try {
-      const salida = await oido(audio);
+      const salida = await oido(pedido.audio, pedido.idioma);
       gastar(gastoDe(salida));
-      const texto = leerTranscripcion(salida);
+      const texto = leerTranscripcion(salida, pedido.idioma);
       // Nunca vuelve más de lo que entra en un mensaje: no sirve para transcribir otra cosa.
       return texto ? recortar(texto) : "no_entendio";
     } catch (error) {
@@ -56,11 +56,11 @@ async function escuchar({ bruno, turnos, audio }: PedidoDeVoz, entorno: EntornoD
 }
 
 // Whisper contesta algo aunque no haya nadie hablando. Lo que se sabe que inventa no cuenta.
-export function leerTranscripcion(salida: unknown): string {
+export function leerTranscripcion(salida: unknown, idioma: Idioma): string {
   const { text } = (salida ?? {}) as { text?: unknown };
   if (typeof text !== "string") return "";
   // Más que esto no se dice en unos segundos.
-  const texto = escucha.quitarInventos(limpiarMensaje(text.slice(0, LARGO_MENSAJE * 10)));
+  const texto = ESCUCHA[idioma].quitarInventos(limpiarMensaje(text.slice(0, LARGO_MENSAJE * 10)));
   return /\p{L}{2}/u.test(texto) ? texto : "";
 }
 
