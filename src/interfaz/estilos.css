@@ -32,6 +32,8 @@
   /* El campo con un renglón, que es también lo que miden los dos botones. Crece hasta donde llega la cara de Norma,
      y nunca más que esto. El medio renglón de más muestra que el texto sigue. */
   --alto-campo: max(44px, 1.25 * var(--letra) + 14px);
+  /* Lo que queda arriba y abajo del texto, para que un renglón esté justo en el medio. El borde mide 2. */
+  --aire-del-campo: calc((var(--alto-campo) - 1.25 * var(--letra)) / 2 - 2px);
   --renglones-del-campo: 5.5;
   --alto-idioma: max(44px, 1.25rem + 12px);
   /* De cuántos puntos de la pantalla es cada punto del logo. */
@@ -751,6 +753,8 @@ main > * {
 /* El mismo texto que el campo, en el mismo lugar y escondido. Da el alto sin medir nada. */
 .campo::after {
   content: attr(data-texto) " ";
+  /* La regla de todos no llega hasta acá: sin esto mediría más que el campo y que los botones. */
+  box-sizing: border-box;
   overflow: hidden;
   visibility: hidden;
 }
@@ -759,8 +763,8 @@ main > * {
 .campo textarea {
   grid-area: 1 / 1;
   min-height: var(--alto-campo);
-  max-height: clamp(2.5 * 1.25 * var(--letra) + 14px, var(--lugar, 100vh), var(--renglones-del-campo) * 1.25 * var(--letra) + 14px);
-  padding: 5px 10px;
+  max-height: clamp(1.5 * 1.25 * var(--letra) + var(--alto-campo), var(--lugar, 100vh), (var(--renglones-del-campo) - 1) * 1.25 * var(--letra) + var(--alto-campo));
+  padding: var(--aire-del-campo) 10px;
   border: 2px solid var(--tinta);
   overflow-wrap: break-word;
   white-space: pre-wrap;

@@ -138,6 +138,19 @@ const loQuePregunta = (idioma: Idioma, momento: string) => {
   return { inicio: apertura[2], ...preguntas, confirmar: frasesDeNorma.segura, ultima: frasesDeNorma.ultima_pregunta }[momento]!;
 };
 
+// Cuánto mide de alto algo que quiere medir eso, contando el aire y el borde.
+// Como en el navegador: "*" no alcanza a lo que se agrega con ::after, y ahí el aire y el borde se suman al mínimo y al tope.
+function altoDe(p: Pantalla, selector: string, quiere: number, mas: Record<string, string> = {}): number {
+  const suyo = estilo(p, ...(selector.includes("::") ? [] : ["*"]), selector);
+  const mide = (valor: string) => medida(valor, p, { ...estilo(p, ":root"), ...mas });
+  const aparte = suyo["box-sizing"] === "border-box" ? 0 : alrededorDe(p, selector);
+  return Math.max(mide(suyo["min-height"]!) + aparte, Math.min((suyo["max-height"] ? mide(suyo["max-height"]) : Infinity) + aparte, quiere));
+}
+function alrededorDe(p: Pantalla, selector: string): number {
+  const { padding, border } = estilo(p, selector);
+  return 2 * (medida(padding!.split(" ")[0]!, p) + parseFloat(border!));
+}
+
 // Dónde queda cada cosa con ese texto en el campo. Todo se apoya abajo, así que lo que crece empuja para arriba.
 function acomodar(p: Pantalla, idioma: Idioma, momento: string, escrito: string) {
   const raiz = estilo(p, ":root");
@@ -185,15 +198,17 @@ function acomodar(p: Pantalla, idioma: Idioma, momento: string, escrito: string)
   const boca = estiloEn(DEL_AMBIENTE, p, ".norma .boca");
   const menton = medida(`var(--fondo-y) + (${boca["--y"]} + 1.8 * ${boca["--h"]}) * var(--punto)`, p, fondo);
 
-  const campo = estilo(p, ".campo::after");
+  // El texto de atrás da el alto del renglón entero, y el campo se estira hasta ahí si su tope lo deja.
   const entran = dentro - 120 - 2 * (2 + 10);
   const renglon = letra * 1.25;
-  const necesita = renglonesDe(escrito, letra, entran - 6) * renglon + 14;
-  const minimo = mide(campo["min-height"]!);
-  const lugar = `${Math.round(arribaDelDialogo(minimo) - menton + minimo)}px`;
-  const tope = mide(campo["max-height"]!, { "--lugar": lugar });
-  const alto = Math.max(minimo, Math.min(tope, necesita));
-  return { alto, minimo, renglones: (alto - 14) / renglon, seLeeEntero: necesita <= alto, arriba: arribaDelDialogo(alto), conUno: arribaDelDialogo(minimo), menton };
+  const aire = alrededorDe(p, ".campo::after");
+  const necesita = renglonesDe(escrito, letra, entran - 6) * renglon + aire;
+  const minimo = altoDe(p, ".campo::after", renglon + aire);
+  const lugar = { "--lugar": `${Math.round(arribaDelDialogo(minimo) - menton + minimo)}px` };
+  const alto = altoDe(p, ".campo::after", necesita, lugar);
+  const campo = altoDe(p, ".campo textarea", alto, lugar);
+  const boton = altoDe(p, ".enviar", 0);
+  return { alto, minimo, campo, boton, renglones: (alto - aire) / renglon, seLeeEntero: necesita <= alto, arriba: arribaDelDialogo(alto), conUno: arribaDelDialogo(minimo), menton };
 }
 
 const LARGO = "Estábamos tironeando con Bruno porque no me dejaba apoyar la hoja, entonces después de que nos pusimos de acuerdo y me dejó lugar, él golpeó la mesa y se cayó el acrílico.";
@@ -207,6 +222,32 @@ const IDIOMAS = ["es", "en"] as const;
 const enCadaMomento = (hacer: (idioma: Idioma, momento: string) => void) => {
   for (const idioma of IDIOMAS) for (const momento of Object.keys(MOMENTOS)) hacer(idioma, momento);
 };
+
+describe("en el renglón, con los botones", () => {
+  const TODAS = [...COMPUTADORAS_Y_TABLETAS, ...PARADOS, [390, 675], [320, 568], [667, 375], [844, 390], [932, 430]] as const;
+  it.each(TODAS)("en %i x %i, vacío o con poco mide lo mismo que ellos, y cuando crece el piso sigue siendo el mismo", (ancho, alto) => {
+    // La pregunta más larga, que deja el menor lugar, y la más corta.
+    for (const momento of ["inicio", "confirmar"]) {
+      const con = (texto: string) => acomodar(pantalla(ancho, alto), "es", momento, texto);
+      for (const poco of ["", "no fui yo"]) {
+        const { boton, ...quedo } = con(poco);
+        expect(quedo, `${momento}, "${poco}"`).toMatchObject({ alto: boton, campo: boton });
+      }
+      // Los botones se apoyan en el piso del renglón. Si el campo mide menos que el renglón, queda en el aire.
+      const mucho = con(EL_MAS_LARGO);
+      expect(mucho.campo, momento).toBeCloseTo(mucho.alto, 5);
+      expect(mucho.alto, momento).toBeGreaterThan(mucho.boton);
+    }
+    expect(estilo(pantalla(ancho, alto), ".escribir")["align-items"]).toBe("end");
+  });
+
+  it("con un renglón, el texto queda justo en el medio", () => {
+    for (const [ancho, alto] of TODAS) {
+      const p = pantalla(ancho, alto);
+      expect(alrededorDe(p, ".campo textarea") + 1.25 * medida("var(--letra)", p), `${ancho}`).toBeCloseTo(altoDe(p, ".enviar", 0), 5);
+    }
+  });
+});
 
 describe("hasta dónde crece", () => {
   it.each(COMPUTADORAS_Y_TABLETAS)("en %i x %i, un mensaje largo se lee entero y nada toca la cara de Norma", (ancho, alto) => {
