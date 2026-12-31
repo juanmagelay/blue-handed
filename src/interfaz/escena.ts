@@ -42,6 +42,8 @@ export interface Escena {
   reaccionar(reaccion: Reaccion | null): void;
   // Norma abre las libretas que correspondan y se ve cómo salió.
   terminar(titulo: string, final: Final): void;
+  // A qué altura de la pantalla termina la cara de Norma, en puntos.
+  menton(): number;
 }
 
 // Todo lo que está por encima del diálogo.
@@ -53,11 +55,12 @@ export function crearEscena(): Escena {
   let mesa = crear("div");
   // La cara y las manos van aparte, porque se mueven. La cara cuenta lo mismo que los indicadores,
   // y la lapicera y la mano se cuentan también en texto.
+  const boca = crear("span", { class: "boca" });
   const norma = crear(
     "div",
     { class: "norma", "aria-hidden": "true" },
     crear("span", { class: "ojos" }),
-    crear("span", { class: "boca" }),
+    boca,
     crear("span", { class: "lapicera" }),
   );
   // Bruno espera del otro lado de la puerta.
@@ -198,8 +201,16 @@ export function crearEscena(): Escena {
       acomodarManos({ destapada: Boolean(final.libretas.juli || final.libretas.bruno), conMano: false });
       poner(escritorioFinal(final));
     },
+
+    menton() {
+      const { bottom, height } = boca.getBoundingClientRect();
+      return bottom + height * DE_LA_BOCA_AL_MENTON;
+    },
   };
 }
+
+// Cuántas veces entra la boca entre ella y el mentón, en los dos dibujos.
+const DE_LA_BOCA_AL_MENTON = 0.8;
 
 const MANOS: Record<GestoDeManos, { destapada?: boolean; conMano?: boolean }> = {
   destapa: { destapada: true },

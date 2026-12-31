@@ -2,7 +2,7 @@ import { LARGO_MENSAJE, SEGUNDOS_DE_VOZ, type FallaDeNorma } from "../../red/tip
 
 export const inicio = {
   titulo: "Manos en la masa",
-  bajada: "Es la hora de plástica y tienen que hacer un trabajo con acrílico.",
+  bajada: "Comienza la hora de plástica. Vos sos Juli y te sentás con Bruno.",
   // Se lee antes de empezar. Lo breve está siempre a la vista, y lo demás se despliega con "mas".
   breve: "Norma es una IA. No le digas tu nombre.",
   mas: "Más sobre la IA",
@@ -116,5 +116,7 @@ export const escritorio = {
 
 export const final = {
   denuevo: "Volver a jugar",
+  // A la primera pantalla, para ver de nuevo la cinemática o cambiar de idioma.
+  menu: "Ir al menú",
   alInicio: "Volver al inicio",
 };

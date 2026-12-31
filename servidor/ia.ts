@@ -1,5 +1,4 @@
 import type { Idioma } from "../src/red/tipos";
-import type { Tema } from "../src/reglas/tipos";
 
 export interface Mensaje {
   role: "system" | "user" | "assistant";
@@ -13,8 +12,6 @@ export interface TurnoDeNorma {
   idioma: Idioma;
   // Lo último que dijo Juli, sin instrucciones.
   mensaje: string;
-  // Lo que Norma todavía puede preguntar, en orden.
-  temas: Tema[];
 }
 
 // Devuelve el texto del modelo tal como vino. Quien la llama lo valida.

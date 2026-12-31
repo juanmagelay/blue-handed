@@ -73,6 +73,14 @@ describe.each(DOS)("el aviso de la IA, en %s", (idioma) => {
   });
 });
 
+describe("el texto de la primera pantalla", () => {
+  it("dice quién es quien juega: la cinemática no tiene texto", () => {
+    expect(TEXTOS.es.interfaz.inicio.bajada).toBe("Comienza la hora de plástica. Vos sos Juli y te sentás con Bruno.");
+    // Es el mismo que lee primero quien saltea la cinemática.
+    for (const idioma of DOS) expect(TEXTOS[idioma].interfaz.inicio.bajada).toBe(TEXTOS[idioma].charla.paraJugar.textos[0]);
+  });
+});
+
 describe("cómo se despliega", () => {
   it("hacia arriba, con una flecha que da vuelta", () => {
     expect(css).toMatch(/\.entero \{[^}]*order: -1;/);

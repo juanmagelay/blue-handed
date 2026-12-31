@@ -1,5 +1,4 @@
-import { contextoDe, porAdelantarse, temasPendientes } from "../src/reglas/partida";
-import type { Lector, Lectura, Partida, Tema } from "../src/reglas/tipos";
+import type { Lectura, Partida, Tema } from "../src/reglas/tipos";
 import type { Mensaje } from "./ia";
 import { escribirRespuesta } from "./respuesta";
 
@@ -14,12 +13,10 @@ type Escena =
 // Lo que se le dice al modelo en un idioma. El contenido no está en este repositorio: se agrega al armar el juego.
 export interface Instrucciones {
   prompt: string;
-  temas: Record<Tema, string>;
+  // Lo último que le preguntó Norma, en los momentos que tienen una frase fija.
   escenas: Record<Escena, string>;
-  // Se completan con el tema que toca.
-  preguntar: string;
-  preguntarOtro: string;
-  noPreguntar: string;
+  // Lo mismo, en los demás. Se completa con la pregunta del juego.
+  preguntaste: string;
   soloReaccionar: string;
 }
 
@@ -31,52 +28,30 @@ export interface Recuerdo {
   lectura: Lectura;
 }
 
-// Lo que Norma todavía puede preguntar. Vacío si le toca solo reaccionar, porque después suena el timbre.
-export const temasPara = (partida: Partida, mensaje: string, lector: Lector): Tema[] =>
-  partida.fase === "charla" &&
-  partida.respuestas < partida.limite - 1 &&
-  !(porAdelantarse(partida) && lector.noExplica(mensaje, contextoDe(partida)))
-    ? temasPendientes(partida)
-    : [];
-
-export function escenaDe(partida: Partida): Escena | null {
-  if (partida.confirmando) return "confirmar";
-  if (partida.fase === "ultima") return partida.seCulpo ? "no_coincide" : "ultima_pregunta";
-  if (partida.oportunidad === "abierta") return "ultima_oportunidad";
-  if (partida.tema === "inicio") return partida.respuestas === 0 ? "apertura" : "entonces_quien";
-  return null;
+// La pregunta la puso el juego, y el modelo tiene que saber cuál fue para entender si Juli la contestó.
+function loQueLePregunto({ confirmando, fase, seCulpo, oportunidad, tema, respuestas }: Partida, textos: Instrucciones, preguntas: Record<Tema, string>): string {
+  const { escenas } = textos;
+  if (confirmando) return escenas.confirmar;
+  if (fase === "ultima") return seCulpo ? escenas.no_coincide : escenas.ultima_pregunta;
+  if (oportunidad === "abierta") return escenas.ultima_oportunidad;
+  if (tema === "inicio") return respuestas === 0 ? escenas.apertura : escenas.entonces_quien;
+  return textos.preguntaste.replace("{pregunta}", preguntas[tema]);
 }
-
-function situacion(partida: Partida, mensaje: string, textos: Instrucciones, lector: Lector): string {
-  const escena = escenaDe(partida);
-  const partes = escena ? [textos.escenas[escena]] : [];
-  if (partida.fase === "charla") {
-    const [tema, otro] = temasPara(partida, mensaje, lector);
-    if (!tema) partes.push(textos.soloReaccionar);
-    else {
-      partes.push(textos.preguntar.replace("{tema}", textos.temas[tema]));
-      partes.push(otro ? textos.preguntarOtro.replace("{tema}", textos.temas[otro]) : textos.noPreguntar);
-    }
-  }
-  return partes.join(" ");
-}
-
-const conSituacion = (partida: Partida, mensaje: string, textos: Instrucciones, lector: Lector) =>
-  `[${situacion(partida, mensaje, textos, lector)}]\n${mensaje}`;
 
 export function armarMensajes(
   textos: Instrucciones,
-  lector: Lector,
+  preguntas: Record<Tema, string>,
   recuerdos: readonly Recuerdo[],
   partida: Partida,
   mensaje: string,
 ): Mensaje[] {
+  const conSituacion = (antes: Partida, dicho: string) => `[${loQueLePregunto(antes, textos, preguntas)} ${textos.soloReaccionar}]\n${dicho}`;
   return [
     { role: "system", content: textos.prompt },
     ...recuerdos.flatMap((recuerdo): Mensaje[] => [
-      { role: "user", content: conSituacion(recuerdo.antes, recuerdo.mensaje, textos, lector) },
+      { role: "user", content: conSituacion(recuerdo.antes, recuerdo.mensaje) },
       { role: "assistant", content: escribirRespuesta(recuerdo.respuesta, recuerdo.lectura) },
     ]),
-    { role: "user", content: conSituacion(partida, mensaje, textos, lector) },
+    { role: "user", content: conSituacion(partida, mensaje) },
   ];
 }

@@ -24,7 +24,15 @@ export class Elemento extends Oyentes {
   readOnly = false;
   disabled = false;
   hidden = false;
-  style: Record<string, string> = {};
+  style = {
+    setProperty(this: Record<string, unknown>, nombre: string, valor: string) {
+      this[nombre] = valor;
+    },
+  } as { setProperty(nombre: string, valor: string): void } & Record<string, string>;
+  // Lo que mide y cuánto se desplazó, si a la prueba le importa.
+  offsetHeight = 0;
+  scrollTop = 0;
+  scrollIntoView = () => {};
   private atributos = new Map<string, string>();
   constructor(readonly etiqueta: string) {
     super();

@@ -33,7 +33,6 @@ export function lectorDe(idioma: Idioma): Lector {
   const esRiesgo = (mensaje: string) => es.esRiesgo(mensaje) || en.esRiesgo(mensaje);
   return {
     esRiesgo,
-    noExplica: (mensaje, contexto) => para(mensaje).noExplica(mensaje, contexto),
     corregir(clasificacion, mensaje, contexto) {
       const lectura = para(mensaje).corregir(clasificacion, mensaje, contexto);
       return esRiesgo(mensaje) ? { ...lectura, alerta: "riesgo" } : lectura;

@@ -111,7 +111,6 @@ export function crearLector(v: Vocabulario): Lector {
 
   return {
     esRiesgo: (mensaje) => v.esRiesgo(v.preparar(mensaje)),
-    noExplica: (mensaje, contexto) => explicaNada(sinSignos(v.preparar(mensaje)), contexto),
     corregir,
   };
 }

@@ -29,6 +29,10 @@
   --alto-chat: 120px;
   /* Lo que suman los avisos del micrófono, si se puede hablar. */
   --alto-avisos: 0px;
+  /* El campo con un renglón, que es también lo que miden los dos botones. Crece hasta donde llega la cara de Norma,
+     y nunca más que esto. El medio renglón de más muestra que el texto sigue. */
+  --alto-campo: max(44px, 1.25 * var(--letra) + 14px);
+  --renglones-del-campo: 5.5;
   --alto-idioma: max(44px, 1.25rem + 12px);
   /* De cuántos puntos de la pantalla es cada punto del logo. */
   --logo-veces: 2;
@@ -70,7 +74,7 @@ h1:focus {
 }
 
 button,
-input {
+textarea {
   margin: 0;
   padding: 0;
   border: 0;
@@ -700,10 +704,12 @@ main > * {
   font-size: 1rem;
 }
 
-/* El campo, enviar y el micrófono van siempre en el mismo renglón. Lo único que se achica es el campo. */
+/* El campo, enviar y el micrófono van siempre uno al lado del otro. Lo único que cambia de tamaño es el campo:
+   se achica a lo ancho y crece para arriba. Los botones quedan quietos, abajo. */
 .escribir {
   position: relative;
   display: flex;
+  align-items: end;
   gap: 8px;
 }
 
@@ -734,30 +740,67 @@ main > * {
   opacity: 0.55;
 }
 
-.escribir input {
+.campo {
   flex: 1;
   min-width: 0;
   width: 24rem;
-  min-height: 44px;
-  padding: 4px 10px;
-  border: 2px solid var(--tinta);
-  background: #fff;
-  caret-color: var(--azul);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
 }
 
-.escribir input::placeholder {
+/* El mismo texto que el campo, en el mismo lugar y escondido. Da el alto sin medir nada. */
+.campo::after {
+  content: attr(data-texto) " ";
+  overflow: hidden;
+  visibility: hidden;
+}
+
+.campo::after,
+.campo textarea {
+  grid-area: 1 / 1;
+  min-height: var(--alto-campo);
+  max-height: clamp(2.5 * 1.25 * var(--letra) + 14px, var(--lugar, 100vh), var(--renglones-del-campo) * 1.25 * var(--letra) + 14px);
+  padding: 5px 10px;
+  border: 2px solid var(--tinta);
+  overflow-wrap: break-word;
+  white-space: pre-wrap;
+}
+
+/* En el iPhone el texto de un campo tiene un poco menos de lugar. Con esto, si se corre un renglón, sobra y no falta. */
+.campo::after {
+  padding-right: 16px;
+}
+
+.campo textarea {
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  background: #fff;
+  caret-color: var(--azul);
+  resize: none;
+}
+
+.campo textarea::placeholder {
   color: #6b6357;
   opacity: 1;
 }
 
-.escribir input:placeholder-shown {
-  text-overflow: ellipsis;
+.campo textarea:placeholder-shown {
+  overflow: hidden;
+}
+
+/* Lo que ya se mandó no hace falta leerlo entero: el campo vuelve a un renglón. */
+.en-espera .campo::after {
+  content: " ";
+}
+
+.en-espera .campo textarea {
+  overflow: hidden;
 }
 
 .enviar,
 .microfono {
   flex: 0 0 52px;
-  min-height: 44px;
+  min-height: var(--alto-campo);
   background: url("./dibujos/enviar.svg") center / 28px 26px no-repeat var(--dorado);
 }
 
@@ -779,7 +822,7 @@ main > * {
 }
 
 /* Mientras escucha o pasa la voz a texto, no se puede escribir ni enviar. */
-.respuestas:not(.en-espera) .escribir :is(input:read-only, .enviar:disabled) {
+.respuestas:not(.en-espera) .escribir :is(textarea:read-only, .enviar:disabled) {
   opacity: 0.55;
 }
 
@@ -798,9 +841,12 @@ main > * {
   visibility: visible;
 }
 
-/* Un botón sin caja alrededor. */
+/* Uno o dos botones sin caja alrededor. */
 .solo {
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
 }
 
 .principal {
@@ -808,6 +854,10 @@ main > * {
   min-height: 44px;
   padding: 4px 24px;
   background: var(--dorado);
+}
+
+.segundo {
+  background: var(--dorado-claro);
 }
 
 /* Lo que hay que saber antes de "Empezar". A la vista va un renglón, y lo demás se despliega hacia arriba. */
@@ -923,7 +973,7 @@ main > * {
   box-shadow: 0 0 0 6px var(--papel);
 }
 
-.escribir input:focus {
+.campo textarea:focus {
   border-color: var(--azul);
   outline: 1px solid var(--azul);
 }
@@ -960,6 +1010,8 @@ main > * {
     --margen: 10px;
     --renglones: 4;
     --alto-chat: 214px;
+    /* Es más angosto, así que lo mismo ocupa más renglones. */
+    --renglones-del-campo: 7.5;
     scroll-padding-top: 60px;
   }
 
@@ -1011,6 +1063,11 @@ main > * {
     padding-inline: 10px;
   }
 
+  /* Los dos botones del final entran en el mismo renglón. */
+  .solo .principal {
+    padding-inline: 14px;
+  }
+
   /* En los más angostos, el aviso más largo ocupa dos renglones. */
   :root:has(.con-voz) {
     --alto-avisos: calc(2.5rem + 8px);
@@ -1047,6 +1104,10 @@ main > * {
   .escena[data-lugar="pasillo"] ~ .charla {
     order: -1;
     margin-top: 8px;
+  }
+
+  :root {
+    --renglones-del-campo: 2.5;
   }
 }
 
@@ -1127,7 +1188,6 @@ main > * {
     top: 76px;
   }
 
-  .escribir input,
   .principal {
     min-height: 54px;
   }

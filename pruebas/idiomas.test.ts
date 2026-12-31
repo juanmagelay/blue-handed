@@ -43,8 +43,8 @@ describe("quien escribe en el otro idioma no pierde por eso", () => {
   it("acusar y no explicar valen lo mismo", () => {
     for (const juega of DOS) {
       for (const mensaje of ["it was bruno", "fue bruno"]) expect(leer(juega, mensaje).sobreBruno, `${juega}: ${mensaje}`).toBe("lo_culpa");
-      for (const mensaje of ["I don't know", "no sé"]) expect(lectorDe(juega).noExplica(mensaje, CONTEXTO), `${juega}: ${mensaje}`).toBe(true);
-      for (const mensaje of ["I lifted it by the edges", "la levanté por los bordes"]) expect(lectorDe(juega).noExplica(mensaje, CONTEXTO), `${juega}: ${mensaje}`).toBe(false);
+      for (const mensaje of ["I don't know", "no sé"]) expect(leer(juega, mensaje).evade, `${juega}: ${mensaje}`).toBe(true);
+      for (const mensaje of ["I lifted it by the edges", "la levanté por los bordes"]) expect(leer(juega, mensaje).evade, `${juega}: ${mensaje}`).toBe(false);
     }
   });
 
@@ -63,11 +63,8 @@ describe("quien escribe en el otro idioma no pierde por eso", () => {
 
 const armar = (idioma: Idioma): Instrucciones => ({
   prompt: `Prueba en ${idioma}.`,
-  temas: { manos: "manos", huellas: "huellas", pelea: "pelea", frasco: "frasco" },
   escenas: { apertura: "Empieza.", confirmar: "Confirmar.", ultima_oportunidad: "Oportunidad.", entonces_quien: "Entonces.", ultima_pregunta: "Timbre.", no_coincide: "No coincide." },
-  preguntar: `${idioma}: {tema}.`,
-  preguntarOtro: "O {tema}.",
-  noPreguntar: "O nada.",
+  preguntaste: `${idioma}: {pregunta}`,
   soloReaccionar: "Solo.",
 });
 const instrucciones = { es: armar("es"), en: armar("en") };
@@ -97,9 +94,10 @@ describe("el idioma es un dato más del pedido", () => {
   it("si no viene, es español: puede quedar abierta una página vieja", async () => {
     const vistos: TurnoDeNorma[] = [];
     const ia = async (turno: TurnoDeNorma) => (vistos.push(turno), escribirRespuesta("Ajá.", LECTURA_VACIA));
-    for (const cuerpo of [{}, { idioma: "es" }, { idioma: "en" }]) await preguntar(cuerpo, { ia });
+    const turnos = [{ sugerida: "inicio_yo_no_fui" }];
+    for (const cuerpo of [{ turnos }, { idioma: "es", turnos }, { idioma: "en", turnos }]) await preguntar(cuerpo, { ia });
     expect(vistos.map(({ idioma, mensajes }) => [idioma, mensajes[0]!.content])).toEqual([["es", "Prueba en es."], ["es", "Prueba en es."], ["en", "Prueba en en."]]);
-    expect(vistos[2]!.mensajes.at(-1)!.content).toContain("en: manos.");
+    expect(vistos[2]!.mensajes.at(-1)!.content).toContain("en: So why are your hands blue?");
     expect(JSON.stringify(vistos[2]!.mensajes)).not.toMatch(/libreta|hoja|acrílico|Juli:/);
   });
 

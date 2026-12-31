@@ -5,7 +5,7 @@ import { crear } from "./crear";
 import { grabar, type Grabacion } from "./microfono";
 import { crearOnda } from "./onda";
 
-// El renglón donde se contesta: el campo, enviar y, si se puede hablar, el micrófono.
+// Donde se contesta: el campo, enviar y, si se puede hablar, el micrófono.
 // Lo que se dice queda escrito en el campo. Nunca se manda solo: quien juega lo lee antes.
 
 export type Oir = (audio: Blob, corte: AbortSignal) => Promise<RespuestaDeVoz | { falla: FallaDeVoz }>;
@@ -13,12 +13,16 @@ export type Oir = (audio: Blob, corte: AbortSignal) => Promise<RespuestaDeVoz | 
 export interface Campo {
   // El renglón y, con micrófono, los avisos que van debajo.
   elementos: HTMLElement[];
-  entrada: HTMLInputElement;
+  entrada: HTMLTextAreaElement;
+  // Le da al campo el alto de lo que tiene escrito. Hay que llamarla cuando ya está en la pantalla.
+  acomodar(): void;
   // Si se contesta de otra manera, lo que se estaba grabando no cuenta.
   dejarDeOir(): void;
 }
 
 export interface AlContestar {
+  // Cuántos puntos puede subir el diálogo sin tapar la cara de Norma. Si ya la tapa, da menos de cero.
+  lugar(): number;
   enviar(mensaje: string): void;
   // Antes de abrir el micrófono.
   hablar(): void;
@@ -51,8 +55,8 @@ const DIBUJOS: Record<Aviso, Dibujo> = {
 const ESPERA = 20_000;
 
 export function crearCampo(borrador: string, oir: Oir | null, al: AlContestar): Campo {
-  const entrada = crear("input", {
-    type: "text",
+  const entrada = crear("textarea", {
+    rows: "1",
     name: "mensaje",
     maxlength: String(LARGO_MENSAJE),
     autocomplete: "off",
@@ -61,22 +65,46 @@ export function crearCampo(borrador: string, oir: Oir | null, al: AlContestar): 
     "aria-label": interfaz.dialogo.escribir,
   });
   entrada.value = borrador;
+  // Atrás del campo va el mismo texto, escondido: es lo que le da el alto. Los estilos dicen hasta dónde crece,
+  // y después el texto se desplaza adentro. Mientras Norma piensa, vuelve a un renglón.
+  const marco = crear("div", { class: "campo", "data-texto": borrador }, entrada);
+  const acomodar = () => {
+    marco.setAttribute("data-texto", entrada.value);
+    marco.style.setProperty("--lugar", `${Math.round(marco.offsetHeight + al.lugar())}px`);
+  };
   const enviar = crear("button", { type: "submit", class: "enviar", "aria-label": interfaz.dialogo.enviar });
-  const microfono = oir && crearMicrofono(oir, entrada, enviar, al);
-  const renglon = crear("form", { class: "escribir" }, entrada, enviar, microfono?.boton ?? null, microfono?.onda ?? null);
+  const microfono = oir && crearMicrofono(oir, entrada, acomodar, enviar, al);
+  const renglon = crear("form", { class: "escribir" }, marco, enviar, microfono?.boton ?? null, microfono?.onda ?? null);
+  const mandar = () => {
+    const mensaje = entrada.value.trim();
+    if (!mensaje || microfono?.ocupado()) return;
+    // Con un solo renglón a la vista, que sea el primero.
+    entrada.scrollTop = 0;
+    al.enviar(mensaje);
+  };
   renglon.addEventListener("submit", (evento) => {
     evento.preventDefault();
-    const mensaje = entrada.value.trim();
-    if (mensaje && !microfono?.ocupado()) al.enviar(mensaje);
+    mandar();
+  });
+  // Enter manda, no baja de renglón. Se mira qué iba a escribir y no la tecla: hay teclados que usan Enter para elegir una palabra.
+  entrada.addEventListener("beforeinput", (evento) => {
+    if (evento.inputType !== "insertLineBreak" && evento.inputType !== "insertParagraph") return;
+    evento.preventDefault();
+    mandar();
+  });
+  entrada.addEventListener("input", () => {
+    // Lo que se pega puede traer varios renglones.
+    if (/[\r\n]/.test(entrada.value)) entrada.value = entrada.value.replace(/\s*[\r\n]+\s*/g, " ");
+    acomodar();
   });
   // Dejar apretado Enter no prende y apaga el micrófono, ni manda lo que recién se escribió solo.
   renglon.addEventListener("keydown", (evento) => {
     if (evento.repeat && evento.key === "Enter") evento.preventDefault();
   });
-  return { elementos: [renglon, ...(microfono?.avisos ?? [])], entrada, dejarDeOir: () => microfono?.dejar() };
+  return { elementos: [renglon, ...(microfono?.avisos ?? [])], entrada, acomodar, dejarDeOir: () => microfono?.dejar() };
 }
 
-function crearMicrofono(oir: Oir, entrada: HTMLInputElement, enviar: HTMLButtonElement, al: AlContestar) {
+function crearMicrofono(oir: Oir, entrada: HTMLTextAreaElement, acomodar: () => void, enviar: HTMLButtonElement, al: AlContestar) {
   const { hablar, terminar, avisos, quedo } = interfaz.voz;
   const boton = crear("button", { type: "button", class: "microfono", "aria-describedby": "aviso-de-voz" });
   // Todos los avisos ocupan el mismo lugar y se ve uno solo: nada se mueve cuando cambian.
@@ -157,9 +185,13 @@ function crearMicrofono(oir: Oir, entrada: HTMLInputElement, enviar: HTMLButtonE
   const escribir = ({ texto, cortado }: RespuestaDeVoz) => {
     const junto = recortar([entrada.value.trim(), texto].filter(Boolean).join(" "));
     entrada.value = junto.texto;
+    acomodar();
     terminarCon(cortado || junto.cortado ? "cortado" : "leelo", quedo(junto.texto));
     // En un celular se abriría el teclado y taparía lo demás.
     if (window.matchMedia("(pointer: fine)").matches) entrada.focus({ preventScroll: true });
+    // Para leerlo desde el principio, y con los avisos y los botones a la vista.
+    entrada.scrollTop = 0;
+    vistos.scrollIntoView({ block: "nearest" });
   };
 
   boton.addEventListener("click", () => {

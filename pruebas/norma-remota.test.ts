@@ -9,7 +9,7 @@ import { crearContador } from "./contador-de-mentira";
 afterEach(() => void vi.restoreAllMocks());
 
 const DIRECCION = "https://puente.prueba/clave/norma";
-const DICE = JSON.stringify({ respuesta: "¿Y esas manos azules?", pistas: ["huellas"], sobre_bruno: "nada", se_culpa: false, niega_discusion: false, evade: false, insulto: "nadie", alerta: "ninguna" });
+const DICE = JSON.stringify({ respuesta: "Con cuidado, entonces.", pistas: ["huellas"], sobre_bruno: "nada", se_culpa: false, niega_discusion: false, evade: false, insulto: "nadie", alerta: "ninguna" });
 const salida = (texto = DICE, usage: object | undefined = { prompt_tokens: 1200, completion_tokens: 80 }) => ({ salida: { choices: [{ message: { content: texto } }], usage } });
 const contestar = (...cuerpos: unknown[]) => {
   let vez = 0;
@@ -17,11 +17,8 @@ const contestar = (...cuerpos: unknown[]) => {
 };
 const deNorma = {
   prompt: "Sos Norma.",
-  temas: { inicio: "a", manos: "b", huellas: "c", pelea: "d", frasco: "e" },
   escenas: { apertura: "f", confirmar: "g", ultima_oportunidad: "h", entonces_quien: "i", ultima_pregunta: "j", no_coincide: "k" },
-  preguntar: "{tema}",
-  preguntarOtro: "{tema}",
-  noPreguntar: "l",
+  preguntaste: "{pregunta}",
   soloReaccionar: "m",
 };
 const instrucciones = { es: deNorma, en: deNorma } as unknown as Parameters<typeof atender>[1]["instrucciones"];
@@ -38,7 +35,7 @@ const preguntar = async (caja = crearContador()) => {
 describe("Norma con el modelo de verdad", () => {
   it("manda solo la charla que armó el servidor, y lee lo que contesta como siempre", async () => {
     const fue = contestar(salida());
-    expect(await preguntar()).toMatchObject({ respuesta: "¿Y esas manos azules?", lectura: { pistas: ["huellas"] } });
+    expect(await preguntar()).toMatchObject({ respuesta: "Con cuidado, entonces. ¿Y por qué tenés las manos azules?", lectura: { pistas: ["huellas"] } });
     expect(fue).toHaveBeenCalledOnce();
     const [direccion, pedido] = fue.mock.calls[0]!;
     expect(direccion).toBe(DIRECCION);
@@ -54,7 +51,7 @@ describe("Norma con el modelo de verdad", () => {
     const caja = crearContador();
     const corregir = vi.spyOn(caja.contador, "corregir");
     contestar(salida("esto no es lo que se pidió"), salida());
-    expect(await preguntar(caja)).toMatchObject({ respuesta: "¿Y esas manos azules?" });
+    expect(await preguntar(caja)).toMatchObject({ respuesta: "Con cuidado, entonces. ¿Y por qué tenés las manos azules?" });
     const una = (1200 * 9091 + 80 * 27273) / 1e6;
     expect(corregir).toHaveBeenCalledOnce();
     expect(corregir.mock.calls[0]![3]).toBeCloseTo(una * 2, 5);

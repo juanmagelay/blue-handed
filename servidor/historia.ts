@@ -18,14 +18,13 @@ export interface Sellado {
 // Cada sello depende de todo lo que pasó antes, y del idioma: uno firmado en español no sirve en una partida en inglés.
 export const contextoDelSello = ({ idioma, bruno, turnos }: PartidaJugada) => JSON.stringify([idioma, bruno, turnos]);
 
-// Lo que Norma terminó diciendo en un turno: su reacción o las frases fijas del juego.
-function loQueDijo(charla: Textos["charla"], sucesos: readonly Suceso[], reaccion: string, conPregunta: boolean): string {
+// Lo que Norma dijo en un turno: su reacción o las frases fijas del juego. Lo que preguntó después va en la situación
+// del turno que sigue: así el modelo ve que a él le toca solo reaccionar.
+function loQueDijo(charla: Textos["charla"], sucesos: readonly Suceso[], reaccion: string): string {
   return sucesos
     .flatMap((suceso) => {
       if (suceso.tipo === "norma") return [charla.frasesDeNorma[suceso.frase]];
-      if (suceso.tipo !== "reaccion") return [];
-      if (conPregunta) return suceso.pregunta ? [reaccion, charla.preguntas[suceso.pregunta]] : [reaccion];
-      return [suceso.pregunta ? reaccion : sinPreguntas(reaccion)];
+      return suceso.tipo === "reaccion" ? [sinPreguntas(reaccion) || reaccion] : [];
     })
     .filter(Boolean)
     .join(" ");
@@ -56,7 +55,7 @@ export async function rehacer(
     recuerdos.push({
       antes: partida,
       mensaje: dicho.mensaje,
-      respuesta: loQueDijo(charla, sucesos, dicho.respuesta, "sugerida" in turno),
+      respuesta: loQueDijo(charla, sucesos, dicho.respuesta),
       lectura: dicho.lectura,
     });
     partida = nueva;

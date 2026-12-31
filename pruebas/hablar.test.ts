@@ -39,7 +39,7 @@ beforeEach(async () => {
   musica.start(reloj.ahora);
   respuesta = { texto: "No fui yo.", cortado: false };
   oir = vi.fn<Oir>(async () => respuesta);
-  al = { enviar: vi.fn(), hablar: vi.fn(), sinIa: vi.fn() };
+  al = { enviar: vi.fn(), hablar: vi.fn(), sinIa: vi.fn(), lugar: vi.fn(() => 100) };
 });
 
 afterEach(() => {
@@ -58,12 +58,14 @@ const suena = () => loQueSeOye(reloj.ahora + 0.5) > 0.5;
 function crearCampo(borrador = "", con: Oir | null = oir) {
   const campo = armar(borrador, con, al);
   const [renglon, estado, dicho] = campo.elementos as unknown as [Elemento, Elemento, Elemento];
-  const [entrada, enviar, boton, onda] = renglon.hijos as [Elemento, Elemento, Elemento, Elemento];
+  const [marco, enviar, boton, onda] = renglon.hijos as [Elemento, Elemento, Elemento, Elemento];
+  const [entrada] = marco.hijos as [Elemento];
   return {
     campo,
     renglon,
     estado,
     dicho,
+    marco,
     entrada,
     enviar,
     boton,
@@ -93,10 +95,13 @@ describe("contestar hablando", () => {
     oir.mockImplementation(() => new Promise((listo) => (contestar = listo)));
     await p.tocar();
     expect([p.dibujo(), p.seLee()]).toEqual(["pasando", [avisos.pasando]]);
+    p.entrada.scrollTop = 99;
     contestar({ texto: "No fui yo.", cortado: false });
     await calma();
     expect([p.dibujo(), p.seLee()]).toEqual(["listo", [avisos.leelo]]);
     expect(p.entrada.value).toBe("No fui yo.");
+    // El campo crece para que se pueda leer entero, desde el principio.
+    expect([p.marco.getAttribute("data-texto"), p.entrada.scrollTop]).toEqual(["No fui yo.", 0]);
     expect(al.enviar).not.toHaveBeenCalled();
     // Recién se manda cuando quien juega quiere, y corregido.
     p.entrada.value = "Yo no fui.";

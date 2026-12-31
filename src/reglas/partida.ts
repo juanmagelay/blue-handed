@@ -51,10 +51,6 @@ export function contextoDe(partida: Partida): Contexto {
   };
 }
 
-// Otra respuesta que no explique nada y suena el timbre: Norma ya no pregunta por nada más.
-export const porAdelantarse = (partida: Partida): boolean =>
-  partida.fase === "charla" && partida.sinExplicar + 1 >= ADELANTA;
-
 const noExplicaNada = ({ evade, sobreBruno, pistas, seCulpa, niegaDiscusion }: Lectura) =>
   evade && sobreBruno === "nada" && !pistas.length && !seCulpa && !niegaDiscusion;
 

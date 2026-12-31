@@ -1,6 +1,5 @@
 import type { Idioma } from "../src/red/tipos";
-import type { Clasificacion, Tema } from "../src/reglas/tipos";
-import { TEXTOS } from "../src/textos/todos";
+import type { Clasificacion } from "../src/reglas/tipos";
 import { SinCupo, type IA } from "./ia";
 import { escribirRespuesta } from "./respuesta";
 
@@ -47,16 +46,14 @@ const ENTIENDE: Record<Idioma, { frases: Entiende; nada: string }> = {
   en: { frases: EN_INGLES, nada: "Mm-hmm." },
 };
 
-export const iaSimulada: IA = async ({ idioma, mensaje, temas }, gastar) => {
+export const iaSimulada: IA = async ({ idioma, mensaje }, gastar) => {
   gastar(0);
   // Para probar a mano qué pasa cuando algo falla.
   if (mensaje === "sin cupo") throw new SinCupo();
   if (mensaje === "ilegible") return "esto no es lo que se pidió";
 
   const [, entendio, reaccion] = ENTIENDE[idioma].frases.find(([busca]) => busca.test(mensaje)) ?? [null, {}, ""];
-  const yaLoDijo: readonly Tema[] = entendio.pistas?.filter((pista) => pista !== "ocupada") ?? [];
-  const tema = temas.slice(0, 2).find((candidato) => !yaLoDijo.includes(candidato));
-  return escribirRespuesta([reaccion, tema && TEXTOS[idioma].charla.preguntas[tema]].filter(Boolean).join(" ") || ENTIENDE[idioma].nada, {
+  return escribirRespuesta(reaccion || ENTIENDE[idioma].nada, {
     pistas: [],
     sobreBruno: "nada",
     seCulpa: false,

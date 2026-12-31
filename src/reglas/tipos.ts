@@ -53,8 +53,6 @@ export interface Contexto {
 // Lo que un idioma tiene que saber hacer para que el juego lea los mensajes.
 export interface Lector {
   esRiesgo(mensaje: string): boolean;
-  // Si es seguro que no explica nada, sin preguntarle a la IA.
-  noExplica(mensaje: string, contexto: Contexto): boolean;
   corregir(clasificacion: Clasificacion, mensaje: string, contexto: Contexto): Lectura;
 }
 

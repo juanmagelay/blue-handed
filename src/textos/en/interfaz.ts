@@ -2,7 +2,7 @@ import { LARGO_MENSAJE, SEGUNDOS_DE_VOZ, type FallaDeNorma } from "../../red/tip
 
 export const inicio = {
   titulo: "Blue-handed",
-  bajada: "It's art class, and you have to make a project with acrylic paint.",
+  bajada: "Art class begins. You are Juli, and you sit down with Bruno.",
   breve: "Norma is an AI. Don't tell her your name.",
   mas: "More about the AI",
   aviso:
@@ -100,5 +100,6 @@ export const escritorio = {
 
 export const final = {
   denuevo: "Play again",
+  menu: "Go to the menu",
   alInicio: "Back to the start",
 };

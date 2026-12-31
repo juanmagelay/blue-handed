@@ -5,20 +5,19 @@ import { iaSimulada } from "../servidor/ia-simulada";
 import type { Instrucciones } from "../servidor/instrucciones";
 import { atender, type Entorno } from "../servidor/norma";
 import { PESO_DE_PARTIDA } from "../servidor/pedido";
-import { conLaPreguntaQueToca, escribirRespuesta, leerRespuesta as leerEn } from "../servidor/respuesta";
+import { escribirRespuesta, leerRespuesta as leerEn, loQueDiceNorma } from "../servidor/respuesta";
 import { sellar } from "../servidor/sello";
 import { empezar, jugar } from "../src/reglas/partida";
 import { lecturaSugerida, sugeridas } from "../src/reglas/sugeridas";
-import { LECTURA_VACIA } from "../src/reglas/tipos";
+import { LECTURA_VACIA, type Lectura } from "../src/reglas/tipos";
 import { LARGO_MENSAJE, MAX_TURNOS, type RespuestaDeNorma } from "../src/red/tipos";
-import { PREGUNTA_POR, TEXTOS } from "../src/textos/todos";
+import { DESPRECIA, TEXTOS } from "../src/textos/todos";
 import { sinTope } from "./contador-de-mentira";
 
 const leerRespuesta = (texto: string) => leerEn(texto, "es");
 
 const enEspanol: Instrucciones = {
   prompt: "Sos una directora de prueba.",
-  temas: { manos: "las manos", huellas: "la hoja", pelea: "la relación", frasco: "lo último" },
   escenas: {
     apertura: "Empieza.",
     confirmar: "Confirmá.",
@@ -27,14 +26,11 @@ const enEspanol: Instrucciones = {
     ultima_pregunta: "Timbre.",
     no_coincide: "No coincide.",
   },
-  preguntar: "Preguntá por {tema}.",
-  preguntarOtro: "O por {tema}.",
-  noPreguntar: "O nada.",
+  preguntaste: "Preguntaste: {pregunta}",
   soloReaccionar: "Solo reaccioná.",
 };
 const enIngles: Instrucciones = {
   prompt: "You are a test Principal.",
-  temas: { manos: "the hands", huellas: "the paper", pelea: "the friendship", frasco: "the last thing" },
   escenas: {
     apertura: "It starts.",
     confirmar: "Confirm.",
@@ -43,16 +39,14 @@ const enIngles: Instrucciones = {
     ultima_pregunta: "Bell.",
     no_coincide: "No match.",
   },
-  preguntar: "Ask about {tema}.",
-  preguntarOtro: "Or about {tema}.",
-  noPreguntar: "Or nothing.",
+  preguntaste: "You asked: {pregunta}",
   soloReaccionar: "Just react.",
 };
 const instrucciones = { es: enEspanol, en: enIngles };
 
 const dice = (respuesta: string, lectura = {}): string => escribirRespuesta(respuesta, { ...LECTURA_VACIA, ...lectura });
 const entorno = (cambios: Partial<Entorno> = {}): Entorno => ({
-  ia: async () => dice("Te escucho. ¿Por qué tenés las manos azules?"),
+  ia: async () => dice("Te escucho."),
   instrucciones,
   clave: "clave de prueba",
   permitir: async () => true,
@@ -77,7 +71,7 @@ describe("pedidos", () => {
     const { estado, datos } = await preguntar(inicio);
     expect(estado).toBe(200);
     expect(Object.keys(datos).sort()).toEqual(["lectura", "respuesta", "sello"]);
-    expect(datos.respuesta).toBe("Te escucho. ¿Por qué tenés las manos azules?");
+    expect(datos.respuesta).toBe("Te escucho. ¿Y por qué tenés las manos azules?");
   });
 
   it.each([
@@ -125,10 +119,13 @@ describe("lo que le llega al modelo", () => {
     expect(JSON.stringify(mensajes)).not.toContain("pirata");
   });
 
-  it("dice en qué punto está la charla y qué preguntar", async () => {
-    const { mensajes, temas } = await espiar(inicio);
-    expect(mensajes.at(-1)?.content).toBe("[Empieza. Preguntá por las manos. O por la hoja.]\nestaba con mi hoja");
-    expect(temas).toEqual(["manos", "huellas", "pelea", "frasco"]);
+  it("dice qué le acaba de preguntar Norma, y que solo tiene que reaccionar", async () => {
+    const llega = async (...turnos: string[]) => (await espiar({ ...inicio, turnos: turnos.map((sugerida) => ({ sugerida })) })).mensajes.at(-1)?.content.split("\n")[0];
+    expect(await llega()).toBe("[Empieza. Solo reaccioná.]");
+    // En los momentos con una frase fija va esa. En los demás, la misma pregunta que se vio en la pantalla.
+    expect(await llega("inicio_yo_no_fui")).toBe("[Preguntaste: ¿Y por qué tenés las manos azules? Solo reaccioná.]");
+    expect(await llega("inicio_yo_no_fui", "manos_frenar")).toBe("[Preguntaste: ¿Qué hiciste con la hoja de Bruno? Solo reaccioná.]");
+    expect(await llega("inicio_fue_bruno")).toBe("[Confirmá. Solo reaccioná.]");
   });
 
   it("quien juega no puede hacer pasar su mensaje por una instrucción", async () => {
@@ -144,8 +141,9 @@ describe("lo que le llega al modelo", () => {
     expect(mensajes.map((m) => m.role)).toEqual(["system", "user", "assistant", "user", "assistant", "user"]);
     expect(mensajes[1]?.content).toContain("Tenía las dos manos en mi hoja");
     expect(mensajes[3]?.content).toContain("frené la pintura");
-    // Con lo que Norma terminó preguntando, que no es lo que había puesto el modelo.
-    expect(mensajes[4]?.content).toContain("Te escucho. ¿Qué hiciste con la hoja de Bruno?");
+    // De Norma recuerda solo la reacción: la pregunta va en la situación del mensaje que la contesta.
+    expect(JSON.parse(mensajes[4]!.content).respuesta).toBe("Te escucho.");
+    expect(mensajes[5]?.content).toMatch(/^\[Preguntaste: ¿Qué hiciste con la hoja de Bruno\?/);
   });
 });
 
@@ -170,8 +168,8 @@ describe("sellos", () => {
 
 describe("cuando la IA falla", () => {
   it("si contesta algo ilegible, prueba una vez más", async () => {
-    const ia = vi.fn<IA>().mockResolvedValueOnce("cualquier cosa").mockResolvedValueOnce(dice("Ahora sí. ¿Y esas manos azules?"));
-    expect((await preguntar(inicio, { ia })).datos.respuesta).toBe("Ahora sí. ¿Y esas manos azules?");
+    const ia = vi.fn<IA>().mockResolvedValueOnce("cualquier cosa").mockResolvedValueOnce(dice("Ahora sí."));
+    expect((await preguntar(inicio, { ia })).datos.respuesta).toBe("Ahora sí. ¿Y por qué tenés las manos azules?");
   });
 
   it("si vuelve a fallar, avisa sin perder el turno", async () => {
@@ -238,52 +236,87 @@ describe("respuesta del modelo", () => {
   });
 });
 
-describe("Norma pregunta lo que toca", () => {
-  const alEmpezar = empezar("duda");
-  const con = (respuesta: string, lectura = {}, idioma: "es" | "en" = "es", partida = alEmpezar) =>
-    conLaPreguntaQueToca(respuesta, partida, { ...LECTURA_VACIA, ...lectura }, idioma);
+const decir = (respuesta: string, lectura: Partial<Lectura> = {}, idioma: "es" | "en" = "es", partida = empezar("duda")) =>
+  loQueDiceNorma(respuesta, partida, { ...LECTURA_VACIA, ...lectura }, idioma);
 
-  it.each([
-    ["Las hojas no destiñen. ¿Por qué tenés las manos azules?", {}],
-    ["Entonces, ¿cómo se te mancharon las manos?", {}],
-    ["Mirá vos. ¿De dónde salió ese acrílico que tenés en los dedos?", {}],
-    ["Frenaste algo. ¿Qué hiciste con el trabajo de Bruno?", { pistas: ["manos"] }],
-    ["Bien. ¿Seguro que no hiciste nada?", { pistas: ["manos", "huellas"] }],
-    ["Bien. ¿Cómo se volcó el frasco?", { pistas: ["manos", "huellas", "pelea"] }],
-  ])("si pregunta eso, queda con sus palabras: %s", (respuesta, lectura) => {
-    expect(con(respuesta, lectura)).toBe(respuesta);
+describe("la pregunta la pone siempre el juego", () => {
+  it.each<[string, Partial<Lectura>, string]>([
+    ["Las hojas no destiñen.", {}, "Las hojas no destiñen. ¿Y por qué tenés las manos azules?"],
+    ["Mirá vos.", { pistas: ["manos"] }, "Mirá vos. ¿Qué hiciste con la hoja de Bruno?"],
+    ["Mirá vos.", { pistas: ["manos", "huellas"] }, "Mirá vos. ¿Seguro que no hiciste nada?"],
+    ["Mirá vos.", { pistas: ["manos", "huellas", "pelea"] }, "Mirá vos. ¿Cómo fue que se cayó el acrílico?"],
+  ])("«%s» sigue con la que toca", (respuesta, lectura, queda) => {
+    expect(decir(respuesta, lectura)).toBe(queda);
   });
 
-  it.each([
+  it.each<[string, Partial<Lectura>, string]>([
+    // Aunque pregunte por lo mismo: las respuestas sugeridas contestan a la del juego.
+    ["Las hojas no destiñen. ¿Cómo se te mancharon las manos?", {}, "Las hojas no destiñen. ¿Y por qué tenés las manos azules?"],
     ["Levantaste la hoja. ¿Cómo se volcó el frasco?", { pistas: ["huellas"] }, "Levantaste la hoja. ¿Y por qué tenés las manos azules?"],
-    ["¿Dónde tenías las manos cuando se cayó el acrílico?", {}, "¿Y por qué tenés las manos azules?"],
-    ["Eso no alcanza.", {}, "Eso no alcanza. ¿Y por qué tenés las manos azules?"],
-    ["Mirá vos. Y entonces, ¿qué más?", { pistas: ["manos"] }, "Mirá vos. ¿Qué hiciste con la hoja de Bruno?"],
-    ["Bien. ¿Estás segura?", { pistas: ["manos", "huellas"] }, "Bien. ¿Seguro que no hiciste nada?"],
-    ["Bien. ¿Cómo hiciste para volcar el frasco?", { pistas: ["manos", "huellas", "pelea"] }, "Bien. ¿Cómo fue que se cayó el acrílico?"],
-  ])("si pregunta otra cosa o nada, va la que tocaba: %s", (respuesta, lectura, queda) => {
-    expect(con(respuesta, lectura)).toBe(queda);
+    ["Mirá vos. Y entonces, ¿qué más? ¿Quién fue?", { pistas: ["manos"] }, "Mirá vos. ¿Qué hiciste con la hoja de Bruno?"],
+    ["¿Dónde tenías las manos?", {}, "¿Y por qué tenés las manos azules?"],
+  ])("si la IA pregunta algo, no se usa: %s", (respuesta, lectura, queda) => {
+    expect(decir(respuesta, lectura)).toBe(queda);
   });
 
   it("en inglés también", () => {
-    expect(con("Dogs don't testify. How did the paint get on your hands?", {}, "en")).toBe("Dogs don't testify. How did the paint get on your hands?");
-    expect(con("A noble gesture. How did the jar tip over?", { pistas: ["huellas"] }, "en")).toBe("A noble gesture. So why are your hands blue?");
-    expect(con("Good. Are you sure?", { pistas: ["manos", "huellas"] }, "en")).toBe("Good. Are you sure you didn't do anything?");
-    expect(con("Good. How did you knock over the jar?", { pistas: ["manos", "huellas", "pelea"] }, "en")).toBe("Good. How did the jar tip over?");
+    expect(decir("Dogs don't testify. How did the paint get on your hands?", {}, "en")).toBe("Dogs don't testify. So why are your hands blue?");
+    expect(decir("A noble gesture.", { pistas: ["manos", "huellas"] }, "en")).toBe("A noble gesture. Are you sure you didn't do anything?");
   });
 
-  it("las preguntas escritas del juego siempre se reconocen", () => {
-    for (const idioma of ["es", "en"] as const) {
-      for (const tema of ["manos", "huellas", "pelea", "frasco"] as const) {
-        for (const otro of ["manos", "huellas", "pelea", "frasco"] as const) expect(PREGUNTA_POR[idioma][tema](TEXTOS[idioma].charla.preguntas[otro])).toBe(tema === otro);
-      }
-    }
+  it("cuando después suena el timbre no pregunta nada, y si va una frase fija no la toca", () => {
+    const { partida } = jugar(empezar("duda"), { ...LECTURA_VACIA, evade: true });
+    expect(decir("Es poco. ¿Y entonces?", { evade: true }, "es", partida)).toBe("Es poco.");
+    expect(decir("Decirlo no alcanza.", { sobreBruno: "lo_culpa" })).toBe("Decirlo no alcanza.");
+  });
+});
+
+describe("si la confianza sube, Norma no dice que no sirve", () => {
+  const { sugeridas: deJuego } = TEXTOS.es;
+
+  // Todas las dijo el modelo de verdad después de una explicación que sumaba.
+  it.each<[string, Partial<Lectura>, string]>([
+    ["No me sirve para entender el desastre.", { pistas: ["ocupada"] }, deJuego.inicio_manos_en_mi_hoja.norma!],
+    ["Tener las manos en tu hoja no explica que las tengas manchadas.", { pistas: ["ocupada"] }, deJuego.inicio_manos_en_mi_hoja.norma!],
+    ["Salvar el papel no explica la mancha.", { pistas: ["manos"] }, deJuego.manos_frenar.norma!],
+    ["Levantar el papel no explica por qué terminaste así.", { pistas: ["huellas"] }, deJuego.huellas_por_los_bordes.norma!],
+    ["Eso no alcanza.", { pistas: ["pelea"] }, deJuego.pelea_arreglados.norma!],
+    ["Esa respuesta no me sirve para entender qué pasó.", { sobreBruno: "lo_cuida" }, deJuego.frasco_no_vi.norma!],
+  ])("«%s» se cambia por lo que ya dice en el juego", (respuesta, lectura, queda) => {
+    expect(decir(respuesta, lectura)).toMatch(new RegExp(`^${queda.replace(/[.?]/g, "\\$&")} ¿`));
   });
 
-  it("cuando el juego no pregunta nada, o pone su propia frase, no toca lo que dijo", () => {
-    expect(con("Decirlo no alcanza. ¿Cómo lo sabés?", { sobreBruno: "lo_culpa" })).toBe("Decirlo no alcanza. ¿Cómo lo sabés?");
-    const { partida } = jugar(alEmpezar, { ...LECTURA_VACIA, evade: true });
-    expect(con("Es poco. ¿Y entonces?", { evade: true }, "es", partida)).toBe("Es poco. ¿Y entonces?");
+  it("también si se echa atrás después de acusar, y en inglés", () => {
+    const { partida } = jugar(empezar("duda"), lecturaSugerida("inicio_fue_bruno"));
+    expect(decir("Eso no me ayuda.", { sobreBruno: "lo_cuida" }, "es", partida)).toBe("Entonces no lo digas. ¿Y por qué tenés las manos azules?");
+    for (const respuesta of ["Trying to help doesn't explain how the jar moved.", "You had good intentions, but it doesn't explain the mess."])
+      expect(decir(respuesta, { pistas: ["manos"] }, "en")).toBe("Good, you tried to save the project. It got ruined anyway. What did you do with Bruno's paper?");
+  });
+
+  it("si no sube, puede decirlo: ahí la barra dice lo mismo", () => {
+    expect(decir("Eso no explica nada.", { evade: true })).toMatch(/^Eso no explica nada\. ¿/);
+    expect(decir("Eso no explica nada.")).toMatch(/^Eso no explica nada\. ¿/);
+    // Lo que ya había contado no vuelve a sumar.
+    const { partida } = jugar(empezar("duda"), lecturaSugerida("inicio_manos_en_mi_hoja"));
+    expect(decir("Eso no me sirve.", { pistas: ["ocupada"] }, "es", partida)).toMatch(/^Eso no me sirve\. ¿/);
+  });
+
+  it("si explicó algo y la IA solo hizo una pregunta, igual hay una reacción", () => {
+    expect(decir("¿Y la mancha?", { pistas: ["manos"] })).toBe(`${deJuego.manos_frenar.norma} ¿Qué hiciste con la hoja de Bruno?`);
+  });
+
+  it("reconocerlo a regañadientes está bien: queda como lo dijo", () => {
+    const buenas = {
+      es: ["Las dos manos ocupadas, qué casualidad.", "Intentaste salvarlo, eso es cierto.", "Al menos lo levantaste con cuidado.", "Un gesto noble, con resultado azul.", "No te conviene decirlo, y lo dijiste igual."],
+      en: ["Both hands busy, how convenient.", "You tried to save it, that much is true.", "At least you were careful.", "A noble gesture, with a blue result.", "That doesn't do you any favors, and you said it anyway."],
+    };
+    for (const idioma of ["es", "en"] as const) for (const dicho of buenas[idioma]) expect(DESPRECIA[idioma](dicho), dicho).toBe(false);
+  });
+
+  it("lo que pone el juego nunca es un desprecio", () => {
+    for (const idioma of ["es", "en"] as const)
+      for (const [id, { norma }] of Object.entries(TEXTOS[idioma].sugeridas))
+        if (norma && lecturaSugerida(id as keyof typeof deJuego).pistas.length + Number(lecturaSugerida(id as keyof typeof deJuego).sobreBruno === "lo_cuida")) expect(DESPRECIA[idioma](norma), norma).toBe(false);
   });
 });
 
@@ -332,18 +365,11 @@ describe("partidas enteras", () => {
     expect(pesa).toBeLessThan(PESO_DE_PARTIDA);
   });
 
-  it("con el segundo no sé, el modelo no pregunta nada más: viene la última pregunta", async () => {
-    const pedidos: string[] = [];
-    const ia: IA = async ({ mensajes, temas }) => {
-      pedidos.push(`${temas.length} ${mensajes.at(-1)!.content}`);
-      return dice("Ajá.", { evade: true });
-    };
+  it("con el segundo no sé, Norma no pregunta nada más: viene la última pregunta", async () => {
+    const ia: IA = async () => dice("Ajá. ¿Y entonces?", { evade: true });
     const { datos } = await preguntar({ ...inicio, mensaje: "no sé" }, { ia });
-    await preguntar({ ...inicio, turnos: [{ sello: datos.sello }], mensaje: "no sé" }, { ia });
-    await preguntar({ ...inicio, turnos: [{ sello: datos.sello }], mensaje: "quise frenar la pintura" }, { ia });
-    expect(pedidos[0]).toMatch(/^4 .*Preguntá por/);
-    expect(pedidos[1]).toBe("0 [Solo reaccioná.]\nno sé");
-    expect(pedidos[2]).toMatch(/^3 .*Preguntá por/);
+    expect(datos.respuesta).toBe("Ajá. ¿Y por qué tenés las manos azules?");
+    expect((await preguntar({ ...inicio, turnos: [{ sello: datos.sello }], mensaje: "no sé" }, { ia })).datos.respuesta).toBe("Ajá.");
   });
 
   it("escribiendo todo, el navegador y el servidor llegan al mismo final", async () => {

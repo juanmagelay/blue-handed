@@ -1,6 +1,6 @@
 import type { IdSugerida } from "../reglas/sugeridas";
 import { interfaz, sugeridas } from "../textos";
-import { crearCampo, type Oir, type SinIa } from "./campo";
+import { crearCampo, type Campo, type Oir, type SinIa } from "./campo";
 import { boton, crear } from "./crear";
 import type { Escena } from "./escena";
 import { partir, porPartes, RELOJ, type Pagina } from "./guion";
@@ -27,8 +27,8 @@ export interface Caja {
   leer(paginas: readonly Pagina[]): Promise<void>;
   // Muestra la pregunta y, cuando Norma termina de decirla, el chat para contestar.
   preguntar(pregunta: Pagina, opciones: OpcionesDePregunta): Promise<Eleccion>;
-  // Muestra un solo botón, con un texto arriba y algo debajo si hace falta.
-  ofrecer(textos: { linea?: string; aviso?: HTMLElement; boton: string; debajo?: HTMLElement }): Promise<void>;
+  // Muestra un botón, con un texto arriba y algo debajo si hace falta. Puede llevar otro al lado: dice cuál se tocó.
+  ofrecer(textos: { linea?: string; aviso?: HTMLElement; boton: string; otro?: string; debajo?: HTMLElement }): Promise<"boton" | "otro">;
   // Muestra un texto mientras se espera a la IA.
   esperar(texto: string): void;
   // No deja nada para leer ni para tocar.
@@ -36,7 +36,7 @@ export interface Caja {
 }
 
 // La escena acompaña cada página que se muestra.
-export function crearCaja(escena: Pick<Escena, "seguir" | "hablar">): Caja {
+export function crearCaja(escena: Pick<Escena, "seguir" | "hablar" | "menton">): Caja {
   const linea = crear("div", { class: "linea", "aria-live": "polite" });
   const pie = crear("div", { class: "pie" });
   const dialogo = crear(
@@ -105,7 +105,7 @@ export function crearCaja(escena: Pick<Escena, "seguir" | "hablar">): Caja {
     seguir.focus({ preventScroll: true });
     elegida.classList.add("elegida");
     respuestas.classList.add("en-espera");
-    for (const control of respuestas.querySelectorAll("button, input")) control.setAttribute("disabled", "");
+    for (const control of respuestas.querySelectorAll("button, textarea")) control.setAttribute("disabled", "");
     locucion = crearLocucion("juli", texto, sonido, () => {});
     const { dicha } = locucion.decir(texto, () => {});
     await Promise.race([dicha, new Promise<void>((listo) => (pasar = listo))]);
@@ -167,21 +167,24 @@ export function crearCaja(escena: Pick<Escena, "seguir" | "hablar">): Caja {
           });
           return opcion;
         });
+        // Si el campo crece, el diálogo sube.
+        const lugar = () => dialogo.getBoundingClientRect().top - escena.menton();
         // Lo que escribe quien juega no lo dice nadie.
         const enviar = (mensaje: string) => {
           alElegir();
           listo({ mensaje });
         };
         // Si Norma sigue hablando, se calla: el micrófono la tomaría.
-        const campo = escribir ? crearCampo(borrador, oir, { enviar, hablar: cortarLaVoz, sinIa: (sinIa) => listo({ sinIa }) }) : null;
+        const campo = escribir ? crearCampo(borrador, oir, { enviar, hablar: cortarLaVoz, sinIa: (sinIa) => listo({ sinIa }), lugar }) : null;
         const chat = crear(
           "div",
           { class: "caja chat", role: "group", "aria-label": interfaz.dialogo.respuestas, tabindex: "-1" },
           crear("div", { class: "sugerencias" }, ...sugerencias),
           ...(campo?.elementos ?? []),
         );
-        moverConFlechas(chat, sugerencias, campo?.entrada ?? null);
+        moverConFlechas(chat, sugerencias, campo);
         poner(chat);
+        campo?.acomodar();
         // Con teclado, el cursor queda listo para escribir. En un celular abriría el teclado
         // en pantalla y taparía las sugerencias, así que ahí se espera a que toque el campo.
         const conTeclado = window.matchMedia("(pointer: fine)").matches;
@@ -189,21 +192,23 @@ export function crearCaja(escena: Pick<Escena, "seguir" | "hablar">): Caja {
       });
     },
 
-    ofrecer({ linea: texto, aviso, boton: nombre, debajo = null }) {
+    ofrecer({ linea: texto, aviso, boton: nombre, otro, debajo = null }) {
       cortarLaVoz();
       linea.replaceChildren(...(texto ? [crear("p", {}, texto)] : []));
       dialogo.classList.toggle("vacio", !texto);
       pie.replaceChildren();
       return new Promise((listo) => {
-        const opcion = boton(nombre, "principal", () => {
-          sonido.sonar("elige");
-          listo();
-        });
-        // Sin nada que leer, el botón va solo.
+        const crearOpcion = (dice: string, clase: string, cual: "boton" | "otro") =>
+          boton(dice, clase, () => {
+            sonido.sonar("elige");
+            listo(cual);
+          });
+        const opcion = crearOpcion(nombre, "principal", "boton");
+        // Sin nada que leer, los botones van solos.
         poner(
           aviso
             ? crear("div", { class: "caja chat" }, aviso, opcion, debajo)
-            : crear("div", { class: "solo" }, opcion),
+            : crear("div", { class: "solo" }, opcion, otro ? crearOpcion(otro, "principal segundo", "otro") : null),
         );
       });
     },
@@ -222,7 +227,7 @@ export function crearCaja(escena: Pick<Escena, "seguir" | "hablar">): Caja {
       pie.replaceChildren(crear("span", { class: "esperando", "aria-hidden": "true" }));
       // El chat queda donde estaba, pero no se puede usar.
       respuestas.classList.add("en-espera");
-      for (const control of respuestas.querySelectorAll("button, input")) control.setAttribute("disabled", "");
+      for (const control of respuestas.querySelectorAll("button, textarea")) control.setAttribute("disabled", "");
       dialogo.focus({ preventScroll: true });
     },
   };
@@ -256,7 +261,9 @@ function medidor(charla: HTMLElement, dialogo: HTMLElement, linea: HTMLElement):
 }
 
 // Las flechas recorren las sugerencias. En el campo, izquierda y derecha mueven el cursor del texto.
-function moverConFlechas(chat: HTMLElement, sugerencias: readonly HTMLElement[], entrada: HTMLElement | null): void {
+// Si lo escrito ocupa varios renglones, arriba y abajo también, y recién en la punta pasan a las sugerencias.
+export function moverConFlechas(chat: HTMLElement, sugerencias: readonly HTMLElement[], campo: Campo | null): void {
+  const entrada = campo?.entrada ?? null;
   const paradas = entrada ? [...sugerencias, entrada] : sugerencias;
   chat.addEventListener("keydown", (evento) => {
     const escribiendo = document.activeElement === entrada;
@@ -267,9 +274,21 @@ function moverConFlechas(chat: HTMLElement, sugerencias: readonly HTMLElement[],
           ? -1
           : 0;
     if (!paso) return;
+    const mover = () => {
+      const actual = paradas.indexOf(document.activeElement as HTMLElement);
+      const siguiente = actual < 0 ? (paso > 0 ? 0 : -1) : (actual + paso) % paradas.length;
+      paradas.at(siguiente)?.focus();
+    };
+    if (entrada && escribiendo && ocupaVarios(entrada)) {
+      const { selectionStart, selectionEnd } = entrada;
+      setTimeout(() => {
+        if (document.activeElement === entrada && entrada.selectionStart === selectionStart && entrada.selectionEnd === selectionEnd) mover();
+      });
+      return;
+    }
     evento.preventDefault();
-    const actual = paradas.indexOf(document.activeElement as HTMLElement);
-    const siguiente = actual < 0 ? (paso > 0 ? 0 : -1) : (actual + paso) % paradas.length;
-    paradas.at(siguiente)?.focus();
+    mover();
   });
 }
+
+const ocupaVarios = (entrada: HTMLTextAreaElement) => entrada.scrollHeight >= 2 * parseFloat(getComputedStyle(entrada).lineHeight);

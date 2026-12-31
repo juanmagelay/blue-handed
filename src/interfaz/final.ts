@@ -35,8 +35,8 @@ export async function contarElFinal(
   await caja.leer(narrarElFinal(parrafos));
   escena.terminar(titulo, final);
   indicadores.terminar(partida);
-  const listo = caja.ofrecer({ boton: textos.denuevo });
+  // La cinemática y el idioma están en la primera pantalla: sin esto, para volver a verlos había que recargar.
+  const listo = caja.ofrecer({ boton: textos.denuevo, otro: textos.menu });
   enfocarTitulo();
-  await listo;
-  return false;
+  return (await listo) === "otro";
 }

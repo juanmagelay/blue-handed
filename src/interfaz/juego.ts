@@ -48,12 +48,17 @@ export async function iniciar(raiz: HTMLElement, primera: Actitud = sortear()): 
 
   let bruno = primera;
   let desdeElInicio = true;
+  let yaJugo = false;
   const jugarUna = async () => {
+    indicadores.esconder();
     if (desdeElInicio) {
       const { titulo, bajada, empezar } = interfaz.inicio;
       const selector = crearSelector();
       escena.ir("inicio", titulo, { visible: true, contenido: [selector.elemento] });
       selector.retomar();
+      // El botón que trajo hasta acá ya no está: el lector de pantalla sigue desde el título.
+      if (yaJugo) escena.elemento.querySelector("h1")?.focus({ preventScroll: true });
+      yaJugo = true;
       await Promise.race([averiguado, new Promise((listo) => setTimeout(listo, ESPERA))]);
       await caja.ofrecer({ linea: bajada, aviso: crearAviso(hablar), boton: empezar, debajo: crearFirma() });
       // Con el llanto termina la cinemática. Lo demás se baja mientras se la mira, y al final lo que más pesa.
@@ -66,7 +71,6 @@ export async function iniciar(raiz: HTMLElement, primera: Actitud = sortear()): 
       }
     }
     // Al volver a jugar, el aula ya se vio: arranca en el pasillo, con la otra actitud de Bruno.
-    indicadores.esconder();
     escena.ir("pasillo", interfaz.lugares.pasillo, {
       contenido: [crearCapa(`pasillo-${bruno}`, 0.5)],
     });

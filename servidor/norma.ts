@@ -2,12 +2,13 @@ import { contextoDe } from "../src/reglas/partida";
 import { LECTURA_VACIA } from "../src/reglas/tipos";
 import { LARGO_MENSAJE, type FallaDeNorma, type Idioma, type PedidoANorma, type RespuestaDeNorma } from "../src/red/tipos";
 import { lectorDe } from "../src/textos/lector";
+import { TEXTOS } from "../src/textos/todos";
 import { codigoDe, conCupo, type Contador } from "./cupo";
 import { contextoDelSello, rehacer, type Sellado } from "./historia";
 import { SinCupo, type IA } from "./ia";
-import { armarMensajes, temasPara, type Instrucciones } from "./instrucciones";
+import { armarMensajes, type Instrucciones } from "./instrucciones";
 import { conexionDe, fallar, json, leerDatos, leerPartida, limpiarMensaje, PESO_DE_PARTIDA, traeDatos } from "./pedido";
-import { conLaPreguntaQueToca, leerRespuesta } from "./respuesta";
+import { leerRespuesta, loQueDiceNorma } from "./respuesta";
 import { sellar } from "./sello";
 
 export interface Entorno {
@@ -53,10 +54,9 @@ async function contestar(pedido: PedidoANorma, entorno: Entorno, quien: string):
   if (!ia) return "sin_ia";
 
   const turno = {
-    mensajes: entorno.instrucciones ? armarMensajes(entorno.instrucciones[idioma], lector, recuerdos, partida, mensaje) : [],
+    mensajes: entorno.instrucciones ? armarMensajes(entorno.instrucciones[idioma], TEXTOS[idioma].charla.preguntas, recuerdos, partida, mensaje) : [],
     idioma,
     mensaje,
-    temas: temasPara(partida, mensaje, lector),
   };
   const resultado = await conCupo(entorno.contador, quien, "mensaje", async (gastar) => {
     try {
@@ -65,7 +65,7 @@ async function contestar(pedido: PedidoANorma, entorno: Entorno, quien: string):
         const leida = leerRespuesta(await ia(turno, gastar), idioma);
         if (!leida) continue;
         const lectura = lector.corregir(leida.clasificacion, mensaje, contextoDe(partida));
-        const respuesta = lectura.alerta === "riesgo" ? "" : conLaPreguntaQueToca(leida.respuesta, partida, lectura, idioma);
+        const respuesta = lectura.alerta === "riesgo" ? "" : loQueDiceNorma(leida.respuesta, partida, lectura, idioma);
         return await responder({ mensaje, respuesta, lectura });
       }
       return "no_entendio";

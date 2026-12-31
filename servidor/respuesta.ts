@@ -1,8 +1,9 @@
 import type { Idioma } from "../src/red/tipos";
 import { jugar } from "../src/reglas/partida";
-import type { Clasificacion, Lectura, Partida, Pista, SobreBruno } from "../src/reglas/tipos";
+import type { IdSugerida } from "../src/reglas/sugeridas";
+import type { Clasificacion, Hecho, Lectura, Partida, Pista, SobreBruno } from "../src/reglas/tipos";
 import type { Lengua } from "../src/textos/tipos";
-import { PREGUNTA_POR, TEXTOS } from "../src/textos/todos";
+import { DESPRECIA, TEXTOS } from "../src/textos/todos";
 import { sinPreguntas } from "../src/voz/oraciones";
 
 const PISTAS: readonly Pista[] = ["ocupada", "manos", "huellas", "pelea"];
@@ -36,15 +37,30 @@ export function leerRespuesta(texto: string, idioma: Idioma): RespuestaLeida | n
   };
 }
 
-// El juego decide qué pregunta sigue y no la repite. Si la IA preguntó otra cosa, o nada, va la que tocaba
-// con las palabras del juego. Lo demás que dijo queda.
-export function conLaPreguntaQueToca(respuesta: string, partida: Partida, lectura: Lectura, idioma: Idioma): string {
-  const reaccion = jugar(partida, lectura).sucesos.find((suceso) => suceso.tipo === "reaccion");
-  if (!reaccion?.pregunta) return respuesta;
-  const { charla, lengua } = TEXTOS[idioma];
-  const pregunta = lengua.preguntasDe(respuesta).at(-1);
-  if (pregunta && PREGUNTA_POR[idioma][reaccion.pregunta](pregunta)) return respuesta;
-  return [sinPreguntas(respuesta), charla.preguntas[reaccion.pregunta]].filter(Boolean).join(" ");
+// Lo que Norma ya contesta en el juego cuando Juli explica cada cosa con una respuesta sugerida.
+const RECONOCE: Partial<Record<Hecho, IdSugerida>> = {
+  ocupada: "inicio_manos_en_mi_hoja",
+  manos: "manos_frenar",
+  huellas: "huellas_por_los_bordes",
+  pelea: "pelea_arreglados",
+  lo_cuida: "frasco_no_vi",
+};
+
+// La IA solo reacciona. La pregunta la pone siempre el juego, y es la misma que esperan las respuestas sugeridas:
+// si la IA preguntó algo, no se usa. Y si la confianza sube, Norma no puede decir que lo que contó Juli no sirve.
+export function loQueDiceNorma(respuesta: string, partida: Partida, lectura: Lectura, idioma: Idioma): string {
+  const { sucesos } = jugar(partida, lectura);
+  const reaccion = sucesos.find((suceso) => suceso.tipo === "reaccion");
+  // Va una de las frases fijas del juego: esto no se ve.
+  if (!reaccion) return respuesta;
+  const { charla, sugeridas } = TEXTOS[idioma];
+  let dice = sinPreguntas(respuesta);
+  const signos = sucesos.find((suceso) => suceso.tipo === "signos");
+  if (signos && signos.norma > 0 && (!dice || DESPRECIA[idioma](dice))) {
+    const cual = partida.confirmando ? "confirmar_no" : signos.hechos.map((hecho) => RECONOCE[hecho]).find(Boolean);
+    dice = (cual && sugeridas[cual].norma) ?? dice;
+  }
+  return [dice, reaccion.pregunta && charla.preguntas[reaccion.pregunta]].filter(Boolean).join(" ");
 }
 
 // El mismo formato que se le pide al modelo. Sirve para recordarle lo que ya contestó.
