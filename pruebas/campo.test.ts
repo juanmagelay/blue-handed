@@ -5,7 +5,7 @@ import type { IdSugerida } from "../src/reglas/sugeridas";
 import { LARGO_MENSAJE, type Idioma } from "../src/red/tipos";
 import { hablarEn } from "../src/textos";
 import { TEXTOS } from "../src/textos/todos";
-import { aPuntos, DEL_AMBIENTE, estilo, estiloEn, medida, type Pantalla } from "./estilos";
+import { aPuntos, DEL_AMBIENTE, estilo, estiloEn, medida, REGLAS, type Pantalla } from "./estilos";
 import { anchoDe, renglonesDe } from "./letra";
 import { pagina, type Elemento } from "./pantalla-de-mentira";
 
@@ -214,8 +214,14 @@ function acomodar(p: Pantalla, idioma: Idioma, momento: string, escrito: string)
 const LARGO = "Estábamos tironeando con Bruno porque no me dejaba apoyar la hoja, entonces después de que nos pusimos de acuerdo y me dejó lugar, él golpeó la mesa y se cayó el acrílico.";
 const EL_MAS_LARGO = `${LARGO} Yo lo quise frenar con las manos, y después levanté la hoja de Bruno por los bordes para salvarla.`.slice(0, LARGO_MENSAJE);
 
-const pantalla = (ancho: number, alto: number): Pantalla => ({ ancho, alto, letra: 16, puntos: 2 });
-const COMPUTADORAS_Y_TABLETAS = [[768, 1024], [820, 1180], [1024, 768], [1180, 820], [1280, 650], [1366, 768], [1440, 900], [1536, 730], [1920, 950]] as const;
+const pantalla = (ancho: number, alto: number, puntos = 2): Pantalla => ({ ancho, alto, letra: 16, puntos });
+const COMPUTADORAS_Y_TABLETAS = [
+  [1280, 650], [1366, 768], [1440, 900], [1536, 730], [1920, 950],
+  // Tabletas, paradas y acostadas, con las barras del navegador a la vista.
+  [600, 880], [744, 1059], [1133, 670], [810, 1006], [1080, 736], [820, 1106], [1180, 746], [800, 1200], [1280, 720], [1032, 1302], [1376, 958],
+  // Con la pantalla dividida entre dos aplicaciones.
+  [590, 746], [694, 746], [981, 958],
+] as const;
 // Los celulares, con las barras del navegador a la vista.
 const PARADOS = [[360, 640], [375, 667], [390, 664], [390, 844], [412, 780], [430, 932]] as const;
 const IDIOMAS = ["es", "en"] as const;
@@ -239,6 +245,31 @@ describe("en el renglón, con los botones", () => {
       expect(mucho.alto, momento).toBeGreaterThan(mucho.boton);
     }
     expect(estilo(pantalla(ancho, alto), ".escribir")["align-items"]).toBe("end");
+  });
+
+  it("tampoco cambia en ninguna otra pantalla, ni con la letra más grande", () => {
+    // Los estilos cambian en ciertos anchos y altos. Se prueba justo antes, justo ahí y justo después de cada uno.
+    const cortes = (que: string) => {
+      const donde = REGLAS.flatMap(({ condiciones }) => condiciones.flatMap((una) => [...una.matchAll(new RegExp(`\\((?:min|max)-${que}: ([^)]+)\\)`, "g"))].map(([, cuanto]) => aPuntos(cuanto!, pantalla(0, 0)))));
+      return [...new Set(donde.flatMap((corte) => [Math.floor(corte) - 1, Math.round(corte), Math.ceil(corte) + 1]))];
+    };
+    const [anchos, altos] = [[280, ...cortes("width"), 2560], [300, ...cortes("height"), 1400]];
+    expect(Math.min(anchos.length, altos.length)).toBeGreaterThan(8);
+    const mal: string[] = [];
+    for (const ancho of anchos)
+      for (const alto of altos)
+        for (const puntos of [1, 2])
+          for (const letra of [16, 32]) {
+            const p = { ancho, alto, puntos, letra };
+            const renglon = 1.25 * medida("var(--letra)", p);
+            const aire = alrededorDe(p, ".campo::after");
+            const [uno, muchos] = [1, 20].map((renglones) => altoDe(p, ".campo::after", renglones * renglon + aire));
+            const boton = altoDe(p, ".enviar", 0);
+            const parejo = (a: number, b: number) => Math.abs(a - b) < 0.01;
+            if (![uno!, altoDe(p, ".campo textarea", uno!), altoDe(p, ".microfono", 0), renglon + aire].every((mide) => parejo(mide, boton)) || !parejo(altoDe(p, ".campo textarea", muchos!), muchos!) || muchos! <= boton)
+              mal.push(`${ancho} x ${alto}, ${puntos}, ${letra}`);
+          }
+    expect(mal).toEqual([]);
   });
 
   it("con un renglón, el texto queda justo en el medio", () => {

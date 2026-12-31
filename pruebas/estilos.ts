@@ -71,7 +71,12 @@ function vale(condicion: string, p: Pantalla): boolean {
 }
 
 // Lo que le toca a un elemento: gana la última regla, y los selectores van de menos a más fuerte.
-export const estilo = (p: Pantalla, ...selectores: string[]) => estiloEn(REGLAS, p, ...selectores);
+const YA_LEIDOS = new Map<string, Record<string, string>>();
+export function estilo(p: Pantalla, ...selectores: string[]): Record<string, string> {
+  const cual = [p.ancho, p.alto, p.letra, p.puntos, ...selectores].join("|");
+  if (!YA_LEIDOS.has(cual)) YA_LEIDOS.set(cual, estiloEn(REGLAS, p, ...selectores));
+  return { ...YA_LEIDOS.get(cual)! };
+}
 export function estiloEn(reglas: Regla[], p: Pantalla, ...selectores: string[]): Record<string, string> {
   const suyo: Record<string, string> = {};
   for (const selector of selectores)
