@@ -1,17 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { boca, entrar, ruidosAlEntrar, type Acto, type Capa, type Tira } from "../src/cinematica/entradas";
+import { boca, entrar, esEnElAula, ruidosAlEntrar, type Acto, type Capa, type EnElAula, type Tira } from "../src/cinematica/entradas";
 import type { Actitud, Final } from "../src/reglas/tipos";
 import { contarFinal } from "../src/textos/es/finales";
 
-// Quiénes quedan a la vista después de cada página del final. "aula" es la repetición.
+// Quiénes quedan a la vista en cada momento del final. En el aula, si es la repetición o la clase.
 function ver(id: Final["id"], bruno: Actitud, testigo = false): string[] {
   let estan: Tira[] = [];
-  return contarFinal({ id, bruno, testigo, libretas: { juli: null, bruno: null } }).parrafos.flatMap(({ acto }) => {
+  const vistos = contarFinal({ id, bruno, testigo, libretas: { juli: null, bruno: null } }).parrafos.flatMap(({ acto }) => {
     if (!acto) return [];
-    if (acto === "repeticion") return ["aula"];
+    if (esEnElAula(acto)) return [acto];
     estan = entrar(estan, acto).map(({ tira }) => tira);
     return [estan.filter((tira) => tira !== "puerta-abre").join(" ")];
   });
+  return vistos.filter((uno, i) => uno !== vistos[i - 1]);
 }
 
 describe("quién entra en cada final", () => {
@@ -22,7 +23,7 @@ describe("quién entra en cada final", () => {
         for (const testigo of [false, true]) {
           let estan: Tira[] = [];
           for (const { acto, de } of contarFinal({ id, bruno, testigo, libretas: { juli: null, bruno: null } }).parrafos) {
-            if (!acto || acto === "repeticion") continue;
+            if (!acto || esEnElAula(acto)) continue;
             estan = entrar(estan, acto).map(({ tira }) => tira);
             if (!de) continue;
             expect(estan.filter((tira) => boca(tira) === de)).toHaveLength(1);
@@ -36,20 +37,20 @@ describe("quién entra en cada final", () => {
 
   it("A: Bruno solo, o Bruno acusando y después Sofi con la seño", () => {
     expect(ver("A1", "duda")).toEqual(["bruno-duda"]);
-    expect(ver("A2", "acusa")).toEqual(["bruno-acusa", "carla-entra sofi-entra bruno-acusa", "aula"]);
+    expect(ver("A2", "acusa")).toEqual(["bruno-acusa", "carla-entra sofi-entra bruno-acusa", "repeticion", "en_el_aula"]);
   });
 
   it("B: si hubo un testigo inventado, la seño está ahí para aclararlo", () => {
-    const entran = ["bruno-duda", "carla-entra sofi-entra bruno-duda", "aula"];
-    expect(ver("B1", "duda")).toEqual(entran);
-    expect(ver("B1", "duda", true)).toEqual([...entran, "carla-entra sofi-entra bruno-duda"]);
+    const entran = ["bruno-duda", "carla-entra sofi-entra bruno-duda", "repeticion"];
+    expect(ver("B1", "duda")).toEqual([...entran, "en_el_aula"]);
+    expect(ver("B1", "duda", true)).toEqual([...entran, "carla-entra sofi-entra bruno-duda", "en_el_aula"]);
     expect(ver("B2", "acusa")).toEqual(["bruno-acusa"]);
     expect(ver("B2", "acusa", true)).toEqual(["bruno-acusa", "carla-entra bruno-acusa"]);
   });
 
   it("C: después de la repetición, Bruno entiende que fue él", () => {
-    expect(ver("C", "duda")).toEqual(["sofi-entra", "aula", "sofi-entra bruno-codo"]);
-    expect(ver("C", "acusa")).toEqual(["bruno-acusa", "sofi-entra bruno-acusa", "aula", "sofi-entra bruno-baja"]);
+    expect(ver("C", "duda")).toEqual(["sofi-entra", "repeticion", "sofi-entra bruno-codo"]);
+    expect(ver("C", "acusa")).toEqual(["bruno-acusa", "sofi-entra bruno-acusa", "repeticion", "sofi-entra bruno-baja"]);
   });
 
   it("si Norma corta la charla, no entra nadie", () => {
@@ -88,7 +89,7 @@ describe("cómo entran", () => {
   });
 
   it("nadie aparece dos veces", () => {
-    const actos: Exclude<Acto, "repeticion">[] = [
+    const actos: Exclude<Acto, EnElAula>[] = [
       "bruno_no_sabe",
       "bruno_acusa",
       "sofi",

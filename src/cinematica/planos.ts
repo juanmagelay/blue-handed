@@ -1,4 +1,4 @@
-import { aula, GOLPE, GRITO, LUGAR_DE_SOFI, TURNOS, type Mirada } from "./accidente";
+import { aula, clase, GOLPE, GRITO, LUGAR_DE_SOFI, TURNOS, type Mirada } from "./accidente";
 import type { Camara } from "./dibujo";
 import type { Cara } from "./formas";
 import type { Ruido, Suena } from "./ruidos";
@@ -37,7 +37,16 @@ export const DURACION = PLANOS.at(-1)!.hasta;
 export const DESDE_SOFI = {
   desde: "sofi",
   camara: { ojo: [LUGAR_DE_SOFI[0], 1.02, LUGAR_DE_SOFI[2] - 0.1], mira: [0.02, 0.5, -0.3], lente: 30 },
-} as const satisfies Mirada & { camara: Camara };
+  // En una pantalla más alta que ancha, más cerca y un poco desde arriba: si no, el codo se ve muy chico.
+  parada: { ojo: [LUGAR_DE_SOFI[0], 1.2, 1.1], mira: [0.03, 0.5, -0.3], lente: 21 },
+} as const satisfies Mirada & { camara: Camara; parada: Camara };
+
+// La seño les habla a todos. Se la mira desde atrás de Juli y de Bruno.
+export const EN_CLASE: { camara: Camara; parada: Camara } = {
+  camara: { ojo: [0, 1.55, 1], mira: [0, 1.06, -2.5], lente: 34 },
+  parada: { ojo: [0, 1.55, 1], mira: [0, 0.98, -2.5], lente: 27 },
+};
+export const carasEnClase = clase;
 
 // Qué parte se repite al final, y el momento quieto para quien prefiere menos movimiento.
 export const REPETICION = { desde: 14, hasta: 20, quieto: GOLPE - 0.2 } as const;

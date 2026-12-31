@@ -1,4 +1,4 @@
-import type { Acto } from "../cinematica/entradas";
+import { esEnElAula, type Acto } from "../cinematica/entradas";
 import { pasos, type Suena } from "../cinematica/ruidos";
 import { limitar, MAXIMO, MINIMO } from "../reglas/puntos";
 import type { Actitud, Escena, Final, Partida, Suceso, Turno } from "../reglas/tipos";
@@ -50,7 +50,7 @@ export function gestoDe({ final, confirmando }: Partida, tension: Tension, cambi
 }
 
 // Hacia dónde mira Juli: a Norma, con la puerta al costado, al escritorio o a quien entra.
-// En la repetición, lo que se ve es el aula.
+// En la repetición y cuando la seño les habla a todos, lo que se ve es el aula.
 export type Mirada = "norma" | "escritorio" | "puerta" | "aula";
 
 // Levanta la vista cuando Norma habla o cuando se ve a Bruno. La baja solo si pasa algo sobre el escritorio.
@@ -291,7 +291,7 @@ export interface Parrafo {
 export const narrarElFinal = (parrafos: readonly Parrafo[]): Pagina[] =>
   parrafos.map(({ acto, de, ...lo }): Pagina =>
     acto
-      ? { ...lo, de: de ?? "narracion", acto, mira: acto === "repeticion" ? "aula" : "puerta", silueta: "nadie", fondo: SILENCIO }
+      ? { ...lo, de: de ?? "narracion", acto, mira: esEnElAula(acto) ? "aula" : "puerta", silueta: "nadie", fondo: SILENCIO }
       : { ...lo, de: de ?? "narracion", mira: "norma", fondo: SILENCIO },
   );
 

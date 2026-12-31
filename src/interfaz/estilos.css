@@ -532,10 +532,10 @@ main > * {
   background: var(--papel);
 }
 
-/* Bruno muestra las manos en el pasillo, y ahí no se contesta: la caja va contra el borde de abajo
-   y no las tapa. */
-.escena[data-lugar="pasillo"] ~ .charla,
-.escena[data-lugar="pasillo"] ~ .charla .respuestas {
+/* Bruno muestra las manos en el pasillo, y en el aula se ve el codazo. Ahí no se contesta: la caja va contra
+   el borde de abajo y no tapa nada. */
+.escena:is([data-lugar="pasillo"], [data-mira="aula"]) ~ .charla,
+.escena:is([data-lugar="pasillo"], [data-mira="aula"]) ~ .charla .respuestas {
   min-height: 0;
   padding-top: 0;
 }

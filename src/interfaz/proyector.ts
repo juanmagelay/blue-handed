@@ -14,6 +14,16 @@ export interface Proyector {
   proyectar(caras: Cara[], camara: Camara): void;
 }
 
+// Algo del aula que se ve en lugar del despacho. Si no se puede dibujar, no hay elemento.
+export interface VistaDelAula {
+  elemento: HTMLElement | null;
+  // Si la seño está hablando.
+  hablar(habla: boolean): void;
+  cortar(): void;
+}
+
+export const pantallaParada = () => window.innerHeight > window.innerWidth;
+
 // Donde se ve lo que pasó en el aula. Si el navegador no puede dibujar, nada.
 export function crearProyector(): Proyector | null {
   const pantalla = crear("canvas", { "aria-hidden": "true" });

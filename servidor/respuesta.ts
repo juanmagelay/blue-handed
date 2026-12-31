@@ -1,7 +1,9 @@
 import type { Idioma } from "../src/red/tipos";
-import type { Clasificacion, Pista, SobreBruno } from "../src/reglas/tipos";
+import { jugar } from "../src/reglas/partida";
+import type { Clasificacion, Lectura, Partida, Pista, SobreBruno } from "../src/reglas/tipos";
 import type { Lengua } from "../src/textos/tipos";
-import { TEXTOS } from "../src/textos/todos";
+import { PREGUNTA_POR, TEXTOS } from "../src/textos/todos";
+import { sinPreguntas } from "../src/voz/oraciones";
 
 const PISTAS: readonly Pista[] = ["ocupada", "manos", "huellas", "pelea"];
 const SOBRE_BRUNO: readonly SobreBruno[] = ["nada", "lo_culpa", "lo_cuida", "miente"];
@@ -32,6 +34,17 @@ export function leerRespuesta(texto: string, idioma: Idioma): RespuestaLeida | n
       alerta: unoDe(ALERTAS, datos.alerta),
     },
   };
+}
+
+// El juego decide qué pregunta sigue y no la repite. Si la IA preguntó otra cosa, o nada, va la que tocaba
+// con las palabras del juego. Lo demás que dijo queda.
+export function conLaPreguntaQueToca(respuesta: string, partida: Partida, lectura: Lectura, idioma: Idioma): string {
+  const reaccion = jugar(partida, lectura).sucesos.find((suceso) => suceso.tipo === "reaccion");
+  if (!reaccion?.pregunta) return respuesta;
+  const { charla, lengua } = TEXTOS[idioma];
+  const pregunta = lengua.preguntasDe(respuesta).at(-1);
+  if (pregunta && PREGUNTA_POR[idioma][reaccion.pregunta](pregunta)) return respuesta;
+  return [sinPreguntas(respuesta), charla.preguntas[reaccion.pregunta]].filter(Boolean).join(" ");
 }
 
 // El mismo formato que se le pide al modelo. Sirve para recordarle lo que ya contestó.

@@ -7,7 +7,7 @@ import { contextoDelSello, rehacer, type Sellado } from "./historia";
 import { SinCupo, type IA } from "./ia";
 import { armarMensajes, temasPara, type Instrucciones } from "./instrucciones";
 import { conexionDe, fallar, json, leerDatos, leerPartida, limpiarMensaje, PESO_DE_PARTIDA, traeDatos } from "./pedido";
-import { leerRespuesta } from "./respuesta";
+import { conLaPreguntaQueToca, leerRespuesta } from "./respuesta";
 import { sellar } from "./sello";
 
 export interface Entorno {
@@ -65,7 +65,8 @@ async function contestar(pedido: PedidoANorma, entorno: Entorno, quien: string):
         const leida = leerRespuesta(await ia(turno, gastar), idioma);
         if (!leida) continue;
         const lectura = lector.corregir(leida.clasificacion, mensaje, contextoDe(partida));
-        return await responder({ mensaje, respuesta: lectura.alerta === "riesgo" ? "" : leida.respuesta, lectura });
+        const respuesta = lectura.alerta === "riesgo" ? "" : conLaPreguntaQueToca(leida.respuesta, partida, lectura, idioma);
+        return await responder({ mensaje, respuesta, lectura });
       }
       return "no_entendio";
     } catch (error) {

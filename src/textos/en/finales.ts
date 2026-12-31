@@ -28,7 +28,10 @@ const brunoAcusa = (texto: string): Parrafo => ({
   seVe: "Bruno walks in pointing at you.",
 });
 
-const DESMIENTE = "That's a lie. It wasn't her.";
+// Sofi avisa que lo vio, y recién después se repite la escena.
+const YO_VI = "I saw the whole thing. This is what happened.";
+const CUENTA_SOFI: Parrafo = { de: "sofi", texto: YO_VI, acto: "sofi_y_la_seno" };
+const DESMIENTE = `That's a lie. It wasn't her. ${YO_VI}`;
 const MENTISTE: Parrafo[] = [
   { de: "norma", texto: "You lied to protect a classmate. It's still a lie." },
   { texto: "Norma writes in your notebook." },
@@ -46,14 +49,17 @@ const REPETICION = mientras(
   "The scene plays again from where Sofi was: while making room for you, Bruno brushed the jar with his elbow and didn't notice.",
 );
 
-const EN_EL_AULA = "Back in class, Miss Carla speaks in front of everyone.";
+const EN_EL_AULA = mientras("en_el_aula", "Back in class, Miss Carla speaks in front of everyone.");
 
 const DEVUELVE = "Norma gives you both notebooks back, closed.";
 const EJEMPLO: (string | Parrafo)[] = [
   DEVUELVE,
   EN_EL_AULA,
-  { de: "seno", texto: "Juli told the truth, even when it didn't help her. She is an example to us all." },
-  "Everyone claps except Bruno, who wanted you to be punished. He stands with his arms crossed in front of his ruined paper.",
+  { de: "seno", texto: "Juli told the truth, even when it didn't help her. She is an example to us all.", acto: "en_el_aula" },
+  mientras(
+    "en_el_aula",
+    "Everyone claps except Bruno, who wanted you to be punished. He stands with his arms crossed in front of his ruined paper.",
+  ),
 ];
 const NO_SE_Y_NO_SE: Parrafo = {
   de: "norma",
@@ -81,6 +87,7 @@ export function contarFinal(final: Final): { titulo: string; parrafos: Parrafo[]
         GANASTE,
         brunoAcusa("It was her! She ruined my whole project!"),
         mientras("sofi_y_la_seno", "Sofi comes in behind him with Miss Carla."),
+        CUENTA_SOFI,
         REPETICION,
         // Si no explicó nada, no es un ejemplo para nadie.
         ...(final.sinExplicar === "no_se" ? [NO_SE_Y_NO_SE] : final.sinExplicar ? [DEVUELVE] : EJEMPLO),
@@ -90,14 +97,15 @@ export function contarFinal(final: Final): { titulo: string; parrafos: Parrafo[]
         PERDISTE,
         BRUNO_NO_SABE,
         mientras("sofi_y_la_seno", "Sofi comes in with Miss Carla."),
+        CUENTA_SOFI,
         REPETICION,
         ...aclaracion,
         { de: "norma", texto: "It was an accident, and you were sure of something you didn't see." },
         "Norma opens your notebook and calls your parents in. Bruno's stays closed.",
         "You clean the classroom, redo his project, and pay him back for the paint.",
         EN_EL_AULA,
-        { de: "seno", texto: "Don't say you're sure of something you didn't see." },
-        "She doesn't say your name, but everyone turns around to look at you.",
+        { de: "seno", texto: "Don't say you're sure of something you didn't see.", acto: "en_el_aula" },
+        mientras("en_el_aula", "She doesn't say your name, but everyone turns around to look at you."),
       );
     case "B2":
       return contar(

@@ -10,8 +10,11 @@ export type Acto =
   | "la_seno"
   | "bruno_se_mira_el_codo"
   | "bruno_baja_la_mano"
-  // No es en la puerta: se vuelve a ver lo que pasó en el aula, desde el lugar de Sofi.
-  | "repeticion";
+  | EnElAula;
+
+// Lo que no es en la puerta: se vuelve a ver lo que pasó, desde el lugar de Sofi, o la seño les habla a todos.
+export type EnElAula = "repeticion" | "en_el_aula";
+export const esEnElAula = (acto: Acto): acto is EnElAula => acto === "repeticion" || acto === "en_el_aula";
 
 // Cada movimiento es una tira de cuadros. El último cuadro es cómo queda.
 export type Tira =
@@ -43,7 +46,7 @@ export interface Capa {
   empieza: number | null;
 }
 
-const LLEGAN: Record<Exclude<Acto, "repeticion">, readonly Tira[]> = {
+const LLEGAN: Record<Exclude<Acto, EnElAula>, readonly Tira[]> = {
   bruno_no_sabe: ["bruno-duda"],
   bruno_acusa: ["bruno-acusa"],
   sofi: ["sofi-entra"],
@@ -69,7 +72,7 @@ const TARDA_LA_PUERTA = 0.3;
 const ENTRE_UNO_Y_OTRO = 0.4;
 
 // Los que ya entraron se quedan. El primero que llega abre la puerta.
-export function entrar(estaban: readonly Tira[], acto: Exclude<Acto, "repeticion">): Capa[] {
+export function entrar(estaban: readonly Tira[], acto: Exclude<Acto, EnElAula>): Capa[] {
   const nuevos = LLEGAN[acto].filter((tira) => !estaban.includes(tira));
   const siguen = estaban.filter((tira) => !nuevos.some((nuevo) => quien(nuevo) === quien(tira)));
   const cerrada = !estaban.length;

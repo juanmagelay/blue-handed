@@ -175,8 +175,9 @@
   image-rendering: pixelated;
 }
 
-/* Lo que pasó en el aula, visto por Sofi. Va sin oscurecer: es un recuerdo, no el despacho. */
-.repeticion {
+/* Lo que pasó en el aula, visto por Sofi, y la seño hablando delante de todos. Va sin oscurecer: no es el despacho. */
+.repeticion,
+.clase {
   position: fixed;
   z-index: -2;
   inset: 0;

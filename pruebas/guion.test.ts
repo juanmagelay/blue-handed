@@ -27,6 +27,8 @@ import { empezar, jugar } from "../src/reglas/partida";
 import { lecturaSugerida, sugeridas as opcionesDe } from "../src/reglas/sugeridas";
 import { LECTURA_VACIA, type Partida, type Turno } from "../src/reglas/tipos";
 import { charla, sugeridas } from "../src/textos";
+import * as en from "../src/textos/en";
+import * as es from "../src/textos/es";
 import { contarFinal } from "../src/textos/es/finales";
 
 const estilos = readFileSync("src/interfaz/estilos.css", "utf8");
@@ -243,8 +245,33 @@ describe("lo que se ve en el final", () => {
       { texto: "Bruno entra.", acto: "bruno_acusa" },
       { texto: "Se repite la escena.", acto: "repeticion" },
       { texto: "Norma escribe." },
+      { texto: "No hay que mentir.", de: "seno", acto: "en_el_aula" },
     ]);
-    expect(paginas.map(({ mira }) => mira)).toEqual(["puerta", "aula", "norma"]);
+    expect(paginas.map(({ mira }) => mira)).toEqual(["puerta", "aula", "norma", "aula"]);
+  });
+
+  it("nadie habla mientras se mira a otro", () => {
+    for (const { finales } of [es, en]) {
+      for (const id of ["A1", "A2", "B1", "B2", "C"] as const) {
+        for (const bruno of ["duda", "acusa"] as const) {
+          for (const { de, mira } of narrarElFinal(finales.contarFinal({ id, bruno, testigo: true, libretas: { juli: null, bruno: null } }).parrafos)) {
+            if (de === "norma") expect(mira).toBe("norma");
+            else if (de !== "narracion") expect(mira).not.toBe("norma");
+          }
+        }
+      }
+    }
+  });
+
+  it("antes de que se repita la escena, Sofi dice que la vio", () => {
+    for (const [{ finales }, dice] of [[es, /Yo vi todo como fue\. Esto es lo que pasó\.$/], [en, /I saw the whole thing\. This is what happened\.$/]] as const) {
+      for (const [id, bruno] of [["A2", "acusa"], ["B1", "duda"], ["C", "duda"], ["C", "acusa"]] as const) {
+        const { parrafos } = finales.contarFinal({ id, bruno, testigo: false, libretas: { juli: null, bruno: null } });
+        const antes = parrafos[parrafos.findIndex(({ acto }) => acto === "repeticion") - 1]!;
+        expect(antes.de).toBe("sofi");
+        expect(antes.texto).toMatch(dice);
+      }
+    }
   });
 });
 

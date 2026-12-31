@@ -2,13 +2,13 @@ import { describe, expect, it } from "vitest";
 import { GOLPE, TURNOS } from "../src/cinematica/accidente";
 import { CARAS, gestoDeCara, type Animo } from "../src/cinematica/cabezas";
 import datos from "../src/cinematica/cabezas.json";
-import { crearLienzo } from "../src/cinematica/dibujo";
+import { crearLienzo, type Camara } from "../src/cinematica/dibujo";
 import { caja, mover, plano, recortar, rectangulo } from "../src/cinematica/formas";
-import { camaraEn, carasEn, DESDE_SOFI, DURACION, momentoQuieto, planoEn, PLANOS, REPETICION, RUIDOS } from "../src/cinematica/planos";
+import { camaraEn, carasEn, carasEnClase, DESDE_SOFI, DURACION, EN_CLASE, momentoQuieto, planoEn, PLANOS, REPETICION, RUIDOS } from "../src/cinematica/planos";
 import { cinematica } from "../src/textos";
 
 // Cuántos puntos azules se ven en un momento. Lo único azul es la pintura.
-function azulEn(t: number, vista: (typeof PLANOS)[number] | typeof DESDE_SOFI = planoEn(t), ancho = 214, alto = 120) {
+function azulEn(t: number, vista: (typeof PLANOS)[number] | { desde: "sofi"; camara: Camara } = planoEn(t), ancho = 214, alto = 120) {
   const lienzo = crearLienzo(ancho, alto);
   lienzo.dibujar(carasEn(t, vista), "id" in vista ? camaraEn(t, vista) : vista.camara);
   let azules = 0;
@@ -72,6 +72,36 @@ describe("la cinemática", () => {
     expect(azulEn(desde, DESDE_SOFI)).toBeGreaterThan(40);
     expect(azulEn(quieto, DESDE_SOFI)).toBeLessThan(azulEn(desde, DESDE_SOFI) / 2);
     expect(azulEn(hasta, DESDE_SOFI)).toBeGreaterThan(azulEn(quieto, DESDE_SOFI));
+  });
+
+  it("en un celular parado, el frasco y el codo quedan arriba de la caja de texto", () => {
+    const [ancho, alto] = [240, 320];
+    const vista = { ...DESDE_SOFI, camara: DESDE_SOFI.parada };
+    const lienzo = crearLienzo(ancho, alto);
+    // La caja empieza cerca de los dos tercios de la pantalla, y a los costados se recorta un poco.
+    for (const t of [REPETICION.desde, GOLPE - 0.5, REPETICION.hasta]) {
+      lienzo.dibujar(carasEn(t, vista), vista.camara);
+      const azules = Array.from({ length: ancho * alto }, (_, i) => i).filter((i) => lienzo.puntos[i * 4 + 2]! > lienzo.puntos[i * 4]! + 40);
+      expect(azules.length).toBeGreaterThan(40);
+      for (const i of azules) {
+        expect(Math.floor(i / ancho) / alto).toBeLessThan(0.62);
+        expect(Math.abs((i % ancho) / ancho - 0.5)).toBeLessThan(0.36);
+      }
+    }
+    // Más cerca que en una pantalla ancha: el frasco se ve al menos el doble de grande.
+    expect(azulEn(REPETICION.desde, vista, ancho, alto)).toBeGreaterThan(2 * azulEn(REPETICION.desde, DESDE_SOFI, ancho, alto));
+  });
+
+  it("en la clase no hay pintura, y la seño mueve la boca solo si habla", () => {
+    const dibujo = (t: number, habla: boolean) => {
+      const lienzo = crearLienzo(214, 120);
+      lienzo.dibujar(carasEnClase(t, habla), EN_CLASE.camara);
+      return lienzo.puntos.slice();
+    };
+    const callada = dibujo(0, false);
+    expect(callada.some((_, i) => i % 4 === 0 && callada[i + 2]! > callada[i]! + 40)).toBe(false);
+    expect(dibujo(1, false)).toEqual(callada);
+    expect(dibujo(0.1, true)).not.toEqual(dibujo(0.4, true));
   });
 
   it("el golpe sacude la imagen, y después queda quieta", () => {

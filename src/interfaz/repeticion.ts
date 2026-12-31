@@ -1,22 +1,20 @@
 import { carasEn, DESDE_SOFI, REPETICION, RUIDOS } from "../cinematica/planos";
-import { contarSegundos, crearProyector, CUADROS, sinMovimiento } from "./proyector";
+import { contarSegundos, crearProyector, CUADROS, pantallaParada, sinMovimiento, type VistaDelAula } from "./proyector";
 import { crearSonido } from "./sonido";
 
-export interface Repeticion {
-  elemento: HTMLElement | null;
-  cortar(): void;
-}
-
 // Vuelve a mostrar el accidente desde el lugar de Sofi, y se queda en cómo terminó.
-export function repetir(): Repeticion {
+export function repetir(): VistaDelAula {
   const proyector = crearProyector();
-  if (!proyector) return { elemento: null, cortar() {} };
+  // Nadie habla: lo cuenta el texto.
+  const hablar = () => {};
+  if (!proyector) return { elemento: null, hablar, cortar() {} };
   proyector.pantalla.setAttribute("class", "repeticion");
-  const dibujar = (t: number) => proyector.proyectar(carasEn(t, DESDE_SOFI), DESDE_SOFI.camara);
+  const dibujar = (t: number) =>
+    proyector.proyectar(carasEn(t, DESDE_SOFI), pantallaParada() ? DESDE_SOFI.parada : DESDE_SOFI.camara);
 
   if (sinMovimiento()) {
     dibujar(REPETICION.quieto);
-    return { elemento: proyector.pantalla, cortar() {} };
+    return { elemento: proyector.pantalla, hablar, cortar() {} };
   }
 
   const sonido = crearSonido();
@@ -40,6 +38,7 @@ export function repetir(): Repeticion {
   });
   return {
     elemento: proyector.pantalla,
+    hablar,
     cortar() {
       if (cortada) return;
       cortada = true;

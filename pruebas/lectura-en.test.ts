@@ -138,6 +138,40 @@ describe("evadir e insultar", () => {
   });
 });
 
+describe("la pista de la pelea", () => {
+  const PELEA = { pistas: ["pelea" as const], evade: true };
+
+  it.each([
+    "yeah, we argued",
+    "ok, we argued a little",
+    "sorry, yes we had a fight",
+    "we were fighting over the space on the table",
+    "we argued cuz he wouldn't make room",
+    "we fought and we never made up",
+    "we argued and he didn't say sorry",
+    "yes we were yelling at each other",
+  ])("reconocer que discutieron no alcanza, aunque la IA la marque: %s", (mensaje) => {
+    expect(leer(mensaje, PELEA)).toMatchObject({ pistas: [], evade: false });
+  });
+
+  it.each([
+    "we argued about space on the table but we already made up",
+    "we had a fight but it was over",
+    "we argued but then he said sorry",
+    "we fought but we're friends",
+    "we argued but we were fine after",
+    "we weren't fighting anymore",
+    "we argued and then he made room for me",
+    "we had stopped fighting",
+    "we argued but we worked it out",
+    "we had a fight but were ok now",
+    "we argued but we were good by then",
+    "it was all good between us",
+  ])("si dice que se arreglaron, queda: %s", (mensaje) => {
+    expect(leer(mensaje, PELEA).pistas).toEqual(["pelea"]);
+  });
+});
+
 describe("insultos claros, aunque la IA no los marque", () => {
   it.each([
     "it was that idiot bruno", "it wasnt me it was that idiot bruno", "stupid bruno did it", "bruno is an idiot", "Bruno's an idiot", "brunos so dumb", "he's an idiot", "hes a jerk",

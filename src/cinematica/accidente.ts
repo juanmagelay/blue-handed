@@ -415,6 +415,33 @@ const AULA: readonly Cara[] = [
   ...[1.75, 1.55, 1.35].flatMap((y, i) => caja(mover(-0.5 - i * 0.12, y, -3.14), [1.1 - i * 0.24, 0.02, 0.03], TIZA)),
 ];
 
+// El aula más tarde, ya limpia: todos sentados y la seño de frente, hablando o callada.
+export function clase(t: number, habla: boolean): Cara[] {
+  const sentado = (aspecto: Aspecto, [x, y, z]: Punto): Cara[] =>
+    persona(aspecto, {
+      donde: [x, y, z],
+      inclina: 0.06,
+      izquierda: { donde: [x - 0.12, 0.62, z - 0.3] },
+      derecha: { donde: [x + 0.12, 0.62, z - 0.3] },
+    });
+  return [
+    ...AULA,
+    ...mesaChica(0, MESA.z, MESA.ancho, MESA.fondo),
+    ...sentado(ASPECTO.juli, JULI),
+    ...sentado(ASPECTO.bruno, BRUNO),
+    ...COMPANEROS.flatMap(({ donde, aspecto }) => [...mesaChica(donde[0], donde[2] - 0.42, 0.62), ...sentado(aspecto, donde)]),
+    ...persona(ASPECTO.carla, {
+      donde: [0, 0, -2.5],
+      gira: -Math.PI,
+      cabeza: { baja: 0.08, ladea: habla ? 0.03 * vaiven(t, 0.4) : 0 },
+      // Los brazos al costado. Con una mano acompaña lo que dice.
+      izquierda: { donde: [0.27, 0.78, -2.48] },
+      derecha: habla ? { donde: [-0.36, 1.16 + 0.03 * vaiven(t, 0.7), -2.28], palma: "frente" } : { donde: [-0.27, 0.78, -2.48] },
+      boca: habla ? bocaDe(t, 1) : 0,
+    }),
+  ];
+}
+
 export interface Mirada {
   // La cámara está en los ojos de esa persona, así que no se dibuja su cabeza.
   desde?: "juli" | "sofi";

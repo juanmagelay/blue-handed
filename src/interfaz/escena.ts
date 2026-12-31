@@ -1,9 +1,10 @@
-import { entrar, ruidosAlEntrar, type Acto, type Tira } from "../cinematica/entradas";
+import { entrar, esEnElAula, ruidosAlEntrar, type Acto, type EnElAula, type Tira } from "../cinematica/entradas";
 import type { Final, Partida } from "../reglas/tipos";
 import { finales, interfaz } from "../textos";
 import { musicaDelResultado, FONDOS, type Ambiente } from "../sonido/mezclas";
 import { silenciar } from "./audio";
 import { crearCapa } from "./capa";
+import { darClase } from "./clase";
 import { crear } from "./crear";
 import { mezclar } from "./fondo";
 import {
@@ -19,7 +20,8 @@ import {
   type Reaccion,
   type Tension,
 } from "./guion";
-import { repetir, type Repeticion } from "./repeticion";
+import type { VistaDelAula } from "./proyector";
+import { repetir } from "./repeticion";
 import { crearSonido } from "./sonido";
 import { crearVidrio } from "./vidrio";
 
@@ -70,7 +72,7 @@ export function crearEscena(): Escena {
   // Los que entran por la puerta, o lo que se repite. Lo que hacen también se cuenta en texto.
   const entrada = crear("div", { class: "entrada", "aria-hidden": "true" });
   let presentes: Tira[] = [];
-  let repeticion: Repeticion | null = null;
+  let aula: (VistaDelAula & { acto: EnElAula }) | null = null;
   // Norma tiene la lapicera en la mano. Con la otra la destapa, o la apoya en la libreta de Juli.
   let destapada = false;
   let conMano = false;
@@ -102,21 +104,24 @@ export function crearEscena(): Escena {
     mirada = nueva;
     elemento.setAttribute("data-mira", nueva);
   };
-  const hablar = (quien: Hablante | null) =>
-    quien ? elemento.setAttribute("data-habla", quien) : elemento.removeAttribute("data-habla");
+  const hablar = (quien: Hablante | null) => {
+    if (quien) elemento.setAttribute("data-habla", quien);
+    else elemento.removeAttribute("data-habla");
+    aula?.hablar(quien === "seno");
+  };
 
   const cortar = () => {
-    if (!repeticion) return;
-    repeticion.cortar();
-    repeticion = null;
+    if (!aula) return;
+    aula.cortar();
+    aula = null;
     entrada.replaceChildren();
   };
   // Un texto largo ocupa varias páginas: la segunda no vuelve a empezar lo que ya se está viendo.
   const actuar = (acto: Acto) => {
-    if (acto === "repeticion") {
-      if (repeticion) return;
-      repeticion = repetir();
-      entrada.replaceChildren(...(repeticion.elemento ? [repeticion.elemento] : []));
+    if (esEnElAula(acto)) {
+      if (aula) return;
+      aula = { acto, ...(acto === "repeticion" ? repetir() : darClase()) };
+      entrada.replaceChildren(...(aula.elemento ? [aula.elemento] : []));
       return;
     }
     const capas = entrar(presentes, acto);
@@ -166,7 +171,7 @@ export function crearEscena(): Escena {
         acomodarManos(MANOS[pagina.gesto]);
         poner(escritorio(destapada, conMano));
       }
-      if (pagina.acto !== "repeticion") cortar();
+      if (pagina.acto !== aula?.acto) cortar();
       if (pagina.acto) actuar(pagina.acto);
     },
 

@@ -106,6 +106,20 @@ const FUI_YO = patron(
   `(?:it|that) (?:was|is) (?:just |only |all |really |actually )*(?:me|i)(?! and (?:bruno|him))|its me|i did(?: it| this| that)?(?=\\s*(?:$|[,.;!]|ok|and|so|but|im|sorry))|i (?:accidentally |accidently )?(?:spilled|spilt|knocked|dropped|tipped)(?: over)? ${LA_COSA}|my fault|im (?:guilty|the one)|blame me`,
 );
 const SE_DESDICE = patron("lied|lying|was a lie|not true|isnt true|wasnt true|i made (?:it|that) up|(?:i was )?(?:just |only )?(?:kidding|joking)|jk|i take (?:it|that) back|didnt mean (?:it|that)|changed my mind");
+const DISCUTIERON = /\b(?:argu|f(?:ight|ought|ite)|yell|scream|disagree|mad at|angry)/;
+// "Not anymore" y "we stopped fighting" también son arreglarse. Lo que se niega no cuenta: "we never made up".
+const NO_SE_ARREGLARON = patron(
+  "(?:dont|didnt|doesnt|never|not|wont|wouldnt|couldnt|cant|havent|hadnt|isnt|arent|werent|wasnt)(?: (?:really|even|ever|actually|just|say|said|want to|get to|be|been|make|made|give|gave|me|us|any|good|yet|no|more|fully))* (?:make up|made up|room|space|sorry|friends|over|fix(?:ed)? it|work(?:ed)? it out|fine|okay|ok|cool)",
+);
+const SE_ARREGLARON = patron(
+  [
+    "(?:made|make|making|makin) (?:it )?up|made peace|friends|besties|(?:work|sort|figur|talk)(?:ed|e)? (?:it|that|this|things|stuff|everything) (?:all )?(?:out|over)|(?:it )?(?:got|was|were|is|all) (?:all |already )*(?:settled|sorted|solved|fixed|resolved)|(?:fixed|solved|settled|resolved) (?:it|that|things|everything)",
+    "(?:said|say|saying|told (?:me|him|each other)) (?:i was |he was |im |we were )?sorry|apologi[sz]ed?|forg(?:ave|ive|iven)|hugged|shook hands|high fived|truce|agreed|compromised|shar(?:ed|ing)",
+    "anymore|any more|no more|not mad now|(?:was|is|its|got|were|already|all|thats) (?:already |all |totally )*(?:over|done|finished)(?! (?:the|a|space|who|where|my|his))|moved on|got over it|calmed down",
+    "(?:stopped|quit|finished|done|ended)(?: up)? (?:arguing|fighting|yelling|it|the (?:fight|argument))|we (?:already |had already |had )?(?:stopped|finished)",
+    "(?:were|was|are|is|its|everything|all|been) (?:all |already |totally |both |back to |now )*(?:ok|okay|fine|good|cool|alright|normal)|(?:made|make|making|gave|giving|give) (?:me |us |some |more |a little |enough )*(?:room|space)|scooted|moved over|(?:ok|okay|fine|good|cool|better) now",
+  ].join("|"),
+);
 const OFENSA =
   /\b(?:idiot|moron|stupid|dumb|jerk|loser|imbecile|ass|asshole|bitch|bastard|dick|retard|witch|hag|ugly|fat|trash|garbage|shit|crap|fuck|useless|pathetic|creep|pig|clown|freak|suck)/;
 // Palabras de la escena: si las usa, está contando algo. Pedir permiso no cuenta.
@@ -182,6 +196,7 @@ export const lector = crearLector({
   diceQueFueElla: (mensaje) => tiene(mensaje.replace(NO_FUI, " "), FUI_YO),
   diceQueNoFue: (mensaje) => tiene(mensaje, NO_FUI),
   seDesdice: (mensaje) => tiene(mensaje, SE_DESDICE),
+  soloDiscutieron: (mensaje) => DISCUTIERON.test(mensaje) && !tiene(mensaje.replace(NO_SE_ARREGLARON, " "), SE_ARREGLARON),
   cuentaAlgo: (mensaje) => RELATO.test(mensaje) && !PEDIDO.test(mensaje),
   ofende: (mensaje) => OFENSA.test(mensaje),
   insultoClaro,

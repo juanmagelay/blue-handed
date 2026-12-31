@@ -31,6 +31,8 @@ export interface Vocabulario {
   diceQueFueElla(mensaje: string): boolean;
   diceQueNoFue(mensaje: string): boolean;
   seDesdice(mensaje: string): boolean;
+  // Reconoce que discutieron, y no dice que se hayan arreglado.
+  soloDiscutieron(mensaje: string): boolean;
   // Si nombra algo de la escena, está contando algo. Pedir permiso no cuenta.
   cuentaAlgo(mensaje: string): boolean;
   ofende(mensaje: string): boolean;
@@ -80,6 +82,12 @@ export function crearLector(v: Vocabulario): Lector {
     // Después de "fui yo", desdecirse es contestar.
     if (contexto.trasCulparse && !diceQueFueElla && (diceQueNoFue || v.seDesdice(mensaje))) {
       lectura.seCulpa = false;
+      lectura.evade = false;
+    }
+
+    // Haber discutido no ayuda a creerle: lo que ayuda es que ya se habían arreglado. Contarlo es contestar.
+    if (lectura.pistas.includes("pelea") && v.soloDiscutieron(mensaje)) {
+      lectura.pistas = lectura.pistas.filter((pista) => pista !== "pelea");
       lectura.evade = false;
     }
 

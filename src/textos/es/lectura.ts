@@ -82,6 +82,18 @@ const LOS_DOS = patron(
 const NO_FUI = patron("no fui(?: yo)?");
 const FUI_YO = patron("fui yo");
 const SE_DESDICE = patron("ment[ií]|(?:es|era) mentira|no es (?:verdad|cierto)");
+const DISCUTIERON = /discut|discusi|pele[aáoó]|enoj|grit/i;
+// "Ya no" y "dejamos de discutir" también son arreglarse. Lo que se niega no cuenta: "nunca nos arreglamos".
+const NO_SE_ARREGLARON = patron("(?:no|nunca|ni|tampoco|todav[ií]a no)(?: (?:nos|se|lo|me|le|quiso|hab[ií]amos|hab[ií]a|ped[ií]|pidi[oó]|dijo|hizo|quer[ií]a|[eé]ramos|somos|un|nada|m[aá]s|de))* (?:arregl\\S*|amig[oa]s|perd[oó]n|disculpas|perdon\\S*|(?:las )?paces|lugar|espacio|de acuerdo)");
+const SE_ARREGLARON = patron(
+  [
+    "arregl\\S*|amig[oa]s|amigad[oa]s|amigamos|reconcili\\S*|solucion\\S*|resolvi\\S*|(?:las )?paces|acuerdo|compart\\S*|nos (?:abrazamos|re[ií]mos|calmamos|acomodamos|organizamos)",
+    "(?:ped|pid|dij)\\S* (?:perd[oó]n|disculpas?)|(?:me|nos|lo|le) perdon\\S*|(?:nos )?disculpamos",
+    "ya no|ya (?:fue|est[aá]|estaba|pas[oó]|termin\\S*|par\\S*)|ya (?:se )?(?:nos )?hab[ií]a(?:mos|n)? \\S+|(?:se )?nos pas[oó]|se (?:nos )?hab[ií]a pasado",
+    "(?:termin|dej)\\S* de (?:discutir|pelear|gritar)\\S*|(?:la|lo) (?:cortamos|terminamos|dejamos)|paramos|frenamos|qued\\S* (?:todo )?bien|(?:todo|est[aá]bamos|estamos) (?:todo |ya |re |muy |s[uú]per )*(?:bien|tranquil\\S*|en paz|calmad\\S*)",
+    "(?:hizo|hice|hicimos|dej[oó]|dej[eé]|dio|di) (?:un poco de |un |m[aá]s |el )?(?:lugar|espacio)|se corri[oó]|corri[oó] su hoja",
+  ].join("|"),
+);
 const OFENSA =
   /(^|[^a-záéíóúñ])(idiot|tont|est[uú]pid|imb[eé]cil|bolud|pelotud|tarad|bruj|viej|loc[ao]|in[uú]til|burr[ao]|basura|mierda|puta|forr[ao]|gord[ao]|asco)/i;
 // Palabras de la escena: si las usa, está contando algo. Pedir permiso no cuenta.
@@ -147,6 +159,7 @@ export const lector = crearLector({
   diceQueFueElla: (mensaje) => tiene(mensaje.replace(NO_FUI, " "), FUI_YO),
   diceQueNoFue: (mensaje) => tiene(mensaje, NO_FUI),
   seDesdice: (mensaje) => tiene(mensaje, SE_DESDICE),
+  soloDiscutieron: (mensaje) => DISCUTIERON.test(mensaje) && !tiene(mensaje.replace(NO_SE_ARREGLARON, " "), SE_ARREGLARON),
   cuentaAlgo: (mensaje) => RELATO.test(mensaje) && !PEDIDO.test(mensaje),
   ofende: (mensaje) => OFENSA.test(mensaje),
   insultoClaro,

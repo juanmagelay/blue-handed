@@ -127,6 +127,45 @@ describe("evadir e insultar", () => {
   });
 });
 
+describe("la pista de la pelea", () => {
+  const PELEA = { pistas: ["pelea" as const], evade: true };
+
+  it.each([
+    "sí, discutimos",
+    "discutimos por el lugar en la mesa",
+    "bueno sí, nos peleamos un poco",
+    "perdón, sí, discutimos",
+    "nos gritamos porque no entraban las hojas",
+    "discutimos y nunca nos arreglamos",
+    "peleamos y no me pidió perdón",
+    "terminamos discutiendo",
+  ])("reconocer que discutieron no alcanza, aunque la IA la marque: %s", (mensaje) => {
+    expect(leer(mensaje, PELEA)).toMatchObject({ pistas: [], evade: false });
+  });
+
+  it.each([
+    "discutimos pero ya nos habíamos arreglado",
+    "nos peleamos y después nos pedimos perdón",
+    "discutimos, pero ya estaba todo bien",
+    "peleamos pero somos amigos",
+    "sí discutimos pero él me hizo lugar",
+    "discutimos un rato y se nos pasó",
+    "ya no estábamos peleando",
+    "habíamos terminado de discutir",
+    "discutimos pero hicimos las paces",
+    "peleamos, pero ya había pasado",
+    "no discutimos más y nos arreglamos",
+    "estábamos bien",
+  ])("si dice que se arreglaron, queda: %s", (mensaje) => {
+    expect(leer(mensaje, PELEA).pistas).toEqual(["pelea"]);
+  });
+
+  it("las otras pistas del mismo mensaje no se pierden, y no la agrega por su cuenta", () => {
+    expect(leer("discutimos, pero yo tenía las manos en mi hoja", { pistas: ["ocupada", "pelea"] }).pistas).toEqual(["ocupada"]);
+    expect(leer("nos arreglamos").pistas).toEqual([]);
+  });
+});
+
 describe("insultos claros, aunque la IA no los marque", () => {
   it.each([
     "fue él, el pelotudo de bruno",
